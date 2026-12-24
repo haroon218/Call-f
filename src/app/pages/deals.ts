@@ -45,7 +45,7 @@ export class Deals {
   late = (d: Row) => d['expected_close'] < new Date().toISOString().slice(0, 10);
   constructor() { this.load(); }
   ngOnInit() { if (this.open()) this.form.set({ id: +this.open()! }); }
-  async load() { try { const [s, d] = await Promise.all([this.api.get('/r/stages?size=50'), this.api.get('/r/deals?size=500' + (this.mine() ? '&f.owner_id=me' : ''))]); this.stages.set(s.rows); this.deals.set(d.rows); } catch (e) { this.ui.err(e); } this.loaded.set(true); }
+  async load() { const g = this.mine(); try { const [s, d] = await Promise.all([this.api.get('/r/stages?size=50'), this.api.get('/r/deals?size=500' + (this.mine() ? '&f.owner_id=me' : ''))]); if (g !== this.mine()) return; this.stages.set(s.rows); this.deals.set(d.rows); } catch (e) { this.ui.err(e); } this.loaded.set(true); }
   over(e: DragEvent, s: Row) { if (this.drag) { e.preventDefault(); this.hot.set(s['id']); } }
   drop(e: DragEvent, s: Row) {
     e.preventDefault(); this.hot.set(0); const d = this.drag; this.drag = null; if (!d) return;

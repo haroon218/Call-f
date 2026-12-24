@@ -26,6 +26,6 @@ export class Billing {
   private api = inject(Api); private ui = inject(Ui); ranges = RANGES; name = MOD; col: Row = { calls: 'var(--s1)', orders: 'var(--s2)', dialer: 'var(--s3)' }; s = ['calls', 'orders', 'dialer'].map((k) => ({ key: k, label: MOD[k], color: this.col[k] }));
   range = signal('30d'); d = signal<Row | null>(null); rows = signal<Row[]>([]); total = signal(0); page = signal(1); module = signal(''); q = signal(''); pages = computed(() => Math.max(1, Math.ceil(this.total() / 50))); private t: any; mod = (k: string): Row => (this.d()?.['modules'] ?? []).find((m: Row) => m['name'] === k) ?? {};
   constructor() { effect(() => { this.range(); untracked(() => this.load()); }); effect(() => { const u = `/billing/charges?page=${this.page()}&module=${this.module()}&q=${encodeURIComponent(this.q())}`; untracked(() => this.api.get(u).then((r) => { this.rows.set(r.rows); this.total.set(r.total); }).catch(this.ui.err)); }); inject(Live).on('balance', () => this.load(), inject(DestroyRef)); }
-  async load() { const d = await this.api.get('/billing?range=' + this.range()).catch(this.ui.err); if (d) this.d.set({ ...d, destinations: d.destinations.filter((x: Row) => x['price'] > 0) }); }
+  async load() { const g = this.range(), d = await this.api.get('/billing?range=' + g).catch(this.ui.err); if (d && g === this.range()) this.d.set({ ...d, destinations: d.destinations.filter((x: Row) => x['price'] > 0) }); }
   find(v: string) { clearTimeout(this.t); this.t = setTimeout(() => { this.page.set(1); this.q.set(v); }, 250); }
 }

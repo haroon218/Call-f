@@ -33,7 +33,7 @@ export class Client {
   private api = inject(Api); ui = inject(Ui); router = inject(Router); id = input.required<string>(); origin = location.origin; ranges = RANGES; range = signal('30d'); d = signal<Row | null>(null); edit = this.api.editable('clients'); cur = this.api.company()?.['settings']?.currency ?? '';
   form = signal(false); money = signal(false); imp = signal(false); login = signal<Row | null>(null); fields = ['id', 'number', 'customer_name', 'phone', 'amount', 'currency', 'address', 'items'];
   constructor() { effect(() => { this.range(); this.id(); untracked(() => this.load()); }); }
-  async load() { const d = await this.api.get(`/clients/${this.id()}?range=${this.range()}`).catch((e) => { this.ui.err(e); this.router.navigateByUrl('/customers'); }); if (d) this.d.set(d); }
+  async load() { const g = this.range(), d = await this.api.get(`/clients/${this.id()}?range=${g}`).catch((e) => { this.ui.err(e); this.router.navigateByUrl('/customers'); }); if (d && g === this.range()) this.d.set(d); }
   async addLogin(l: Row) { const r = await this.ui.run(this.api.post(`/clients/${this.id()}/logins`, l)); if (r) { this.login.set(r); this.load(); } }
   async dropLogin(u: Row) { if (await this.ui.confirm('Remove the sign-in of ' + u['name'] + '?', 'They are signed out at once.', 'Remove')) if (await this.ui.run(this.api.del(`/clients/${this.id()}/logins/${u['id']}`).then(() => true), 'Removed.')) this.load(); }
 }

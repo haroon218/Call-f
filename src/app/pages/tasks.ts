@@ -28,7 +28,8 @@ export class Tasks {
     return [['Late', r.filter((t) => at(t) < n)], ['Today', r.filter((t) => at(t) >= n && at(t) <= end)], ['Next 7 days', r.filter((t) => at(t) > end && at(t) <= end + 7 * 864e5)], ['Later', r.filter((t) => at(t) > end + 7 * 864e5 && at(t) < Infinity)], ['No date', r.filter((t) => at(t) === Infinity)]];
   });
   constructor() { this.load(); }
-  async load() { const r = await this.ui.run(this.api.get(`/r/tasks?size=300&f.done_at=${this.done() ? 'notnull&sort=-done_at' : 'null'}${this.who() ? '&f.assignee_id=me' : ''}`)); this.rows.set(r?.rows ?? []); }
+  private turn = 0;
+  async load() { const n = ++this.turn, r = await this.ui.run(this.api.get(`/r/tasks?size=300&f.done_at=${this.done() ? 'notnull&sort=-done_at' : 'null'}${this.who() ? '&f.assignee_id=me' : ''}`)); if (n === this.turn) this.rows.set(r?.rows ?? []); }
   async tick(t: Row) { if (await this.ui.run(this.api.patch('/r/tasks/' + t['id'], { done_at: t['done_at'] ? null : new Date().toISOString() }).then(() => true))) this.load(); }
   async add() { const t = this.text().trim(); if (!t) return; if (await this.ui.run(this.api.post('/r/tasks', { title: t, kind: this.kind, due_at: this.due ? new Date(this.due).toISOString() : null, assignee_id: this.api.me()?.['id'] }).then(() => true))) { this.text.set(''); this.due = ''; this.load(); } }
 }

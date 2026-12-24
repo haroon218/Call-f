@@ -9,7 +9,7 @@ exports.open = async (who, o = {}) => {
   browser ??= await chromium.launch({ args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', '--autoplay-policy=no-user-gesture-required'] });
   const c = await browser.newContext({ viewport: { width: o.w ?? 1440, height: o.h ?? 900 }, deviceScaleFactor: o.scale ?? (+process.env.SCALE || 1), colorScheme: o.theme ?? 'light', permissions: ['microphone'] });
   const p = await c.newPage(); p.setDefaultTimeout(9000); exports.pages.push(p);
-  p.on('console', (m) => m.type() === 'error' && !/401/.test(m.text()) && errors.push(who + ': ' + m.text().slice(0, 300)));
+  p.on('console', (m) => m.type() === 'error' && !/401|ERR_TUNNEL_CONNECTION_FAILED/.test(m.text()) /* made-up picture addresses */ && errors.push(who + ': ' + m.text().slice(0, 300)));
   p.on('response', async (r) => { if (r.status() >= 400 && r.status() !== 401) (exports.refused ??= []).push(who + ' ' + r.status() + ' ' + new URL(r.url()).pathname + ' ' + (await r.text().catch(() => '')).slice(0, 200)); });
   p.on('pageerror', (e) => errors.push(who + ' PAGE: ' + String(e.stack).slice(0, 500)));
   p.on('dialog', (d) => d.accept().catch(() => 0));
