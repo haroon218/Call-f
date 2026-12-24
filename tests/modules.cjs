@@ -2,8 +2,8 @@
 // the server refuses the rest, and the module does its main job, with real calls where it has calls.
 // Usage: node tests/modules.cjs crm calls ...   KEEP=1 leaves the companies. SHOTS=dir EVERY=1 takes a picture of every page.
 const L = require('./lib.cjs'); const { ok, sql } = L, run = Date.now().toString(36).slice(-5);
-const NAME = { crm: 'CRM', calls: 'Call centre', telephony: 'Phone system', flows: 'Call flows', dialer: 'Auto dialer', robocall: 'Order confirmation', meta: 'Meta channels', reports: 'Reports' };
-const PROBE = { crm: '/r/contacts', calls: '/r/ring_groups', telephony: '/r/trunks', flows: '/r/flows', dialer: '/r/campaigns', robocall: '/r/orders', meta: '/r/wa_broadcasts', reports: '/r/qa_forms' };
+const NAME = { crm: 'CRM', calls: 'Call centre', telephony: 'Phone system', flows: 'Call flows', dialer: 'Auto dialer', robocall: 'Order confirmation', meta: 'Meta channels', ai: 'AI', reports: 'Call history and quality' };
+const PROBE = { crm: '/r/contacts', calls: '/r/ring_groups', telephony: '/r/trunks', flows: '/r/flows', dialer: '/r/campaigns', robocall: '/r/orders', meta: '/r/wa_broadcasts', ai: '/r/ai_agents', reports: '/r/qa_forms' };
 const CALLING = ['calls', 'dialer'];
 const wait = async (what, f, ms = 40000) => { const end = Date.now() + ms; for (;;) { const v = await f(); if (v) return v; if (Date.now() > end) throw new Error('waited too long for ' + what); await new Promise((r) => setTimeout(r, 250)); } };
 const menu = async (p) => { const out = []; if (await p.locator('nav .mods button').first().isVisible()) for (const b of await p.locator('nav .mods button:not(.fold)').all()) { await b.click(); await p.waitForTimeout(60); for (const a of await p.locator('nav .menu a').all()) out.push([(await a.locator('span').first().innerText()).trim(), await a.getAttribute('href')]); } if (!out.length) for (const a of await p.locator('nav .menu a').all()) out.push([(await a.locator('span').first().innerText()).trim(), await a.getAttribute('href')]); return out; };
@@ -52,6 +52,7 @@ const JOB = {
     const t = (await L.api(a, 'GET', '/r/robocall_templates')).rows[0]; ok(!!t, 'a call script is there from the start'); await L.api(a, 'PATCH', '/r/robocall_templates/' + t.id, { delay_minutes: 0, window_start: '00:00', window_end: '23:59' }); await send(43); await send(44); await wait('both answers', () => sql(`SELECT string_agg(status,',' ORDER BY number) FROM orders WHERE company_id=${co}`) === 'confirmed,cancelled', 70000); ok(true, 'the shop sends two orders, both customers are called: one confirms, one cancels'); await a.go('/orders'); await a.waitForTimeout(700); await a.shot('robocall-orders'); await a.go('/reports/orders'); await a.waitForTimeout(600); await a.shot('robocall-report');
   },
   async meta({ a }) { await a.go('/meta/accounts').catch(() => 0); await a.waitForTimeout(500); await a.shot('meta-accounts'); },
+  async ai({ a }) { await a.go('/ai/agents'); await a.waitForTimeout(500); await a.shot('ai-agents'); },
   async reports({ a }) { await a.go('/calls'); await a.waitForTimeout(500); await a.shot('reports-calls'); },
 };
 
@@ -64,7 +65,7 @@ const JOB = {
     await s.goto(L.URL + '/platform/companies'); await s.getByRole('button', { name: 'New company' }).click(); await s.fill('input[name=a]', `${NAME[m]} only ${run}`); await s.fill('input[name=b]', slug); await s.fill('input[name=d]', '92'); await s.locator('.plans button', { hasText: 'Custom' }).click();
     for (const x of await s.locator('dialog .mods label').all()) { const on = (await x.innerText()).trim().startsWith(NAME[m]); if ((await x.locator('input').isChecked()) !== on) await x.locator('input').click(); }
     await s.fill('input[name=h]', 'Nadia Owner'); await s.fill('input[name=i]', M('admin')); await s.click('button[form=nc]'); await s.getByText('The company is ready').waitFor(); const pw = await s.locator('.copy code').nth(2).textContent(); await s.getByRole('button', { name: 'Open the company' }).click(); await s.waitForURL(/companies\/\d+/); const co = +s.url().match(/(\d+)$/)[1]; made.push(co);
-    await s.getByText('1 of 8').waitFor(); ok(true, 'created with one module of eight');
+    await s.getByText('1 of 9').waitFor(); ok(true, 'created with one module of nine');
     await s.getByRole('button', { name: 'Add person' }).click(); await s.fill('input[name=n]', 'Ali Agent'); await s.fill('input[name=e]', M('agent')); const phone = s.getByLabel('Give this person an extension'); if (await phone.count()) ok(await phone.isChecked(), 'a phone is offered for the agent'); else ok(!CALLING.includes(m), 'no phone is offered, this company does not call'); await s.click('button[form=np]'); await s.getByText('The sign-in is ready').waitFor(); const pw2 = await s.locator('.copy code').nth(2).textContent(); await s.getByRole('button', { name: 'Done' }).click();
     const num = '9221' + String(co).padStart(4, '0') + String(Date.now()).slice(-4); if (['calls', 'telephony', 'flows', 'dialer', 'robocall'].includes(m)) { await L.api(s, 'POST', '/platform/numbers/add', { numbers: num, trunk_id: +trunk, company_id: co, label: 'Main line' }); mine.push(num); } await s.goto(s.url()); await s.waitForTimeout(500); await s.shot(m + '-company');
     const a = await first(M('admin'), pw), g = await first(M('agent'), pw2); g.me = +sql(`SELECT id FROM users WHERE email='${M('agent')}'`);

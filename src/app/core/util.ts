@@ -27,7 +27,7 @@ export function ago(t?: string | null): string {
   const s = (now() - Date.parse(t)) / 1000;
   const f = (n: number, u: string) => (s < 0 ? 'in ' + n + ' ' + u : n + ' ' + u + ' ago');
   const a = Math.abs(s);
-  if (a < 60) return s < 0 ? 'in a moment' : 'just now';
+  if (a < 60) return s < -5 ? 'in a moment' : 'just now';
   if (a < 3600) return f(Math.round(a / 60), 'min');
   if (a < 86400) return f(Math.round(a / 3600), 'h');
   if (a < 86400 * 7) return f(Math.round(a / 86400), Math.round(a / 86400) === 1 ? 'day' : 'days');
