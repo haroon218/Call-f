@@ -4,12 +4,13 @@ import { Live } from '../core/live';
 import { Ui } from '../core/ui';
 import { words, Row, day } from '../core/util';
 import { ChatSell } from './chatsales';
+import { ParcelBox } from './parcels';
 import { PayBox } from './payments';
 import { KIT } from '../kit';
 import { Composer, Quote, TemplatePick } from './composer';
 
 @Component({
-  selector: 'sy-inbox', imports: [...KIT, TemplatePick, Composer, ChatSell, PayBox], changeDetection: ChangeDetectionStrategy.OnPush,
+  selector: 'sy-inbox', imports: [...KIT, TemplatePick, Composer, ChatSell, PayBox, ParcelBox], changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <aside [class.gone]="cur()">
       <header><h1>Inbox</h1>@if (edit) { <button class="btn small" (click)="fresh.set(true)"><sy-icon name="plus" [size]="15" />New</button> }</header>
@@ -40,7 +41,7 @@ import { Composer, Quote, TemplatePick } from './composer';
         @if (writer()) { <p class="wr">{{ writer() }} is writing</p> }
         @if (edit) { <sy-composer [conv]="v" [quote]="quote()" (unquote)="quote.set(null)" (sent)="quote.set(null); read(); load()" (summed)="sum.set($event)" /> }
       </section>
-      <aside class="side">@if (v.contact_id && v.kind === 'dm' && v.channel === 'whatsapp') { <div class="off row"><span class="grow">{{ v.no_offers ? 'Does not want offers' : 'Gets your offers' }}</span>@if (edit) { @if (v.no_offers) { <button class="btn small quiet" (click)="agree.set(true); from = ''">Allow again</button> } @else { <button class="btn small quiet" (click)="offers(v, false)">Stop offers</button> } }</div> }@if (v.rating) { <p class="note row" style="margin-bottom:12px"><sy-icon name="star" [size]="16" />Last rating: {{ v.rating >= 5 ? 'Very good' : v.rating >= 3 ? 'Okay' : 'Not good' }}</p> }@if (v.kind === 'dm') { <sy-chat-sell [id]="v.id" /><sy-pay-box [conversation]="v.id" /> }@if (v.contact_id) { <sy-person [id]="v.contact_id" [compact]="true" /> } @else { <div class="panel pad stack"><h2>Who is this?</h2><p class="muted">Link this conversation to a contact to see their calls and orders.</p><sy-pick ref="contacts" placeholder="Search contacts" label="Contact" (chosen)="$event && set({ contact_id: $event['id'] })" /><button class="btn" (click)="add.set(true)">Add as new contact</button></div> }</aside>
+      <aside class="side">@if (v.contact_id && v.kind === 'dm' && v.channel === 'whatsapp') { <div class="off row"><span class="grow">{{ v.no_offers ? 'Does not want offers' : 'Gets your offers' }}</span>@if (edit) { @if (v.no_offers) { <button class="btn small quiet" (click)="agree.set(true); from = ''">Allow again</button> } @else { <button class="btn small quiet" (click)="offers(v, false)">Stop offers</button> } }</div> }@if (v.rating) { <p class="note row" style="margin-bottom:12px"><sy-icon name="star" [size]="16" />Last rating: {{ v.rating >= 5 ? 'Very good' : v.rating >= 3 ? 'Okay' : 'Not good' }}</p> }@if (v.kind === 'dm') { <sy-chat-sell [id]="v.id" /><sy-pay-box [conversation]="v.id" /><sy-parcel-box [conversation]="v.id" /> }@if (v.contact_id) { <sy-person [id]="v.contact_id" [compact]="true" /> } @else { <div class="panel pad stack"><h2>Who is this?</h2><p class="muted">Link this conversation to a contact to see their calls and orders.</p><sy-pick ref="contacts" placeholder="Search contacts" label="Contact" (chosen)="$event && set({ contact_id: $event['id'] })" /><button class="btn" (click)="add.set(true)">Add as new contact</button></div> }</aside>
     } @else { <section class="talk idle wide"><div class="empty"><sy-icon name="chat" [size]="34" /><h3>Choose a conversation</h3><p>WhatsApp, Messenger, Instagram and post comments arrive here for the whole team.</p></div></section> }
     @if (fresh()) { <sy-drawer [mid]="true" [width]="460" title="New WhatsApp message" (close)="fresh.set(false)"><div class="stack"><p class="muted">The first message to someone must be an approved template.</p><label class="field"><span>Phone number</span><input class="in" type="tel" [(ngModel)]="phone"></label><sy-template-pick #nt /></div><ng-container foot><button class="btn main" [disabled]="busy()" (click)="begin(nt)">Send</button></ng-container></sy-drawer> }
     @if (agree() && cur()) { <sy-drawer [mid]="true" [width]="420" title="Allow offers again?" (close)="agree.set(false)"><div class="stack"><p class="muted">Only do this when the person asked for it.</p><label class="field"><span>Where did they agree?</span><input class="in" [(ngModel)]="from" placeholder="In this chat"></label></div><ng-container foot><button class="btn main" (click)="offers(cur()!['conversation'], true)">Allow offers</button></ng-container></sy-drawer> }

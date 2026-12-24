@@ -21,7 +21,7 @@ const PLATFORM: MenuItem[] = [
 const PORTAL: MenuItem[] = m('Order confirmation', [['c-orders', 'Orders', 'bag', '/portal'], ['c-connect', 'Connect', 'plug', '/portal/connect'], ['c-balance', 'Balance', 'card', '/portal/balance']]);
 /** The icon and the short word of each module in the first column. */
 const MODULE: Record<string, [string, string]> = {
-  Work: ['home', 'Work'], 'Chat sales': ['store', 'Chat sales'], Payments: ['card', 'Payments'], 'Call centre': ['headset', 'Calls'], 'Auto dialer': ['broadcast', 'Dialer'], 'Order confirmation': ['bag', 'Orders'], Sales: ['columns', 'Sales'], Messages: ['chat', 'Messages'], 'AI assistant': ['star', 'AI'], WhatsApp: ['whatsapp', 'WhatsApp'], Marketing: ['send', 'Marketing'], 'Social media': ['image', 'Social'], Ads: ['target', 'Ads'], 'Phone system': ['phone', 'Phones'], Team: ['users', 'Team'], Integrations: ['plug', 'Connect'], Company: ['building', 'Company'],
+  Work: ['home', 'Work'], 'Chat sales': ['store', 'Chat sales'], Payments: ['card', 'Payments'], Parcels: ['truck', 'Parcels'], 'Call centre': ['headset', 'Calls'], 'Auto dialer': ['broadcast', 'Dialer'], 'Order confirmation': ['bag', 'Orders'], Sales: ['columns', 'Sales'], Messages: ['chat', 'Messages'], 'AI assistant': ['star', 'AI'], WhatsApp: ['whatsapp', 'WhatsApp'], Marketing: ['send', 'Marketing'], 'Social media': ['image', 'Social'], Ads: ['target', 'Ads'], 'Phone system': ['phone', 'Phones'], Team: ['users', 'Team'], Integrations: ['plug', 'Connect'], Company: ['building', 'Company'],
   Companies: ['building', 'Companies'], Money: ['card', 'Money'], 'Phone network': ['phone', 'Network'], AI: ['star', 'AI'],
 };
 
