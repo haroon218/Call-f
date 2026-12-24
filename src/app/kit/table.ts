@@ -17,7 +17,7 @@ import { Record_ } from './record';
     <section class="panel">
       <header class="tbar">
         @if (heading()) { <h2>{{ heading() === true ? d.label : heading() }}</h2> }
-        @if (d.search.length) { <label class="find"><sy-icon name="search" [size]="16" /><input class="in" type="search" [attr.aria-label]="'Search ' + d.label" [placeholder]="'Search ' + d.label.toLowerCase()" #s (input)="type(s.value)"></label> }
+        @if (d.search?.length) { <label class="find"><sy-icon name="search" [size]="16" /><input class="in" type="search" [attr.aria-label]="'Search ' + d.label" [placeholder]="'Search ' + low(d.label)" #s (input)="type(s.value)"></label> }
         @for (f of filters(); track f.name) {
           @if (f.kind === 'ref') { <sy-pick class="flt" [ref]="f.ref!" [placeholder]="f.label" [label]="f.label" (valueChange)="filter(f.name, $event)" /> }
           @else { <select class="in flt" [attr.aria-label]="f.label" #v (change)="filter(f.name, v.value)"><option value="">{{ f.label }}: all</option>@for (o of f.enum; track o) { <option [value]="o">{{ o | words }}</option> }</select> }
@@ -28,7 +28,7 @@ import { Record_ } from './record';
       </header>
       @if (rows(); as rs) {
         @if (!rs.length) {
-          <div class="empty"><h3>{{ filtered() ? 'Nothing matches' : 'No ' + d.label.toLowerCase() + ' yet' }}</h3><p>{{ filtered() ? 'Change the search or the filters.' : d.empty }}</p>@if (canAdd() && !filtered()) { <button class="btn main" (click)="add()">Add {{ d.one }}</button> }</div>
+          <div class="empty"><h3>{{ filtered() ? 'Nothing matches' : 'No ' + low(d.label) + ' yet' }}</h3><p>{{ filtered() ? 'Change the search or the filters.' : d.empty }}</p>@if (canAdd() && !filtered()) { <button class="btn main" (click)="add()">Add {{ d.one }}</button> }</div>
         } @else {
           <div class="grid-table"><table>
             <thead><tr>@for (f of cols(); track f.name) { <th [class.r]="isNum(f)" [attr.aria-sort]="sort() === f.name ? 'ascending' : sort() === '-' + f.name ? 'descending' : null"><button (click)="order(f.name)">{{ f.label }}@if (sort().replace('-', '') === f.name) { <sy-icon [name]="sort()[0] === '-' ? 'down' : 'up'" [size]="13" /> }</button></th> }@if (actions()) { <th></th> }</tr></thead>
@@ -93,10 +93,11 @@ export class Table {
   }
   isNum = (f: Field) => ['num', 'int'].includes(f.kind);
   isState = (f: Field) => f.kind === 'enum' || ['status', 'result', 'effective_status', 'mode'].includes(f.name);
+  low = (s: string) => (/^[A-Z]{2}/.test(s) ? s : s.toLowerCase());
   cell(f: Field, r: Row): string {
     const v = r[f.name];
     if (v === null || v === undefined || v === '') return '';
-    switch (f.kind) { case 'ref': return r[f.name + '_label'] ?? ''; case 'ts': return ago(v); case 'date': return day(v); case 'num': return money(v, r['currency'] && ['amount', 'price', 'daily_budget', 'price_month'].includes(f.name) ? r['currency'] : ''); case 'json': return typeof v === 'object' ? Object.entries(v).map(([k, x]) => words(k) + ': ' + (typeof x === 'object' ? JSON.stringify(x) : x)).join(', ') : String(v); case 'time': return String(v).slice(0, 5); }
+    switch (f.kind) { case 'ref': return r[f.name + '_label'] ?? ''; case 'ts': return ago(v); case 'date': return day(v); case 'num': return money(v, r['currency'] && ['amount', 'price', 'daily_budget', 'price_month'].includes(f.name) ? r['currency'] : ''); case 'json': return Array.isArray(v) ? v.join(', ') : typeof v === 'object' ? Object.entries(v).map(([k, x]) => words(k) + ': ' + (Array.isArray(x) ? x.join(', ') : typeof x === 'object' ? JSON.stringify(x) : x)).join(', ') : String(v); case 'time': return String(v).slice(0, 5); }
     return String(v);
   }
   type(v: string) { clearTimeout(this.t); this.t = setTimeout(() => { this.page.set(1); this.q.set(v); }, 220); }

@@ -7,7 +7,7 @@ let browser; const errors = [];
 exports.pw = pw; exports.errors = errors; exports.URL = URL_;
 exports.open = async (who, o = {}) => {
   browser ??= await chromium.launch({ args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', '--autoplay-policy=no-user-gesture-required'] });
-  const c = await browser.newContext({ viewport: { width: o.w ?? 1440, height: o.h ?? 900 }, deviceScaleFactor: o.scale ?? 1, colorScheme: o.theme ?? 'light', permissions: ['microphone'] });
+  const c = await browser.newContext({ viewport: { width: o.w ?? 1440, height: o.h ?? 900 }, deviceScaleFactor: o.scale ?? (+process.env.SCALE || 1), colorScheme: o.theme ?? 'light', permissions: ['microphone'] });
   const p = await c.newPage(); p.setDefaultTimeout(9000);
   p.on('console', (m) => m.type() === 'error' && !/401/.test(m.text()) && errors.push(who + ': ' + m.text().slice(0, 300)));
   p.on('pageerror', (e) => errors.push(who + ' PAGE: ' + String(e.stack).slice(0, 500)));

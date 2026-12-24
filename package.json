@@ -17,6 +17,7 @@
     "@angular/platform-browser": "^22.3.0",
     "@angular/router": "^22.3.0",
     "@fontsource-variable/hanken-grotesk": "^5.3.1",
+    "qrcode-generator": "^2.0.4",
     "rxjs": "~7.8.0",
     "sip.js": "^0.21.2",
     "tslib": "^2.3.0"

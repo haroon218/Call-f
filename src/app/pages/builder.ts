@@ -116,7 +116,7 @@ export class Builder {
   }
   private count() { const c: Record<string, number> = {}; for (const n of this.where.values()) c[n] = (c[n] ?? 0) + 1; this.callers.set(c); }
   async load(id: number) {
-    try { const f = await this.api.get('/r/flows/' + id); this.flow.set(f); this.dirty.set(!!f.version && !f.up_to_date); this.g.set(this.clean(f.draft)); this.past = []; this.next = []; setTimeout(() => this.fit()); this.check(); } catch (e) { this.ui.err(e); this.router.navigateByUrl('/flows'); }
+    try { const f = await this.api.get('/r/flows/' + id); this.flow.set(f); this.dirty.set(!!f.version && !f.up_to_date); this.g.set(this.clean(f.draft)); this.past = []; this.next = []; setTimeout(() => this.fit(0.62)); this.check(); } catch (e) { this.ui.err(e); this.router.navigateByUrl('/flows'); }
   }
   private clean = (g: any): Graph => ({ nodes: (g.nodes ?? []).map((n: any) => ({ name: '', ...n, data: n.data ?? {} })), edges: g.edges ?? [] });
 
@@ -187,7 +187,7 @@ export class Builder {
   }
   wheel(e: WheelEvent) { e.preventDefault(); if (e.ctrlKey || e.metaKey) this.zoom(Math.exp(-e.deltaY / 300), e.clientX, e.clientY); else this.pan.update((p) => ({ x: p.x - (e.shiftKey ? e.deltaY : e.deltaX), y: p.y - (e.shiftKey ? 0 : e.deltaY) })); }
   zoom(f: number, cx?: number, cy?: number) { const r = this.cv().nativeElement.getBoundingClientRect(), x = (cx ?? r.left + r.width / 2) - r.left, y = (cy ?? r.top + r.height / 2) - r.top, z = Math.min(1.8, Math.max(0.25, this.z() * f)), k = z / this.z(); this.pan.update((p) => ({ x: x - (x - p.x) * k, y: y - (y - p.y) * k })); this.z.set(z); }
-  fit() { const ns = this.g().nodes; if (!ns.length) return; const r = this.cv().nativeElement.getBoundingClientRect(), x = Math.min(...ns.map((n) => n.x)), y = Math.min(...ns.map((n) => n.y)), w = Math.max(...ns.map((n) => n.x)) + W - x, h = Math.max(...ns.map((n) => n.y + this.tall(n))) - y, z = Math.min(1, Math.max(0.25, Math.min((r.width - 70) / w, (r.height - 110) / h))); this.z.set(z); this.pan.set({ x: (r.width - w * z) / 2 - x * z, y: (r.height - 40 - h * z) / 2 - y * z }); }
+  fit(least = 0.25) { const ns = this.g().nodes; if (!ns.length) return; const r = this.cv().nativeElement.getBoundingClientRect(), x = Math.min(...ns.map((n) => n.x)), y = Math.min(...ns.map((n) => n.y)), w = Math.max(...ns.map((n) => n.x)) + W - x, h = Math.max(...ns.map((n) => n.y + this.tall(n))) - y, z = Math.min(1, Math.max(least, Math.min((r.width - 70) / w, (r.height - 110) / h))); this.z.set(z); this.pan.set({ x: Math.max(30, (r.width - w * z) / 2) - x * z, y: (r.height - 40 - h * z) / 2 - y * z }); }
   @HostListener('document:keydown', ['$event']) hot(e: KeyboardEvent) {
     if ((e.target as HTMLElement).closest('input,textarea,select,dialog')) return; const c = e.ctrlKey || e.metaKey, k = e.key.toLowerCase();
     if (c && k === 'z') { e.preventDefault(); if (e.shiftKey) this.redo(); else this.undo(); } else if (c && k === 'y') { e.preventDefault(); this.redo(); } else if (c && k === 'c') this.copy(); else if (c && k === 'v') this.paste(); else if (c && k === 'a') { e.preventDefault(); this.sel.set(new Set(this.g().nodes.map((n) => n.id))); }
