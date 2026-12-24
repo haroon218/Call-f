@@ -5,7 +5,9 @@
     "ng": "ng",
     "start": "ng serve",
     "build": "ng build",
-    "watch": "ng build --watch --configuration development"
+    "watch": "ng build --watch --configuration development",
+    "sdk": "esbuild sdk/dialer.ts --bundle --minify --format=iife --global-name=Switchyard --target=es2022 --outfile=public/sdk/dialer.js --legal-comments=eof",
+    "prebuild": "npm run sdk"
   },
   "private": true,
   "packageManager": "npm@10.9.9",

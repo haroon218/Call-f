@@ -25,7 +25,7 @@ import { KIT } from '../kit';
         <section class="panel trio"><div><b class="num">{{ desk.agent()?.['handled'] ?? 0 }}</b><span>calls today</span></div><div><b class="num">{{ span(desk.agent()?.['talk_seconds']) }}</b><span>talking</span></div><div><b class="num">{{ avg() }}</b><span>average</span></div></section>
       </div>
       <div class="mid">
-        @if (script(); as s) { <section class="panel script"><header><sy-icon name="file" [size]="16" /><h2>Script</h2><button class="btn small quiet" (click)="hideScript.set(true)">Hide</button></header><p>{{ s }}</p></section> }
+        @if (script(); as s) { <section class="panel script"><header><sy-icon name="file" [size]="16" /><h2>Script</h2><button class="btn small quiet" (click)="hideScript.set(true)">Hide</button></header><p>{{ said(s) }}</p></section> }
         @if (who(); as c) { <sy-person [id]="c" [compact]="true" /> }
         @else if (busy() && desk.last(); as l) { <section class="panel empty"><h3>{{ l['phone'] }} is not in your contacts</h3><p>Add them now and their calls, orders and messages come together.</p>@if (api.can('contacts.edit')) { <button class="btn main" (click)="add.set(l['phone'])">Add contact</button> }</section> }
         @else {
@@ -58,6 +58,8 @@ export class DeskPage {
   avg = computed(() => { const a = this.desk.agent(); return a?.['handled'] ? span(a['talk_seconds'] / a['handled']) : '0 s'; });
   headline = computed(() => { const a = this.desk.agent()!; return a['state'] === 'available' ? 'Ready for the next call' : a['state'] === 'break' ? a['reason'] || 'On a break' : 'You are offline'; });
   line = computed(() => { const n = (this.desk.data()?.['queues'] ?? []).map((q: Row) => q['name']).join(', '); if (!this.ok()) return ({ connecting: 'Connecting your phone.', failed: 'Your phone is connecting again.', desk: 'Your desk phone is not connected.', none: 'You have no extension.' } as Row)[this.desk.phone.status()] ?? 'One moment.'; return n ? 'Your queues: ' + n : 'You are in no queue. Direct calls still reach you.'; });
+  /** Puts the details of this call into the script. An unknown value disappears with the space or comma around it. */
+  said(s: string) { const c = this.desk.call() ?? {}, v: Row = { ...(c['vars'] ?? {}), name: /^[+\d]/.test(c['name'] || '') ? '' : c['name'], phone: c['phone'], agent: this.api.me()?.['name'] }; return s.replace(/\s*\{\{\s*(\w+)\s*\}\}/g, (m, k) => (v[k] ? m[0].trim() ? v[k] : ' ' + v[k] : '')).replace(/ +,/g, ',').trim(); }
   script = computed(() => { const c = this.desk.call(); if (!c || this.hideScript()) return ''; const d = this.desk.data(); return (d?.['campaigns'] ?? []).find((x: Row) => x['id'] === c['campaign_id'])?.script || (d?.['queues'] ?? []).find((x: Row) => x['id'] === c['queue_id'])?.script || ''; });
   constructor() { effect(() => { this.desk.last()?.['id']; untracked(() => { this.made.set(0); this.hideScript.set(false); }); }); }
   dial() { this.desk.dial(this.num()); }
