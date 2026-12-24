@@ -126,7 +126,7 @@ export class Record_ {
   head = computed(() => this.def().fields.find((f) => ['name', 'title', 'subject', 'number'].includes(f.name))?.name ?? 'name');
   fields = computed(() => {
     const r = this.row() ?? {};
-    return this.def().fields.filter((f) => !f.read && !this.hide().includes(f.name) && (!this.only() || this.only()!.includes(f.name)) && (!f.if || (([k, v]) => v.split('|').includes(String(r[k])))(f.if.split('='))));
+    return this.def().fields.filter((f) => !f.read && !this.hide().includes(f.name) && !(f.name === 'position' && this.res() === 'deals') && (!this.only() || this.only()!.includes(f.name)) && (!f.if || (([k, v]) => v.split('|').includes(String(r[k])))(f.if.split('='))));
   });
   facts = computed(() => (this.id() && !this.only() ? this.def().fields.filter((f) => f.read && this.row()?.[f.name] != null && this.row()?.[f.name] !== '' && f.kind !== 'json') : []));
   fieldShown = computed(() => this.fields().some((f) => f.name === this.bad()?.field && f.name !== 'dest_id'));
@@ -135,7 +135,9 @@ export class Record_ {
   constructor() {
     effect(async () => {
       const id = this.id(), res = this.res();
-      if (!id) { untracked(() => { const r: Row = {}; for (const f of this.def().fields) if (f.default !== undefined) r[f.name] = structuredClone(f.default); else if (f.kind === 'enum' && f.req) r[f.name] = f.enum![0]; this.row.set({ ...r, ...this.preset() }); }); return; }
+      if (!id) { untracked(() => { const r: Row = {}; for (const f of this.def().fields) if (f.default !== undefined) r[f.name] = structuredClone(f.default); else if (f.kind === 'enum' && f.req) r[f.name] = f.enum![0]; const cur = this.api.me()?.['company']?.settings?.currency; if ('currency' in r && cur) r['currency'] = cur; this.row.set({ ...r, ...this.preset() }); });
+        if (this.def().fields.some((f) => f.name === 'stage_id') && !this.preset()['stage_id']) this.api.get('/r/stages?f.kind=open&sort=position&size=1').then((s) => { const x = s.rows[0]; if (x && !this.row()?.['stage_id']) this.row.update((r) => ({ ...r, stage_id: x.id, stage_id_label: x.name })); }).catch(() => 0);
+        return; }
       try { this.row.set(await this.api.get(`/r/${res}/${id}`)); } catch (e) { this.ui.err(e); this.close.emit(); }
     });
   }
@@ -151,7 +153,7 @@ export class Record_ {
       const out = this.id() ? await this.api.patch(`/r/${this.res()}/${this.id()}`, b) : await this.api.post(`/r/${this.res()}`, b);
       this.touched.clear();
       this.saved.emit({ ...r, ...out, id: out?.id ?? this.id() });
-      const once = Object.fromEntries(Object.entries(out ?? {}).filter(([k, v]) => k !== 'id' && typeof v === 'string'));
+      const once = out?.once ?? {};
       if (Object.keys(once).length) this.made.set(once); else { this.ui.say('Saved.'); this.close.emit(); }
     } catch (e) { if (e instanceof ApiError) this.bad.set(e); else this.ui.err(e); }
     this.busy.set(false);

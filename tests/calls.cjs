@@ -7,6 +7,7 @@ const hook = (p) => p.context().addInitScript(() => { const R = window.RTCPeerCo
   const week = JSON.stringify(Object.fromEntries([1, 2, 3, 4, 5, 6, 7].map((d) => [d, [['00:00', '24:00']]])));
   sql(`UPDATE schedules SET weekly='${week}' WHERE company_id=1`);
   const [bilal, ayesha, boss] = await Promise.all(['bilal', 'ayesha', 'admin'].map((w) => open(w)));
+  for (const p of [bilal, ayesha]) await api(p, 'POST', '/desk/state', { state: 'offline' }); // whatever an earlier run left
   for (const p of [bilal, ayesha, boss]) { await hook(p); await p.goto(p.url().replace(/\/[^/]*$/, p === boss ? '/floor' : '/desk')); }
   const take = async (p) => { const b = p.getByRole('button', { name: 'Take calls' }); await p.waitForFunction(() => { const x = [...document.querySelectorAll('button')].find((e) => e.textContent.trim() === 'Take calls'); return x && !x.disabled; }); await b.click(); };
   await take(bilal); await bilal.getByText('Ready for the next call').waitFor(); ok(true, 'browser phone registered, agent available');
@@ -16,7 +17,7 @@ const hook = (p) => p.context().addInitScript(() => { const R = window.RTCPeerCo
   await bilal.getByRole('button', { name: 'Answer' }).click(); await bilal.getByText('Talking', { exact: true }).waitFor();
   await bilal.waitForTimeout(2500); const n1 = await audio(bilal); ok(n1 > 50, 'sound arrives in the browser (' + n1 + ' packets)');
   await bilal.shot('call-talking');
-  await boss.getByRole('button', { name: 'Listen' }).first().click(); await boss.getByText('You are listening').waitFor(); await boss.waitForTimeout(1500); ok((await audio(boss)) > 30, 'supervisor listens'); await boss.shot('floor-listening');
+  await boss.getByRole('button', { name: 'Listen' }).first().click(); await boss.getByText('You are listening').waitFor(); const t0 = Date.now(); let heard = 0; while (heard <= 30 && Date.now() - t0 < 6000) { await boss.waitForTimeout(100); heard = await audio(boss); } ok(heard > 30, `supervisor listens (sound after ${Date.now() - t0} ms)`); await boss.shot('floor-listening');
   await boss.locator('.mon').getByRole('button', { name: 'Join' }).click(); await boss.getByText('Everyone hears you').waitFor(); ok(true, 'supervisor joins');
   await boss.locator('.mon').getByRole('button', { name: 'Stop' }).click(); await boss.locator('.mon').waitFor({ state: 'detached' });
 

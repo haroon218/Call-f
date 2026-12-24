@@ -1,0 +1,17 @@
+// Contacts, deals, tasks and tickets, the way a salesperson uses them.
+const L = require('./lib.cjs'); const tag = 'T' + Date.now().toString(36);
+(async () => {
+  const p = await L.open('admin'), G = (u) => L.api(p, 'GET', u), btn = (n) => p.getByRole('button', { name: n, exact: true }), find = async (r, q) => (await G(`/r/${r}?q=${encodeURIComponent(q)}`)).rows;
+  await p.goto(L.URL + '/contacts'); await btn('Add contact').click(); await p.fill('#f-contacts-name', `<img src=x onerror=window.hacked=1>${tag}`); await p.fill('#f-contacts-phone', '0300 7' + String(Date.now()).slice(-6)); await p.click('button[form=rec]'); await p.waitForURL(/contacts\/\d+/);
+  const id = +p.url().split('/').pop(), c = await G('/r/contacts/' + id); L.ok(/^\+?92300/.test(c.phone_norm), 'contact added, local number matched with the country code'); await p.locator('h1', { hasText: tag }).waitFor(); L.ok(!(await p.evaluate(() => window.hacked)), 'code inside a name is shown as text, not run');
+  await p.fill('textarea[name=n]', 'Wants a blue sofa'); await btn('Add note').click(); await p.locator('.tx, li', { hasText: 'Wants a blue sofa' }).first().waitFor(); L.ok(true, 'note in the history');
+  await btn('Deal').click(); await p.fill('#f-deals-title', 'Sofa ' + tag); await p.fill('#f-deals-amount', '125000'); if (!(await p.inputValue('#f-deals-contact_id').catch(() => 'x'))) throw new Error('contact not filled in'); await p.click('button[form=rec]'); await p.locator('li', { hasText: 'Sofa ' + tag }).first().waitFor(); L.ok(true, 'deal added from the contact');
+  await p.goto(L.URL + '/deals'); const card = p.locator('article', { hasText: 'Sofa ' + tag }); await card.waitFor(); const d0 = (await find('deals', tag))[0];
+  await card.focus(); await p.keyboard.press('Shift+ArrowRight'); await p.waitForTimeout(500); const d1 = (await find('deals', tag))[0]; L.ok(d1.stage_id !== d0.stage_id, 'deal moved with the keyboard');
+  await card.dragTo(p.locator('.board section.won')); await p.waitForTimeout(600); const d2 = (await find('deals', tag))[0], st = (await G('/r/stages?size=50')).rows.find((s) => s.id === d2.stage_id); L.ok(st.kind === 'won', 'deal dragged to Won'); await p.shot('sales-board');
+  await p.goto(L.URL + '/tasks'); await p.fill('input[name=t]', 'Ring ' + tag); await p.keyboard.press('Enter'); const task = p.locator('li', { hasText: 'Ring ' + tag }); await task.waitFor(); await task.locator('.tick').click(); await task.waitFor({ state: 'detached' }); L.ok(!!(await find('tasks', tag))[0].done_at, 'task added and ticked off');
+  await p.goto(L.URL + '/tickets'); await btn('Add ticket').first().click(); await p.fill('#f-tickets-subject', 'Broken leg ' + tag); await p.click('button[form=rec]'); const t = p.locator('tr', { hasText: 'Broken leg ' + tag }); await t.waitFor(); await t.getByRole('button', { name: 'Resolve' }).click(); await t.waitFor({ state: 'detached' }); L.ok((await find('tickets', tag))[0].status === 'resolved', 'ticket opened and resolved');
+  await p.keyboard.press('Control+k'); await p.keyboard.type(tag, { delay: 15 }); await p.locator('[role=dialog], .pal, dialog').getByText('Sofa ' + tag).first().waitFor(); L.ok(true, 'search finds it from anywhere');
+  for (const [r, q] of [['tickets', tag], ['tasks', tag], ['deals', tag]]) for (const x of await find(r, q)) await L.api(p, 'DELETE', `/r/${r}/${x.id}`); await L.api(p, 'DELETE', '/r/contacts/' + id);
+  await L.done();
+})().catch((e) => { console.log('FAIL', e.message.slice(0, 700)); process.exit(1); });

@@ -3,6 +3,7 @@ const L = require('./lib.cjs');
 (async () => {
   const p = await L.open('admin');
   const ok = (m, c) => L.ok(c, m); const wait = (n) => p.waitForTimeout(n);
+  for (const f of (await L.api(p, 'GET', '/r/flows?size=200')).rows) if (f.name === 'Browser test') await L.api(p, 'DELETE', '/r/flows/' + f.id); // left by a run that was cut off
   await p.goto(L.URL + '/flows'); await p.click('text=New call flow'); await p.fill('input[placeholder^="For example"]', 'Browser test'); await p.click('.ms button:has-text("Empty")'); await p.click('button:has-text("Create")'); await p.waitForURL(/flows\/\d+/); await wait(500); const id = +p.url().split('/').pop();
   const G = async () => (await L.api(p, 'GET', '/r/flows/' + id)).draft; const saved = () => wait(1100);
   // plus on a free port, then type and enter

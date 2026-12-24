@@ -116,6 +116,7 @@
   .grid-table { overflow-x: auto; }
   .grid-table th { text-align: left; font-weight: 560; font-size: 13px; color: var(--ink-2); padding: 9px 14px; border-bottom: 1px solid var(--line); white-space: nowrap; background: var(--surface); }
   .grid-table td { padding: 10px 14px; border-bottom: 1px solid var(--line); max-width: 300px; }
+  @media (max-width: 800px) { .grid-table td { white-space: nowrap; } }
   .grid-table tr:last-child td { border-bottom: 0; }
   .grid-table tbody tr.go { cursor: pointer; }
   .grid-table tbody tr.go:hover { background: color-mix(in oklab, var(--surface), var(--accent) 5%); }
