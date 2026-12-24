@@ -61,7 +61,8 @@ export const routes: Routes = [
     list('people', 'people', 'People', 'users', 'Everyone who can sign in.', { start: 'name' }), p('roles', 'roles', 'Roles', () => import('./pages/roles').then((m) => m.Roles)), list('shifts', 'shifts', 'Shifts', 'shifts', 'Who works when.', { start: '-starts_at' }),
     list('breaks', 'breaks', 'Breaks', 'break_reasons', 'Reasons for a break, and how long it may last.'), report('attendance', 'Attendance report'),
     // Integrations
-    connect('automations', 'automations', 'auto', 'Automations'), connect('website-forms', 'forms', 'forms', 'Website forms'), connect('dialer-sdk', 'sdk', 'sdk', 'Dialer for your site'), connect('api-keys', 'keys', 'keys', 'API keys'), connect('webhooks', 'webhooks', 'hooks', 'Webhooks'),
+    connect('automations', 'automations', 'auto', 'Automations'), connect('website-forms', 'forms', 'forms', 'Website forms'), connect('dialer-sdk', 'sdk', 'sdk', 'Dialer for your site'), p('connect', 'connect', 'Connect other tools', () => import('./pages/open').then((m) => m.Connect)), p('live-data', 'feeds', 'Live data', () => import('./pages/open').then((m) => m.LiveData)), p('api-guide', 'api-guide', 'API guide', () => import('./pages/open').then((m) => m.ApiGuide)),
+    connect('api-keys', 'keys', 'keys', 'API keys'), connect('webhooks', 'webhooks', 'hooks', 'Webhooks'),
     // Company
     p('settings', 'settings', 'Company settings', () => import('./pages/settings').then((m) => m.Settings)), p('billing', 'billing', 'Balance and usage', () => import('./pages/billing').then((m) => m.Billing)), list('audit', 'audit', 'Audit log', 'audit_logs', 'Who changed what, and when. Nobody can edit this list.', { start: '-created_at' }),
     { path: 'account', loadComponent: () => import('./pages/account').then((m) => m.Account), title: 'Account' },

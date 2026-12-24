@@ -24,7 +24,6 @@ const JSONS: Record<string, { as: 'rows' | 'pairs' | 'words' | 'week'; cols?: Co
   'users.skills': { as: 'pairs', numeric: true, labels: ['Skill', 'Level 1 to 5'], add: 'Add skill' },
   'contacts.custom': { as: 'pairs', labels: ['Name', 'Value'], add: 'Add field' },
 };
-const CHOICES: Record<string, string[]> = { 'api_keys.scopes': ['orders', 'calls', 'contacts', 'dialer'] };
 
 /** One input for one field of the schema. */
 @Component({
@@ -63,7 +62,7 @@ export class FieldInput {
   id = computed(() => 'f-' + this.res() + '-' + this.field().name);
   spec = computed(() => JSONS[this.res() + '.' + this.field().name]);
   kind = computed(() => (this.field().kind === 'json' ? this.spec()?.as === 'words' ? 'tags' : this.spec()?.as ?? 'json' : this.field().kind));
-  choices = computed(() => { const k = this.res() + '.' + this.field().name; return k === 'webhooks.events' ? this.api.schema()?.events ?? [] : k.endsWith('.modules') ? ['crm', 'calls', 'telephony', 'flows', 'dialer', 'robocall', 'meta', 'ai', 'reports'] : CHOICES[k] ?? []; });
+  choices = computed(() => { const k = this.res() + '.' + this.field().name; return k === 'webhooks.events' ? this.api.schema()?.events ?? [] : k === 'api_keys.scopes' ? this.api.schema()?.scopes ?? [] : k.endsWith('.modules') ? ['crm', 'calls', 'telephony', 'flows', 'dialer', 'robocall', 'meta', 'ai', 'reports'] : []; });
   type = computed(() => ({ int: 'number', num: 'number', date: 'date', time: 'time', email: 'email', phone: 'tel', secret: 'password', virtual: 'password' } as Row)[this.field().kind] ?? 'text');
   /** Where a call can go: only to what this company has. */
   kinds = computed(() => { const f = this.field(), all = f.enum ?? []; return /^(dest|else)_type$/.test(f.name) ? all.filter((o) => o === this.value() || !GOES[o] || this.api.has(GOES[o])) : all; });

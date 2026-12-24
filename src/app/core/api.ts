@@ -13,7 +13,7 @@ export interface MenuItem { key: string; label: string; icon: string; path: stri
 export class Api {
   token = '';
   me = signal<Row | null>(null);
-  schema = signal<{ resources: Record<string, { def: Def; can_edit: boolean }>; flow_nodes: any[]; events: string[]; actions: string[] } | null>(null);
+  schema = signal<{ resources: Record<string, { def: Def; can_edit: boolean }>; flow_nodes: any[]; events: string[]; loud: string[]; scopes: string[]; actions: string[] } | null>(null);
   /** The super admin works inside this company. */
   acting = signal(Number(sessionStorage.getItem('sy.company')) || 0);
   company = computed<Row | null>(() => this.me()?.['company'] ?? null);
