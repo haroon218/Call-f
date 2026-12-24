@@ -92,5 +92,5 @@ class PAsterisk {
 }
 
 export const PLATFORM_ROUTES: Routes = [
-  { path: '', pathMatch: 'full', component: PHome, title: 'Platform' }, { path: 'companies', component: PCompanies, title: 'Companies' }, { path: 'plans', component: PPlans, title: 'Plans' }, { path: 'trunks', component: PTrunks, title: 'Shared trunks' }, { path: 'numbers', component: PNumbers, title: 'Numbers' }, { path: 'asterisk', component: PAsterisk, title: 'Asterisk' }, ...MONEY_ROUTES,
+  { path: '', pathMatch: 'full', component: PHome, title: 'Platform' }, { path: 'companies', component: PCompanies, title: 'Companies' }, { path: 'plans', component: PPlans, title: 'Plans' }, { path: 'trunks', component: PTrunks, title: 'Shared trunks' }, { path: 'numbers', component: PNumbers, title: 'Numbers' }, { path: 'health', loadComponent: () => import('./health').then((m) => m.Health), title: 'Phone health' }, { path: 'asterisk', component: PAsterisk, title: 'Asterisk' }, ...MONEY_ROUTES,
 ];

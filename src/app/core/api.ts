@@ -98,10 +98,10 @@ export class Api {
   async logout() { await this.post('/auth/logout').catch(() => 0); this.signedOut(); }
   signedOut() { this.token = ''; this.leave(); this.me.set(null); }
   leave() { sessionStorage.removeItem('sy.company'); this.acting.set(0); }
-  async open(id: number) {
+  async open(id: number, to = '/home') {
     await this.post(`/platform/companies/${id}/open`);
     sessionStorage.setItem('sy.company', String(id));
-    location.assign('/home'); // a fresh start, so nothing of the last company stays in memory
+    location.assign(to); // a fresh start, so nothing of the last company stays in memory
   }
   theme(t: string, save = true) {
     if (t === 'auto') delete document.documentElement.dataset['theme']; else document.documentElement.dataset['theme'] = t;

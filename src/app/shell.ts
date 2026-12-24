@@ -15,7 +15,7 @@ const m = (group: string, l: [string, string, string, string][]): MenuItem[] => 
 const PLATFORM: MenuItem[] = [
   ...m('Companies', [['p-home', 'Overview', 'home', '/platform'], ['p-co', 'Companies', 'building', '/platform/companies'], ['p-plans', 'Plans', 'card', '/platform/plans']]),
   ...m('Money', [['p-profit', 'Profit', 'chart', '/platform/profit'], ['p-bal', 'Balances', 'card', '/platform/balances'], ['p-prices', 'Price lists', 'tag', '/platform/prices'], ['p-cur', 'Currencies', 'globe', '/platform/currencies']]),
-  ...m('Phone network', [['p-trunks', 'Shared trunks', 'phone', '/platform/trunks'], ['p-num', 'Numbers', 'keypad', '/platform/numbers'], ['p-ast', 'Asterisk tables', 'database', '/platform/asterisk']]),
+  ...m('Phone network', [['p-health', 'Phone health', 'activity', '/platform/health'], ['p-trunks', 'Shared trunks', 'phone', '/platform/trunks'], ['p-num', 'Numbers', 'keypad', '/platform/numbers'], ['p-ast', 'Asterisk tables', 'database', '/platform/asterisk']]),
 ];
 const PORTAL: MenuItem[] = m('Order confirmation', [['c-orders', 'Orders', 'bag', '/portal'], ['c-connect', 'Connect', 'plug', '/portal/connect'], ['c-balance', 'Balance', 'card', '/portal/balance']]);
 /** The icon and the short word of each module in the first column. */

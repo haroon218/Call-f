@@ -48,7 +48,7 @@ export const routes: Routes = [
     p('ads', 'ads', 'Ad campaigns', () => import('./pages/ads').then((m) => m.Ads)), connect('accounts', 'accounts', 'meta', 'Connected accounts'), report('messages', 'Message report'),
     // Phone system
     p('flows', 'flows', 'Call flows', () => import('./pages/flows').then((m) => m.Flows)), p('flows/:id', 'flows', 'Call flow', () => import('./pages/builder').then((m) => m.Builder)), phone('numbers', 'numbers', 'Numbers'), phone('extensions', 'extensions', 'Extensions'), phone('trunks', 'trunks', 'Trunks'),
-    list('outbound-routes', 'routes', 'Outbound routes', 'outbound_routes', 'Which trunk an outgoing call uses, by the first digits of the number.', { start: 'priority' }), list('opening-hours', 'hours', 'Opening hours', 'schedules', 'When you are open. Call flows use them.'), phone('audio', 'audio', 'Audio'), report('lines', 'Line report'),
+    list('outbound-routes', 'routes', 'Outbound routes', 'outbound_routes', 'Which trunk an outgoing call uses, by the first digits of the number.', { start: 'priority' }), list('opening-hours', 'hours', 'Opening hours', 'schedules', 'When you are open. Call flows use them.'), phone('audio', 'audio', 'Audio'), p('phone-health', 'health', 'Phone health', () => import('./pages/health').then((m) => m.Health)), report('lines', 'Line report'),
     // Team
     list('people', 'people', 'People', 'users', 'Everyone who can sign in.', { start: 'name' }), p('roles', 'roles', 'Roles', () => import('./pages/roles').then((m) => m.Roles)), list('shifts', 'shifts', 'Shifts', 'shifts', 'Who works when.', { start: '-starts_at' }),
     list('breaks', 'breaks', 'Breaks', 'break_reasons', 'Reasons for a break, and how long it may last.'), report('attendance', 'Attendance report'),
