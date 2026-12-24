@@ -7,7 +7,7 @@ import { Ui } from '../core/ui';
 import { Row } from '../core/util';
 import { KIT } from '../kit';
 
-const DEST: [string, string, string][] = [['queue', 'A queue', 'queues'], ['flow', 'A call flow', 'flows'], ['group', 'A ring group', 'ring_groups'], ['extension', 'One person', 'extensions']];
+const DEST: [string, string, string][] = [['queue', 'A queue', 'queues'], ['flow', 'A call flow', 'flows'], ['group', 'A ring group', 'ring_groups'], ['extension', 'One person', 'extensions'], ['ai', 'A phone agent of the AI', 'phone_agents']];
 const NEW: Row = { enabled: true, dest_type: 'queue', dest_id: null, max_channels: 10, show_button: true, countries: [], schedule_id: null, ask_back: true, voicemail: false, voicemail_text: 'STANDARD', voicemail_lang: 'en', voicemail_secs: 25, missed_text: '', permission_template_id: null, per_minute: 0, currency: '' };
 
 /** Which WhatsApp numbers can be called, and where those calls ring. */

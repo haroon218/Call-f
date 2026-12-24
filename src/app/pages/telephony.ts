@@ -27,7 +27,7 @@ export class Telephony {
   about: Row = { numbers: 'The numbers people call, and where each one leads.', extensions: 'The phones of your team, in the browser or on the desk.', trunks: 'Connections to the companies that carry your calls.', audio: 'Greetings and announcements.' };
   langs = [['en', 'English'], ['ur', 'Urdu'], ['hi', 'Hindi'], ['ar', 'Arabic'], ['es', 'Spanish'], ['fr', 'French'], ['de', 'German'], ['tr', 'Turkish']];
   private refs = signal<Record<string, Row[]>>({});
-  constructor() { this.status(); for (const [k, r] of [['flow', 'flows'], ['queue', 'queues'], ['extension', 'extensions'], ['group', 'ring_groups'], ['room', 'conference_rooms']]) if (this.api.has(r)) this.api.get('/lookup/' + r).then((l) => this.refs.update((x) => ({ ...x, [k]: l }))).catch(() => 0); }
+  constructor() { this.status(); for (const [k, r] of [['flow', 'flows'], ['queue', 'queues'], ['extension', 'extensions'], ['group', 'ring_groups'], ['room', 'conference_rooms'], ['ai', 'phone_agents']]) if (this.api.has(r)) this.api.get('/lookup/' + r).then((l) => this.refs.update((x) => ({ ...x, [k]: l }))).catch(() => 0); }
   status() { this.api.get('/telephony/status').then((s) => this.st.set(s)).catch(() => 0); }
   state(k: string, r: Row): string[] { const s = this.st(); if (!s) return ['', '']; if (r['enabled'] === false) return ['Off', '']; return STATE[s[k]?.[r['id']]] ?? (k === 'trunks' && r['mode'] === 'ip' ? STATE['unknown'] : STATE['offline']); }
   dest = (r: Row) => { const l = this.refs()[r['dest_type']]; return !r['dest_type'] ? 'Nowhere yet' : l?.find((x) => x['id'] === r['dest_id'])?.['label'] ?? ''; };

@@ -64,6 +64,7 @@ export class Transfer {
             <small class="num">{{ c['phone'] }}@if (c['queue']) {, {{ c['queue'] }}}</small>@if (c['via'] === 'whatsapp') { <span class="wa"><sy-icon name="whatsapp" [size]="14" />WhatsApp call@if (c['conversation_id'] && api.can('inbox.view')) { <a routerLink="/inbox" [queryParams]="{ open: c['conversation_id'] }">Open chat</a> }</span> }</div>
           <div class="time"><strong class="num">{{ secs() | clock }}</strong><small>{{ label() }}</small></div>
         </div>
+        @if (c['note']) { <p class="note"><b>From the AI:</b> {{ c['note'] }}</p> }
         @if (c['vars']?.order_number) { <p class="note">Order {{ c['vars'].order_number }}, {{ c['vars'].currency }} {{ c['vars'].amount }}</p> }
         @if (ring) {
           @if (phone.status() === 'desk') { <p class="note warn">Answer on your desk phone.</p> } @else {

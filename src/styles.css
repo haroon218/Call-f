@@ -148,6 +148,7 @@
   .kpis span { color: var(--ink-2); font-size: 12.5px; }
   .kpis .hot b { color: var(--ring); } .kpis .late b { color: var(--bad); }
   @media (max-width: 900px) { .kpis { grid-auto-flow: row; grid-template-columns: 1fr 1fr; } .kpis > * { border-left: 0; border-top: 1px solid var(--line); padding: 11px 14px; } .kpis > :nth-child(-n+2) { border-top: 0; } .kpis > :nth-child(even) { border-left: 1px solid var(--line); } .kpis b { font-size: 21px; } }
+  label:has(> .sr) { position: relative; }
   .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 }
 @keyframes sheen { to { background-position: -200% 0; } }

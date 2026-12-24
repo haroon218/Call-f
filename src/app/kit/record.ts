@@ -76,7 +76,7 @@ export class FieldInput {
   put(v: any) { this.value.set(this.type() === 'number' ? (v === '' || v === null ? null : Number(v)) : v); }
 }
 
-const GOES: Record<string, string> = { flow: 'flows', queue: 'queues', extension: 'extensions', group: 'ring_groups', room: 'conference_rooms' };
+const GOES: Record<string, string> = { flow: 'flows', queue: 'queues', extension: 'extensions', group: 'ring_groups', room: 'conference_rooms', ai: 'phone_agents' };
 
 /** The form for one record, made from the schema. */
 @Component({
@@ -137,7 +137,7 @@ export class Record_ {
   });
   facts = computed(() => (this.id() && !this.only() ? this.def().fields.filter((f) => f.read && this.row()?.[f.name] != null && this.row()?.[f.name] !== '' && f.kind !== 'json') : []));
   fieldShown = computed(() => this.fields().some((f) => f.name === this.bad()?.field && f.name !== 'dest_id'));
-  destRef = computed(() => ({ flow: 'flows', queue: 'queues', extension: 'extensions', group: 'ring_groups', room: 'conference_rooms' } as Row)[this.row()?.['dest_type'] || this.row()?.['else_type']] ?? 'flows');
+  destRef = computed(() => ({ flow: 'flows', queue: 'queues', extension: 'extensions', group: 'ring_groups', room: 'conference_rooms', ai: 'phone_agents' } as Row)[this.row()?.['dest_type'] || this.row()?.['else_type']] ?? 'flows');
   keys = Object.keys;
   constructor() {
     effect(async () => {

@@ -4,7 +4,7 @@ import { Api, Field } from '../core/api';
 import { Icon } from '../core/icons';
 import { Live } from '../core/live';
 import { Ui } from '../core/ui';
-import { PIPES, Row, ago, day, money, tone, words } from '../core/util';
+import { clock, PIPES, Row, ago, day, money, tone, words } from '../core/util';
 import { Pick } from './basic';
 import { Record_ } from './record';
 import { Tel } from './tel';
@@ -101,7 +101,7 @@ export class Table {
     const v = r[f.name];
     if (v === null || v === undefined || v === '') return '';
     if (f.name === 'action' || f.name === 'entity') return words(v);
-    switch (f.kind) { case 'ref': return r[f.name + '_label'] ?? ''; case 'ts': return ago(v); case 'date': return day(v); case 'num': return money(v, r['currency'] && ['amount', 'price', 'daily_budget', 'price_month'].includes(f.name) ? r['currency'] : ''); case 'json': return Array.isArray(v) ? v.join(', ') : typeof v === 'object' ? Object.entries(v).map(([k, x]) => words(k) + ': ' + (Array.isArray(x) ? x.join(', ') : typeof x === 'object' ? JSON.stringify(x) : x)).join(', ') : String(v); case 'time': return String(v).slice(0, 5); }
+    switch (f.kind) { case 'ref': return r[f.name + '_label'] ?? ''; case 'ts': return ago(v); case 'date': return day(v); case 'num': return f.name === 'seconds' ? clock(v) : money(v, r['currency'] && ['amount', 'price', 'daily_budget', 'price_month'].includes(f.name) ? r['currency'] : ''); case 'json': return Array.isArray(v) ? v.join(', ') : typeof v === 'object' ? Object.entries(v).map(([k, x]) => words(k) + ': ' + (Array.isArray(x) ? x.join(', ') : typeof x === 'object' ? JSON.stringify(x) : x)).join(', ') : String(v); case 'time': return String(v).slice(0, 5); }
     return String(v);
   }
   type(v: string) { clearTimeout(this.t); this.t = setTimeout(() => { this.page.set(1); this.q.set(v); }, 220); }

@@ -7,10 +7,10 @@ export interface Spec { type: string; label: string; group: string; hint: string
 
 export const W = 224, HEAD = 52, SUM = 24, PORT = 25;
 export const LOOK: Record<string, [string, string]> = {
-  start: ['in', 'start'], say: ['speaker', 'talk'], menu: ['keypad', 'talk'], input: ['hash', 'talk'], voicemail: ['mic', 'talk'], queue: ['queue', 'connect'], group: ['users', 'connect'], extension: ['headset', 'connect'], dial: ['outgoing', 'connect'],
+  start: ['in', 'start'], say: ['speaker', 'talk'], menu: ['keypad', 'talk'], input: ['hash', 'talk'], voicemail: ['mic', 'talk'], queue: ['queue', 'connect'], group: ['users', 'connect'], extension: ['headset', 'connect'], ai: ['aicall', 'connect'], dial: ['outgoing', 'connect'],
   hours: ['clock', 'decide'], condition: ['branch', 'decide'], switch: ['flow', 'decide'], split: ['swap', 'decide'], goto: ['right', 'decide'], contact: ['users', 'data'], set: ['edit', 'data'], http: ['globe', 'data'], tag: ['tag', 'data'], ticket: ['ticket', 'data'], whatsapp: ['whatsapp', 'data'], order: ['bag', 'data'], wait: ['clock', 'end'], hangup: ['hangup', 'end'],
 };
-const PORTS: Row = { next: 'Then', none: 'No key pressed', ok: 'Done', after: 'After the call', timeout: 'Nobody answered in time', full: 'Queue is full', no_answer: 'No answer', open: 'Open', closed: 'Closed', yes: 'Yes', no: 'No', other: 'Anything else', known: 'Known', new: 'New caller', error: 'Failed' };
+const PORTS: Row = { person: 'Wants a person', done: 'Everything is said', fail: 'The AI cannot', next: 'Then', none: 'No key pressed', ok: 'Done', after: 'After the call', timeout: 'Nobody answered in time', full: 'Queue is full', no_answer: 'No answer', open: 'Open', closed: 'Closed', yes: 'Yes', no: 'No', other: 'Anything else', known: 'Known', new: 'New caller', error: 'Failed' };
 const OPS: Row = { eq: 'is', ne: 'is not', gt: 'is more than', lt: 'is less than', contains: 'contains', starts: 'starts with', set: 'has a value', empty: 'is empty' };
 
 export function ports(n: FNode, spec?: Spec): { id: string; label: string }[] {
@@ -26,7 +26,7 @@ export function summary(n: FNode, name: (res: string, id: any) => string): strin
   const d = n.data;
   switch (n.type) {
     case 'say': case 'menu': case 'voicemail': case 'input': return d['audio_id'] ? 'Plays ' + name('audio_files', d['audio_id']) : d['text'] || '';
-    case 'queue': return name('queues', d['queue_id']); case 'extension': return name('extensions', d['extension_id']); case 'group': return name('ring_groups', d['group_id']); case 'dial': return d['number'] || ''; case 'hours': return name('schedules', d['schedule_id']);
+    case 'queue': return name('queues', d['queue_id']); case 'extension': return name('extensions', d['extension_id']); case 'ai': return name('phone_agents', d['agent_id']); case 'group': return name('ring_groups', d['group_id']); case 'dial': return d['number'] || ''; case 'hours': return name('schedules', d['schedule_id']);
     case 'goto': return name('flows', d['flow_id']); case 'whatsapp': return name('wa_templates', d['template_id']);
     case 'condition': return d['var'] ? `${words(d['var'])} ${OPS[d['op'] || 'eq']} ${['set', 'empty'].includes(d['op']) ? '' : d['value'] ?? ''}` : ''; case 'switch': return d['var'] ? 'By ' + words(d['var']).toLowerCase() : '';
     case 'set': return d['var'] ? `${d['var']} = ${d['value'] ?? ''}` : ''; case 'http': return d['url'] || ''; case 'tag': return d['tag'] || ''; case 'ticket': return d['subject'] || ''; case 'order': return d['status'] ? words(d['status']) : ''; case 'wait': return (d['seconds'] || 1) + ' seconds'; case 'contact': return d['create'] ? 'Adds new callers' : 'Only looks them up';
