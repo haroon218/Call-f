@@ -5,7 +5,7 @@ import { Api } from '../core/api';
 import { Desk } from '../core/desk';
 import { Icon } from '../core/icons';
 import { Ui } from '../core/ui';
-import { PIPES, Row, STATE, initials, since } from '../core/util';
+import { fromLocal, initials, PIPES, Row, since, STATE } from '../core/util';
 import { Drawer, Words } from './basic';
 
 const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '*', '0', '#'];
@@ -142,7 +142,7 @@ export class CallPanel {
   async save() {
     const w = this.desk.last(); if (!w) return;
     if (this.kind() === 'callback' && !this.cb()) { this.ui.say('Choose when to call back.', 'error'); return; }
-    const ok = await this.ui.run(this.api.post(`/calls/${w['id']}/wrapup`, { disposition_id: this.disp(), notes: this.notes(), tags: this.tags(), callback_at: this.cb() ? new Date(this.cb()).toISOString() : '', done: this.inWrap() }).then(() => true), 'Saved.');
+    const ok = await this.ui.run(this.api.post(`/calls/${w['id']}/wrapup`, { disposition_id: this.disp(), notes: this.notes(), tags: this.tags(), callback_at: this.cb() ? fromLocal(this.cb()) : '', done: this.inWrap() }).then(() => true), 'Saved.');
     if (ok) this.desk.refresh();
   }
   @HostListener('document:keydown', ['$event']) hot(e: KeyboardEvent) {

@@ -42,6 +42,22 @@ export function day(t?: string | null): string {
   const only = /^\d{4}-\d\d-\d\d$/.test(t);
   return new Date(only ? t + 'T12:00:00' : t).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: new Date(t).getFullYear() === new Date().getFullYear() ? undefined : 'numeric', timeZone: only ? undefined : zone() });
 }
+/** A moment in the time zone of the company: its day, and the minutes since midnight. */
+export function parts(t: string | number | Date): { key: string; min: number } {
+  const p = Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: zone(), hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }).formatToParts(new Date(t)).map((x) => [x.type, x.value]));
+  return { key: `${p['year']}-${p['month']}-${p['day']}`, min: +p['hour'] * 60 + +p['minute'] };
+}
+/** The other way round. */
+export function moment(key: string, min: number): Date {
+  const want = Date.parse(key + 'T00:00:00Z') + min * 60000; let t = want;
+  for (let i = 0; i < 2; i++) { const p = parts(t); t += want - (Date.parse(p.key + 'T00:00:00Z') + p.min * 60000); }
+  return new Date(t);
+}
+export const plusDays = (key: string, n: number) => new Date(Date.parse(key + 'T12:00:00Z') + n * 864e5).toISOString().slice(0, 10);
+/** For inputs of the kind datetime-local. */
+export const toLocal = (t: string) => { const p = parts(t); return p.key + 'T' + pad(Math.floor(p.min / 60)) + ':' + pad(p.min % 60); };
+export const fromLocal = (v: string) => moment(v.slice(0, 10), +v.slice(11, 13) * 60 + +v.slice(14, 16)).toISOString();
+export const hhmm = (min: number) => pad(Math.floor(min / 60) % 24) + ':' + pad(min % 60);
 export function money(n: any, cur = ''): string {
   if (n === null || n === undefined || n === '') return '';
   const v = Number(n), d = v % 1 ? 2 : 0; // prices of a fraction of a cent keep their digits
@@ -55,7 +71,7 @@ export function short(n: number): string {
 }
 export const pct = (a: number, b: number) => (b ? Math.round((a / b) * 100) : 0);
 export const initials = (n?: string | null) => (/^[+\d]/.test(n || '') ? '#' : (n || '?').split(/\s+/).filter(Boolean).slice(0, 2).map((x) => x[0]).join('').toUpperCase());
-const NAMES: Record<string, string> = { organizations: 'Companies', yes_no: 'Yes or no', choice: 'One from a list', choices: 'Several from a list', long: 'Long text', 'deal.stuck': 'Deal too long in its stage', starttls: 'STARTTLS (usually port 587)', tls: 'TLS (usually port 465)', none: 'None', invite: 'Invitation', reset: 'New password', task: 'Reminder', ai: 'AI agent', 'ai_call.ended': 'AI call ended', person: 'Went to a person', left: 'Hung up', fail: 'AI had a problem', hear: 'Listening', speak: 'Speaking',
+const NAMES: Record<string, string> = { held: 'Took place', visit: 'In person', video: 'Video call', bulk: 'Email to many', personal: 'Personal email', lead: 'New lead', organizations: 'Companies', yes_no: 'Yes or no', choice: 'One from a list', choices: 'Several from a list', long: 'Long text', 'deal.stuck': 'Deal too long in its stage', starttls: 'STARTTLS (usually port 587)', tls: 'TLS (usually port 465)', none: 'None', invite: 'Invitation', reset: 'New password', task: 'Reminder', ai: 'AI agent', 'ai_call.ended': 'AI call ended', person: 'Went to a person', left: 'Hung up', fail: 'AI had a problem', hear: 'Listening', speak: 'Speaking',
   'transport-udp': 'UDP', 'transport-tcp': 'TCP', register: 'User name and password', as_dialed: 'As people dial them', plus: '+923001234567', digits: '923001234567', double_zero: '00923001234567', national: '03001234567', route: 'Use this carrier', block: 'Refuse the call', allow: 'Allow the call', whatsapp: 'WhatsApp', leadads: 'Lead ads', dnc: 'Do not call', webrtc: 'Browser', sip: 'Desk phone', ip: 'IP address', api: 'API', woocommerce: 'WooCommerce', sla: 'SLA', ivr: 'Left in the menu', no_balance: 'No balance', url: 'URL', no_answer: 'No answer', not_reached: 'Did not reach you', not_allowed: 'Not allowed', temporary: 'Allowed for some days', permanent: 'Always allowed', refused: 'Refused', in: 'Incoming', out: 'Outgoing' };
 export const words = (s?: string | null) => (s ? NAMES[s] ?? s[0].toUpperCase() + (/^[a-z_]+\.[a-z_]+$/.test(s) ? s.replace('.', ' ') : s).slice(1).replace(/_/g, ' ') : '');
 
@@ -63,7 +79,7 @@ export const STATE: Record<string, [string, string]> = {
   available: ['Available', 'free'], ringing: ['Ringing', 'ring'], on_call: ['On a call', 'busy'], wrapup: ['Wrap-up', 'wrapup'], break: ['On a break', 'ring'], offline: ['Offline', ''], busy: ['Busy', 'busy'], outbound: ['Outbound', 'busy'],
 };
 const TONE: Record<string, string> = {
-  ai: 'accent', person: 'accent', fail: 'bad', unhappy: 'bad', answered: 'free', confirmed: 'free', won: 'free', customer: 'free', active: 'free', running: 'free', delivered: 'free', accepted: 'free', resolved: 'free', approved: 'free', done: 'free', success: 'free', connected: 'free', read: 'free', temporary: 'accent', permanent: 'accent', replied: 'free', finished: 'accent',
+  held: 'free', planned: 'busy', missed: 'bad', ai: 'accent', person: 'accent', fail: 'bad', unhappy: 'bad', answered: 'free', confirmed: 'free', won: 'free', customer: 'free', active: 'free', running: 'free', delivered: 'free', accepted: 'free', resolved: 'free', approved: 'free', done: 'free', success: 'free', connected: 'free', read: 'free', temporary: 'accent', permanent: 'accent', replied: 'free', finished: 'accent',
   abandoned: 'bad', cancelled: 'bad', failed: 'bad', lost: 'bad', rejected: 'bad', refused: 'bad', not_allowed: 'bad', not_reached: 'bad', suspended: 'bad', urgent: 'bad', declined: 'bad', dnc: 'bad', failure: 'bad', disabled: 'bad', busy: 'bad',
   no_answer: 'ring', asked: 'ring', pending: 'ring', waiting: 'ring', high: 'ring', trial: 'ring', paused: 'ring', scheduled: 'ring', callback: 'ring', queued: 'ring', ringing: 'ring', change_requested: 'ring', contacted: 'ring',
   calling: 'busy', dialing: 'busy', sending: 'busy', sent: 'busy', talking: 'busy', open: 'busy', new: 'busy', agent: 'busy', voicemail: 'wrapup', qualified: 'wrapup', wrapup: 'wrapup',

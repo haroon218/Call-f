@@ -99,7 +99,7 @@ export class Pick {
   selector: 'sy-words', imports: [Icon], changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (options().length) {
-      <div class="opts">@for (o of options(); track o) { <label><input type="checkbox" [checked]="has(o)" [disabled]="disabled()" (change)="flip(o)"> {{ show(o) }}</label> }</div>
+      <div class="opts">@for (o of options(); track o) { <label><input type="checkbox" [checked]="has(o)" [disabled]="disabled()" (change)="flip(o)"> {{ names()[o] || show(o) }}</label> }</div>
     } @else {
       <div class="box in" (click)="i.focus()">
         @for (w of list(); track $index) { <span class="tag">{{ w }}<button type="button" (click)="drop($index)" [attr.aria-label]="'Remove ' + w"><sy-icon name="x" [size]="12" /></button></span> }
@@ -112,6 +112,7 @@ export class Pick {
 export class Words {
   value = model<any>([]);
   options = input<string[]>([]);
+  names = input<Record<string, string>>({});
   id = input('');
   placeholder = input('Type and press Enter');
   disabled = input(false);

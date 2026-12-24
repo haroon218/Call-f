@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { Api } from '../core/api';
 import { Desk } from '../core/desk';
 import { Ui } from '../core/ui';
-import { Row } from '../core/util';
+import { Row, fromLocal } from '../core/util';
 import { KIT } from '../kit';
 
 @Component({
@@ -31,5 +31,5 @@ export class Tasks {
   private turn = 0;
   async load() { const n = ++this.turn, r = await this.ui.run(this.api.get(`/r/tasks?size=300&f.done_at=${this.done() ? 'notnull&sort=-done_at' : 'null'}${this.who() ? '&f.assignee_id=me' : ''}`)); if (n === this.turn) this.rows.set(r?.rows ?? []); }
   async tick(t: Row) { if (await this.ui.run(this.api.patch('/r/tasks/' + t['id'], { done_at: t['done_at'] ? null : new Date().toISOString() }).then(() => true))) this.load(); }
-  async add() { const t = this.text().trim(); if (!t) return; if (await this.ui.run(this.api.post('/r/tasks', { title: t, kind: this.kind, due_at: this.due ? new Date(this.due).toISOString() : null, assignee_id: this.api.me()?.['id'] }).then(() => true))) { this.text.set(''); this.due = ''; this.load(); } }
+  async add() { const t = this.text().trim(); if (!t) return; if (await this.ui.run(this.api.post('/r/tasks', { title: t, kind: this.kind, due_at: this.due ? fromLocal(this.due) : null, assignee_id: this.api.me()?.['id'] }).then(() => true))) { this.text.set(''); this.due = ''; this.load(); } }
 }

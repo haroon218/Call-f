@@ -10,10 +10,11 @@ import { Drawer, Pick } from './basic';
 import { Record_ } from './record';
 import { Cond, Filters } from './filters';
 import { Tel } from './tel';
+import { BULK, Bulk } from './bulk';
 
 /** A searchable, sortable list of one resource, with the add and edit form. */
 @Component({
-  selector: 'sy-table', imports: [Icon, Drawer, Record_, Pick, Tel, Filters, FormsModule, NgTemplateOutlet, ...PIPES], changeDetection: ChangeDetectionStrategy.OnPush,
+  selector: 'sy-table', imports: [Bulk, Icon, Drawer, Record_, Pick, Tel, Filters, FormsModule, NgTemplateOutlet, ...PIPES], changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @let d = def();
     @if (d) {
@@ -33,14 +34,16 @@ import { Tel } from './tel';
       </header>
       @if (panel()) { <div class="fbar"><sy-filters [res]="res()" [conds]="conds()" (condsChange)="page.set(1); conds.set($event)" />
         <div class="row wrap">@if (view(); as v) { @if (v['mine'] || boss) { <button class="btn small" (click)="keep(v)">Save changes to “{{ v['name'] }}”</button><button class="btn small quiet danger" (click)="forget(v)">Delete view</button> } }@if (own) { <button class="btn small" (click)="name.set(''); team.set(false); saving.set(true)"><sy-icon name="bookmark" [size]="15" />Save as a view</button> }@if (conds().length) { <button class="btn small quiet" (click)="choose(0)">Clear</button> }</div></div> }
+      @if (picked().size || every()) { <sy-bulk [res]="res()" [ids]="chosenIds()" [all]="every()" [total]="total()" [query]="query()" [more]="whole() && total() > picked().size" (takeAll)="every.set(true)" (clear)="none()" (done)="load()" /> }
       @if (rows(); as rs) {
         @if (!rs.length) {
           <div class="empty"><h3>{{ filtered() ? 'Nothing matches' : 'No ' + d.one + ' yet' }}</h3><p>{{ filtered() ? 'Change the search or the filters.' : d.empty }}</p>@if (canAdd() && !filtered()) { <button class="btn main" (click)="add()">Add {{ d.one }}</button> }</div>
         } @else {
           <div class="grid-table"><table>
-            <thead><tr>@for (f of cols(); track f.name) { <th [class.r]="isNum(f)" [attr.aria-sort]="sort() === f.name ? 'ascending' : sort() === '-' + f.name ? 'descending' : null"><button (click)="order(f.name)">{{ f.label }}@if (sort().replace('-', '') === f.name) { <sy-icon [name]="sort()[0] === '-' ? 'down' : 'up'" [size]="13" /> }</button></th> }@if (actions()) { <th></th> }</tr></thead>
+            <thead><tr>@if (bulk()) { <th class="ck"><input type="checkbox" aria-label="Choose all on this page" [checked]="whole() || every()" [indeterminate]="!whole() && !every() && !!picked().size" (change)="pickAll()"></th> }@for (f of cols(); track f.name) { <th [class.r]="isNum(f)" [attr.aria-sort]="sort() === f.name ? 'ascending' : sort() === '-' + f.name ? 'descending' : null"><button (click)="order(f.name)">{{ f.label }}@if (sort().replace('-', '') === f.name) { <sy-icon [name]="sort()[0] === '-' ? 'down' : 'up'" [size]="13" /> }</button></th> }@if (actions()) { <th></th> }</tr></thead>
             <tbody>@for (r of rs; track r['id']) {
               <tr class="go" tabindex="0" (click)="open(r)" (keydown.enter)="open(r)">
+                @if (bulk()) { <td class="ck" (click)="$event.stopPropagation()" (keydown)="$event.stopPropagation()"><input type="checkbox" [attr.aria-label]="'Choose ' + (r['name'] || r['title'] || r['subject'] || 'line ' + r['id'])" [checked]="every() || picked().has(r['id'])" (change)="pickOne(r['id'])"></td> }
                 @for (f of cols(); track f.name; let first = $first) {
                   <td [class.r]="isNum(f)" [class.num]="isNum(f)"><div class="cut">
                     @let v = val(f, r);
@@ -66,7 +69,7 @@ import { Tel } from './tel';
     @if (saving()) { <sy-drawer title="Save as a view" [mid]="true" [width]="420" (close)="saving.set(false)"><form id="vw" class="stack" (ngSubmit)="keep(null)"><div><label class="label" for="vname">Name</label><input class="in" id="vname" name="n" maxlength="60" [ngModel]="name()" (ngModelChange)="name.set($event)"></div><label class="row"><input type="checkbox" name="t" [ngModel]="team()" (ngModelChange)="team.set($event)"><span>Everyone in the company can use it</span></label></form><ng-container foot><button class="btn" (click)="saving.set(false)">Cancel</button><button class="btn main" form="vw" [disabled]="!name().trim()">Save view</button></ng-container></sy-drawer> }
     @if (form(); as f) { <sy-record [res]="res()" [id]="f.id" [preset]="fixed()" [hide]="hide()" (close)="form.set(null)" (saved)="load(); changed.emit($event)" /> }
     }`,
-  styles: `.who{display:inline-flex;align-items:center;gap:4px}.who sy-tel{margin:-5px 0}
+  styles: `.ck{width:38px;padding-right:0!important}.ck input{display:block}.who{display:inline-flex;align-items:center;gap:4px}.who sy-tel{margin:-5px 0}
     .fbar { display: grid; gap: 12px; padding: 12px 14px; background: var(--sunk); border-bottom: 1px solid var(--line); } .lit { color: var(--accent); border-color: var(--accent); } .vw { font-weight: 580; } .pc { padding: 7px 0; border-bottom: 1px solid var(--line); }
     .tbar { flex-wrap: wrap; } .tbar h2 { margin-right: 6px; } .find { position: relative; width: 220px; } .find sy-icon { position: absolute; left: 10px; top: 10px; color: var(--ink-3); } .find .in { padding-left: 33px; } .flt { width: 146px; }
     th button { font-weight: inherit; display: inline-flex; gap: 4px; align-items: center; color: inherit; } td { max-width: 260px; } b { font-weight: 580; } .act { white-space: nowrap; }
@@ -108,12 +111,20 @@ export class Table {
   filters = computed(() => this.cols().filter((f) => (f.kind === 'enum' && f.enum!.length > 1) || (f.kind === 'ref' && ['queues', 'users', 'meta_accounts', 'stores'].includes(f.ref!))).slice(0, this.full() ? 2 : 3));
   canAdd = computed(() => !this.noAdd() && this.api.editable(this.res()) && !this.def()!.no_create);
   tone = tone; min = Math.min;
+  /** Lines that are chosen, to change them together. */
+  bulk = computed(() => this.full() && BULK.includes(this.res()) && this.api.editable(this.res())); picked = signal<Set<number>>(new Set()); every = signal(false); query = signal('');
+  chosenIds = computed(() => [...this.picked()]); whole = computed(() => !!this.rows()?.length && this.rows()!.every((r) => this.picked().has(r['id'])));
+  none() { this.picked.set(new Set()); this.every.set(false); }
+  pickOne(id: number) { const s = this.every() ? new Set(this.rows()!.map((r) => r['id'])) : new Set(this.picked()); if (s.has(id)) s.delete(id); else s.add(id); this.every.set(false); this.picked.set(s); }
+  pickAll() { if (this.every()) return this.none(); const s = new Set(this.picked()), on = this.whole(); for (const r of this.rows() ?? []) if (on) s.delete(r['id']); else s.add(r['id']); this.picked.set(s); }
   private n = 0; private t: any;
   constructor() {
     const ref = inject(DestroyRef), live = inject(Live);
     effect(() => { const r = this.res(), on = this.full(); untracked(() => { this.conds.set([]); this.view.set(null); this.views.set([]); this.panel.set(false); this.chosen.set(on ? JSON.parse(localStorage.getItem('sy.cols.' + r) ?? 'null') : null); if (on && this.own) this.api.get('/views/' + r).then((v) => r === this.res() && this.views.set(v), () => 0); }); });
     effect(() => { this.sort(); this.page(); this.q(); this.conds(); this.flt(); this.fixed(); this.extra(); this.res(); untracked(() => this.load()); });
-    effect(() => { const l = this.live(); if (l) untracked(() => live.on(l, () => { clearTimeout(this.t); this.t = setTimeout(() => this.load(), 400); }, ref)); });
+    effect(() => { this.q(); this.conds(); this.flt(); this.extra(); this.res(); untracked(() => this.none()); });
+    const soon = () => { clearTimeout(this.t); this.t = setTimeout(() => this.load(), 400); }; ref.onDestroy(() => clearTimeout(this.t)); live.on('changed', (e) => e['res'] === this.res() && soon(), ref);
+    effect(() => { const l = this.live(); if (l) untracked(() => live.on(l, soon, ref)); });
   }
   isNum = (f: Field) => ['num', 'int'].includes(f.kind);
   val = (f: Field, r: Row) => (f.own ? r['custom']?.[f.name.slice(7)] : r[f.name]);
@@ -147,6 +158,7 @@ export class Table {
     if (this.active()) p.set('w', JSON.stringify(this.conds()));
     if (this.sort() || this.start()) p.set('sort', this.sort() || this.start());
     for (const [k, v] of Object.entries({ ...this.fixed(), ...this.extra(), ...this.flt() })) if (v !== '' && v !== null && v !== undefined) p.set('f.' + k, String(v));
+    const only = new URLSearchParams(p); only.delete('page'); only.delete('size'); only.delete('sort'); this.query.set(String(only));
     try { const r = await this.api.get(`/r/${this.res()}?${p}`); if (n === this.n) { this.rows.set(r.rows); this.total.set(r.total); } } catch (e) { this.ui.err(e); if (!this.rows()) this.rows.set([]); }
   }
 }

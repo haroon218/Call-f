@@ -3,7 +3,7 @@ import { Router } from '@angular/router';
 import { Api } from '../core/api';
 import { Live } from '../core/live';
 import { Ui } from '../core/ui';
-import { Row, money, pct, words } from '../core/util';
+import { fromLocal, money, pct, Row, toLocal, words } from '../core/util';
 import { KIT, Table } from '../kit';
 import { Phone } from './chatrules';
 
@@ -91,7 +91,7 @@ const holes = (t: string) => new Set([...t.matchAll(/\{\{\s*(\d+)\s*\}\}/g)].map
 const shown = (t: Row | undefined, vars: string[]) => (t?.['body'] ?? '').replace(/\{\{\s*(\d+)\s*\}\}/g, (_: string, n: string) => (vars?.[+n - 1] || t?.['examples']?.[+n - 1] || '').replace(/\{\{\s*name\s*\}\}/g, 'Sana').replace(/\{\{\s*city\s*\}\}/g, 'Lahore'));
 const buttons = (t: Row | undefined): string[] => (t?.['buttons'] ?? []).map((b: Row) => b['text'] || 'Copy code');
 const HOURS = Array.from({ length: 25 }, (_, i) => [i, String(i).padStart(2, '0') + ':00'] as [number, string]);
-const local = (t?: string | null) => { if (!t) return ''; const d = new Date(t); return new Date(+d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16); };
+const local = (t?: string | null) => (t ? toLocal(t) : '');
 const NEWCAST: Row = { name: '', template_id: null, variables: [], segment_id: null, send_at: null, from_hour: 9, to_hour: 21, quiet_days: 0, template_b_id: null, variables_b: [], test_share: 20, test_hours: 4, test_by: 'read' };
 const PARTS: Pair[] = [['unread', 'did not read it'], ['unclicked', 'read it, but did not open the link'], ['read', 'read it, but did not answer'], ['clicked', 'opened the link'], ['replied', 'answered'], ['failed', 'could not be reached']];
 
@@ -141,7 +141,7 @@ export class Casts {
   edit(b: Row | null) { if (!this.accounts().length) { this.ui.say('Connect a WhatsApp number first.', 'error'); return; } const f = structuredClone(b ?? { ...NEWCAST, account_id: this.accounts()[0]['id'] }); this.two.set(!!f['template_b_id']); this.at.set(local(f['send_at'])); this.f_.set(f); }
   async save(f: Row) {
     if (this.two() && !f['template_b_id']) { this.ui.say('Choose the second template, or switch the test off.', 'error'); return; }
-    const b: Row = Object.fromEntries(Object.keys(NEWCAST).map((k) => [k, f[k]])); b['send_at'] = this.at() ? new Date(this.at()).toISOString() : null; if (!f['id']) b['account_id'] = f['account_id'];
+    const b: Row = Object.fromEntries(Object.keys(NEWCAST).map((k) => [k, f[k]])); b['send_at'] = this.at() ? fromLocal(this.at()) : null; if (!f['id']) b['account_id'] = f['account_id'];
     if (await this.ui.run((f['id'] ? this.api.patch('/r/wa_broadcasts/' + f['id'], b) : this.api.post('/r/wa_broadcasts', b)).then(() => true), 'Saved.')) { this.f_.set(null); this.load(); }
   }
   async send(b: Row) { const e = await this.ui.run(this.api.get(`/meta/broadcasts/${b['id']}/estimate`)); if (e) this.ask.set({ ...e, b }); }

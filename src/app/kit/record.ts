@@ -3,19 +3,23 @@ import { FormsModule } from '@angular/forms';
 import { Api, ApiError, Field } from '../core/api';
 import { Icon } from '../core/icons';
 import { Ui } from '../core/ui';
-import { PIPES, Row, money, when, words } from '../core/util';
+import { PIPES, Row, fromLocal, money, toLocal, when, words } from '../core/util';
 import { Col, Days, Drawer, Pairs, Pick, Rows, Week, Words } from './basic';
+import { Filters } from './filters';
+import { Many } from './many';
 
 const RESULTS: [string, string][] = [['busy', 'Busy'], ['no_answer', 'No answer'], ['machine', 'Answering machine'], ['failed', 'Failed'], ['abandoned', 'Hung up in the queue']];
 export const OPS: [string, string][] = [['eq', 'is'], ['ne', 'is not'], ['contains', 'contains'], ['starts', 'starts with'], ['gt', 'is more than'], ['lt', 'is less than'], ['set', 'has a value'], ['empty', 'is empty']];
 
 /** What a JSON field looks like as a form. */
-const JSONS: Record<string, { as: 'rows' | 'pairs' | 'words' | 'week'; cols?: Col[]; blank?: Row; add?: string; names?: [string, string][]; numeric?: boolean; labels?: [string, string] }> = {
+const JSONS: Record<string, { as: 'rows' | 'pairs' | 'words' | 'week' | 'conds'; cols?: Col[]; blank?: Row; add?: string; names?: [string, string][]; numeric?: boolean; labels?: [string, string] }> = {
   'schedules.weekly': { as: 'week' },
   'schedules.holidays': { as: 'words' },
   'robocall_templates.keys': { as: 'rows', add: 'Add key', blank: { key: '1', action: 'confirm', say: '' }, cols: [{ key: 'key', label: 'Key', width: '60px' }, { key: 'action', label: 'Does', kind: 'enum', width: '170px', options: [['confirm', 'Confirms the order'], ['cancel', 'Cancels the order'], ['change', 'Asks for a change'], ['agent', 'Talks to an agent'], ['repeat', 'Hears it again']] }, { key: 'say', label: 'Then say (empty: standard text)', if: (r) => r['action'] !== 'repeat' }] },
   'shop_items.variants': { as: 'rows', add: 'Add option', blank: { id: '', name: '', price: 0, available: true, stock: null }, cols: [{ key: 'name', label: 'Option', hint: 'Large' }, { key: 'price', label: 'Price', kind: 'num', width: '110px' }, { key: 'stock', label: 'Stock', kind: 'num', width: '90px' }] },
   'quotes.items': { as: 'rows', add: 'Add item', blank: { name: '', qty: 1, price: 0 }, cols: [{ key: 'name', label: 'Item' }, { key: 'qty', label: 'Quantity', kind: 'num', width: '80px' }, { key: 'price', label: 'Price', kind: 'num', width: '110px' }] },
+  'lead_rules.conds': { as: 'conds' }, 'lead_rules.people': { as: 'rows', add: 'Add person', blank: { user_id: null, weight: 1 }, cols: [{ key: 'user_id', label: 'Person', kind: 'ref', ref: 'users' }, { key: 'weight', label: 'Share', kind: 'num', width: '84px' }] },
+  'booking_pages.questions': { as: 'rows', add: 'Add question', blank: { name: '', need: false }, cols: [{ key: 'name', label: 'Question' }, { key: 'need', label: 'Answer', kind: 'enum', width: '150px', options: [[true as any, 'Must be answered'], [false as any, 'If they like']] }] },
   'qa_forms.criteria': { as: 'rows', add: 'Add question', blank: { label: '', max: 10 }, cols: [{ key: 'label', label: 'Question' }, { key: 'max', label: 'Points', kind: 'num', width: '90px' }] },
   'web_forms.fields': { as: 'words' },
   'wa_broadcasts.variables': { as: 'words' },
@@ -27,9 +31,20 @@ const JSONS: Record<string, { as: 'rows' | 'pairs' | 'words' | 'week'; cols?: Co
   'contacts.custom': { as: 'pairs', labels: ['Name', 'Value'], add: 'Add field' },
 };
 
+/** Better words for the choices of one field. */
+const SAYS: Record<string, Record<string, string>> = {
+  'lead_rules.how': { turns: 'In turns, by share', free: 'To the person with the fewest open leads' }, 'lead_rules.late': { next: 'Give it to the next person', tell: 'Only tell somebody' }, 'booking_pages.how': { turns: 'The person with the fewest bookings', guest: 'The person that the guest chooses' },
+  'lead_rules.sources': { call: 'Phone call', whatsapp: 'WhatsApp', messenger: 'Messenger', instagram: 'Instagram', leadads: 'Lead ads', order: 'Order', api: 'Website, booking page, API', manual: 'Added by hand', import: 'Import' }, 'meetings.kind': { phone: 'Phone call', busy: 'Not free (no guest)' }, 'booking_pages.place': { phone: 'Phone call: we call the guest' },
+};
+/** Headings inside long forms, above the field that they stand for. */
+const HEADS: Record<string, string> = {
+  'lead_rules.sources': 'Which leads', 'lead_rules.people': 'Who gets them', 'lead_rules.minutes': 'Fast answers', 'booking_pages.people': 'Who', 'booking_pages.minutes': 'Times', 'booking_pages.place': 'Place', 'booking_pages.need_phone': 'What the guest fills in', 'booking_pages.remind': 'Before and after',
+};
+const REMIND: [number, string][] = [[10, '10 minutes'], [30, '30 minutes'], [60, '1 hour'], [180, '3 hours'], [1440, '1 day'], [2880, '2 days'], [10080, '1 week']];
+
 /** One input for one field of the schema. */
 @Component({
-  selector: 'sy-field', imports: [FormsModule, Pick, Words, Rows, Pairs, Week, Days, ...PIPES], changeDetection: ChangeDetectionStrategy.OnPush,
+  selector: 'sy-field', imports: [FormsModule, Filters, Many, Pick, Words, Rows, Pairs, Week, Days, ...PIPES], changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @let f = field(); @let ro = readonly();
     @if (f.kind === 'bool') {
@@ -38,9 +53,12 @@ const JSONS: Record<string, { as: 'rows' | 'pairs' | 'words' | 'week'; cols?: Co
       <label class="label" [attr.for]="id()">{{ f.label }}@if (f.req) {<span class="faint"> (required)</span>}</label>
       @switch (kind()) {
         @case ('long') { <textarea class="in" [id]="id()" [rows]="f.name === 'script' ? 7 : 4" [ngModel]="value() ?? ''" (ngModelChange)="value.set($event)" [disabled]="ro"></textarea> }
-        @case ('enum') { <select class="in" [id]="id()" [ngModel]="value()" (ngModelChange)="value.set($event)" [disabled]="ro">@if (!f.req) { <option [ngValue]="null"></option> }@for (o of kinds(); track o) { <option [ngValue]="o">{{ f.own ? o : (o | words) }}</option> }</select> }
+        @case ('enum') { <select class="in" [id]="id()" [ngModel]="value()" (ngModelChange)="value.set($event)" [disabled]="ro">@if (!f.req) { <option [ngValue]="null"></option> }@for (o of kinds(); track o) { <option [ngValue]="o">{{ f.own ? o : says()[o] || (o | words) }}</option> }</select> }
         @case ('ref') { <sy-pick [ref]="f.ref!" [id]="id()" [(value)]="value" [(text)]="text" [disabled]="ro" /> }
-        @case ('tags') { <sy-words [id]="id()" [value]="value()" (valueChange)="value.set($event)" [options]="choices()" [disabled]="ro" /> }
+        @case ('tags') { <sy-words [id]="id()" [value]="value()" (valueChange)="value.set($event)" [options]="choices()" [names]="says()" [disabled]="ro" /> }
+        @case ('many') { <sy-many [ref]="f.ref!" [id]="id()" [value]="value()" (valueChange)="value.set($event)" [disabled]="ro" /> }
+        @case ('conds') { <sy-filters res="contacts" [conds]="value() ?? []" (condsChange)="value.set($event)" /> }
+        @case ('remind') { <div class="opts">@for (m of remind; track m[0]) { <label class="row"><input type="checkbox" [checked]="(value() ?? []).includes(m[0])" [disabled]="ro" (change)="flip(m[0])"><span>{{ m[1] }}</span></label> }</div> }
         @case ('ints') { <sy-days [value]="value()" (valueChange)="value.set($event)" /> }
         @case ('rows') { <sy-rows [value]="value()" (valueChange)="value.set($event)" [cols]="spec()!.cols!" [blank]="spec()!.blank!" [addLabel]="spec()!.add!" /> }
         @case ('pairs') { <sy-pairs [value]="value()" (valueChange)="value.set($event)" [names]="spec()!.names ?? []" [numeric]="!!spec()!.numeric" [nameLabel]="spec()!.labels![0]" [valueLabel]="spec()!.labels![1]" [addLabel]="spec()!.add!" /> }
@@ -61,10 +79,11 @@ export class FieldInput {
   error = input('');
   readonly = input(false);
   set = input(false);
+  says = computed(() => SAYS[this.res() + '.' + this.field().name] ?? {}); remind = REMIND; flip(n: number) { const l: number[] = this.value() ?? []; this.value.set(l.includes(n) ? l.filter((x) => x !== n) : [...l, n]); }
   id = computed(() => 'f-' + this.res() + '-' + this.field().name);
   spec = computed(() => JSONS[this.res() + '.' + this.field().name]);
-  kind = computed(() => (this.field().kind === 'json' ? this.spec()?.as === 'words' ? 'tags' : this.spec()?.as ?? 'json' : this.field().kind));
-  choices = computed(() => { const k = this.res() + '.' + this.field().name; return this.field().own ? this.field().enum ?? [] : k === 'webhooks.events' ? this.api.schema()?.events ?? [] : k === 'api_keys.scopes' ? this.api.schema()?.scopes ?? [] : k.endsWith('.modules') ? ['crm', 'calls', 'telephony', 'flows', 'dialer', 'robocall', 'meta', 'ai', 'reports'] : []; });
+  kind = computed(() => (this.field().kind === 'json' ? this.spec()?.as === 'words' ? 'tags' : this.spec()?.as ?? 'json' : this.field().kind === 'ints' && this.field().ref ? 'many' : this.field().name === 'remind' ? 'remind' : this.field().kind));
+  choices = computed(() => { const k = this.res() + '.' + this.field().name; return this.field().own ? this.field().enum ?? [] : k === 'lead_rules.sources' ? Object.keys(SAYS[k]) : k === 'webhooks.events' ? this.api.schema()?.events ?? [] : k === 'api_keys.scopes' ? this.api.schema()?.scopes ?? [] : k.endsWith('.modules') ? ['crm', 'calls', 'telephony', 'flows', 'dialer', 'robocall', 'meta', 'ai', 'reports'] : []; });
   type = computed(() => ({ int: 'number', num: 'number', date: 'date', time: 'time', email: 'email', phone: 'tel', secret: 'password', virtual: 'password' } as Row)[this.field().kind] ?? 'text');
   /** Where a call can go: only to what this company has. */
   kinds = computed(() => { const f = this.field(), all = f.enum ?? []; return /^(dest|else)_type$/.test(f.name) ? all.filter((o) => o === this.value() || !GOES[o] || this.api.has(GOES[o])) : all; });
@@ -72,8 +91,8 @@ export class FieldInput {
   private typedText = signal<string | null>(null);
   raw = computed(() => this.typedText() ?? JSON.stringify(this.value() ?? null, null, 2));
   typed(t: string) { this.typedText.set(t); try { this.value.set(JSON.parse(t)); this.badJson.set(false); } catch { this.badJson.set(true); } }
-  local = computed(() => { const v = this.value(); if (!v) return ''; const d = new Date(v); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16); });
-  toIso = (v: string) => new Date(v).toISOString();
+  local = computed(() => { const v = this.value(); return v ? toLocal(v) : ''; });
+  toIso = fromLocal;
   put(v: any) { this.value.set(this.type() === 'number' ? (v === '' || v === null ? null : Number(v)) : v); }
 }
 
@@ -91,6 +110,7 @@ const GOES: Record<string, string> = { flow: 'flows', queue: 'queues', extension
           @for (k of keys(m); track k) { <div><span class="label">{{ k | words }}</span><div class="copy"><code>{{ m[k] }}</code><button type="button" class="btn small" (click)="ui.copy(m[k])">Copy</button></div></div> }
         } @else if (row()) {
           @for (f of fields(); track f.name) {
+            @if (heads[res() + '.' + f.name]; as h) { <h3 class="sec">{{ h }}</h3> }
             @if (f.name === 'dest_id') {
               <div><label class="label" for="dest">Sends calls to</label><sy-pick id="dest" [ref]="destRef()" [value]="row()![f.name]" (valueChange)="set(f.name, $event)" /></div>
             } @else if (f.name === 'else_id') {
@@ -115,10 +135,10 @@ const GOES: Record<string, string> = { flow: 'flows', queue: 'queues', extension
         }
       </ng-container>
     </sy-drawer>`,
-  styles: 'dl{display:grid;grid-template-columns:auto 1fr;gap:5px 16px;border-top:1px solid var(--line);padding-top:14px;font-size:13px}dt{color:var(--ink-3)}dd{overflow-wrap:anywhere}',
+  styles: '.sec{font-size:14.5px;margin:10px 0 -4px;padding-top:16px;border-top:1px solid var(--line)}dl{display:grid;grid-template-columns:auto 1fr;gap:5px 16px;border-top:1px solid var(--line);padding-top:14px;font-size:13px}dt{color:var(--ink-3)}dd{overflow-wrap:anywhere}',
 })
 export class Record_ {
-  private api = inject(Api); ui = inject(Ui);
+  private api = inject(Api); ui = inject(Ui); heads = HEADS;
   res = input.required<string>();
   id = input<number | null>(null);
   preset = input<Row>({});
@@ -161,7 +181,9 @@ export class Record_ {
       try { this.row.set(await this.api.get(`/r/${res}/${id}`)); } catch (e) { this.ui.err(e); this.close.emit(); }
     });
   }
-  set(k: string, v: any) { this.touched.add(k); this.row.update((r) => ({ ...r, [k]: v, ...(k === 'dest_type' ? { dest_id: null } : k === 'else_type' ? { else_id: null } : {}) })); if (k === 'dest_type') this.touched.add('dest_id'); if (k === 'else_type') this.touched.add('else_id'); if (this.bad()?.field === k) this.bad.set(null); }
+  set(k: string, v: any) {
+    const was = this.row(); if (this.res() === 'meetings' && k === 'starts_at' && v && was?.['starts_at'] && was['ends_at']) { this.touched.add('ends_at'); this.row.update((r) => ({ ...r, ends_at: new Date(Date.parse(v) + Date.parse(was['ends_at']) - Date.parse(was['starts_at'])).toISOString() })); } // the length stays
+    this.touched.add(k); this.row.update((r) => ({ ...r, [k]: v, ...(k === 'dest_type' ? { dest_id: null } : k === 'else_type' ? { else_id: null } : {}) })); if (k === 'dest_type') this.touched.add('dest_id'); if (k === 'else_type') this.touched.add('else_id'); if (this.bad()?.field === k) this.bad.set(null); }
   show(f: Field) { const v = this.row()![f.name]; return f.kind === 'ts' ? when(v) : f.kind === 'ref' ? this.row()![f.name + '_label'] : f.kind === 'num' ? money(v) : Array.isArray(v) ? v.join(', ') : typeof v === 'boolean' ? (v ? 'Yes' : 'No') : String(v); }
   async leave() { if (this.touched.size && this.editable() && !this.made() && !(await this.ui.confirm('Discard your changes?', 'What you typed is not saved yet.', 'Discard'))) return; this.close.emit(); }
   async save() {

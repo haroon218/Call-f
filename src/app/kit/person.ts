@@ -8,7 +8,9 @@ import { Live } from '../core/live';
 import { Ui } from '../core/ui';
 import { PIPES, Row, day, money, span, tone, words } from '../core/util';
 import { Drawer, Pick, Player, Words } from './basic';
+import { Meeting, Slots } from './meeting';
 import { Record_ } from './record';
+import { Write } from './write';
 
 /** One call with its path, recordings, notes and score. */
 @Component({
@@ -60,36 +62,39 @@ export function ownFacts(api: Api, res: string, c: Row): string[][] {
   return [...l, ...Object.entries(v).map(([k, x]) => [words(k), say(x)])];
 }
 
-const ICON: Row = { call: 'phone', note: 'edit', ticket: 'ticket', deal: 'columns', task: 'check', order: 'bag', message: 'chat' };
+const ICON: Row = { call: 'phone', note: 'edit', ticket: 'ticket', deal: 'columns', task: 'check', order: 'bag', message: 'chat', email: 'mail', meeting: 'calendar' };
 
 /** Everything about one contact. Used on the contact page and beside a live call. */
 @Component({
-  selector: 'sy-person', imports: [Icon, RouterLink, FormsModule, Record_, CallDetail, ...PIPES], changeDetection: ChangeDetectionStrategy.OnPush,
+  selector: 'sy-person', imports: [Drawer, Icon, Meeting, RouterLink, FormsModule, Record_, CallDetail, Slots, Write, ...PIPES], changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (d(); as d) { @let c = d['contact'];
       <div class="panel top" [class.slim]="compact()">
         <span class="face big">{{ c.name | initials }}</span>
         <div class="grow"><h1>@if (compact()) { <a [routerLink]="['/contacts', c.id]">{{ c.name }}</a> } @else { {{ c.name }} }</h1><p class="muted">@if (c.org_id && api.has('organizations')) { {{ c.job_title }}{{ c.job_title ? ', ' : '' }}<a [routerLink]="['/companies', c.org_id]">{{ c.organization }}</a>{{ c.city ? ', ' + c.city : '' }} } @else { {{ sub(c) || 'No company or city yet' }} }</p>
           <div class="row wrap chips"><select class="in st" aria-label="Stage" [ngModel]="c.status" (ngModelChange)="patch({ status: $event })" [disabled]="!edit">@for (s of stages; track s) { <option [value]="s">{{ s | words }}</option> }</select><span class="tag accent">Score {{ c.score }}</span>@for (t of c.tags; track t) { <span class="tag">{{ t }}</span> }</div></div>
-        <div class="acts">@if (desk.usesPhone() && c.phone) { <button class="btn main" (click)="desk.dial(c.phone)"><sy-icon name="phone" [size]="16" />Call</button> }@if (edit) { <button class="btn" (click)="form.set({ res: 'contacts', id: c.id })"><sy-icon name="edit" [size]="16" />Edit</button> }<ng-content /></div>
+        <div class="acts">@if (desk.usesPhone() && c.phone) { <button class="btn main" (click)="desk.dial(c.phone)"><sy-icon name="phone" [size]="16" />Call</button> }@if (writes && c.email) { <button class="btn" (click)="write.set(true)"><sy-icon name="mail" [size]="16" />Email</button> }@if (edit) { <button class="btn" (click)="form.set({ res: 'contacts', id: c.id })"><sy-icon name="edit" [size]="16" />Edit</button> }<ng-content /></div>
       </div>
       <div class="cols">
         <section class="panel">
           <header><h2>History</h2><div class="seg">@for (t of kinds(); track t) { <button [class.on]="kind() === t" (click)="kind.set(t)">{{ t ? (t + 's' | words) : 'All' }}</button> }</div></header>
           @if (edit) { <form class="add" (ngSubmit)="note()"><textarea class="in" rows="2" name="n" placeholder="Write a note" aria-label="Write a note" [ngModel]="text()" (ngModelChange)="text.set($event)"></textarea>@if (text().trim()) { <button class="btn main small">Add note</button> }</form> }
           <ul>@for (i of items(); track i['type'] + i['id']) {
-            <li [class.go]="open(i)" (click)="open(i) && go(i)"><span class="ic" [attr.data-t]="i['type']"><sy-icon [name]="icon[i['type']]" [size]="15" /></span><div class="grow"><p><b>{{ head(i) }}</b>@if (state(i); as s) { <span [class]="'tag ' + tone(s)">{{ s | words }}</span> }</p>@if (i['text'] && i['type'] !== 'deal' && i['type'] !== 'order' && i['type'] !== 'task' && i['type'] !== 'ticket') { <p class="tx">{{ i['text'] }}</p> }<small>{{ i['at'] | ago }}@if (i['by']) {, {{ i['by'] }}}</small></div></li>
+            <li [class.go]="open(i)" (click)="open(i) && go(i)"><span class="ic" [attr.data-t]="i['type']"><sy-icon [name]="icon[i['type']]" [size]="15" /></span><div class="grow"><p><b>{{ head(i) }}</b>@if (state(i); as s) { <span [class]="'tag ' + tone(s)">{{ s | words }}</span> }</p>@if (i['text'] && i['type'] !== 'meeting' && i['type'] !== 'deal' && i['type'] !== 'order' && i['type'] !== 'task' && i['type'] !== 'ticket') { <p class="tx" [class.cl]="i['type'] === 'email'">{{ i['text'] }}</p> }<small>{{ i['type'] === 'meeting' ? (i['at'] | when) : (i['at'] | ago) }}@if (i['by']) {, {{ i['by'] }}}</small></div></li>
           } @empty { <li class="faint">Nothing yet. Calls, messages and orders appear here by themselves.</li> }</ul>
         </section>
         <aside class="stack">
-          <section class="panel pad"><h2>Details</h2><dl>@for (f of facts(c); track f[0]) { <dt>{{ f[0] }}</dt><dd>{{ f[1] }}</dd> }</dl></section>
-          @if (edit) { <section class="panel pad"><h2>Add next step</h2><div class="next"><button class="btn small" (click)="form.set({ res: 'tasks', pre: { contact_id: c.id, title: 'Call ' + c.name, kind: 'call' } })"><sy-icon name="check" [size]="15" />Task</button>@if (api.can('deals.edit')) { <button class="btn small" (click)="form.set({ res: 'deals', pre: { contact_id: c.id, title: c.name, ...(c.org_id ? { org_id: c.org_id, org_id_label: c.organization } : {}) } })"><sy-icon name="columns" [size]="15" />Deal</button><button class="btn small" (click)="form.set({ res: 'quotes', pre: { contact_id: c.id } })"><sy-icon name="file" [size]="15" />Quote</button> }@if (api.can('tickets.edit')) { <button class="btn small" (click)="form.set({ res: 'tickets', pre: { contact_id: c.id } })"><sy-icon name="ticket" [size]="15" />Ticket</button> }</div></section> }
+          <section class="panel pad"><h2>Details</h2><dl>@for (f of facts(c); track f[0]) { <dt>{{ f[0] }}</dt><dd>{{ f[1] }}</dd> }</dl>@if (crm && c.email && (c.email_off_at || edit)) { <p class="off">{{ c.email_off_at ? 'Gets no automatic emails since ' + day(c.email_off_at) + '.' : 'Gets automatic emails.' }}@if (edit) { <button class="lnk" (click)="emails(!!c.email_off_at)">{{ c.email_off_at ? 'Allow again' : 'Stop' }}</button> }</p> }</section>
+          @if (edit) { <section class="panel pad"><h2>Add next step</h2><div class="next"><button class="btn small" (click)="form.set({ res: 'tasks', pre: { contact_id: c.id, title: 'Call ' + c.name, kind: 'call' } })"><sy-icon name="check" [size]="15" />Task</button>@if (crm) { <button class="btn small" (click)="meet(c)"><sy-icon name="calendar" [size]="15" />Meeting</button><button class="btn small" (click)="slots.set(true)"><sy-icon name="clock" [size]="15" />Free time</button> }@if (api.can('deals.edit')) { <button class="btn small" (click)="form.set({ res: 'deals', pre: { contact_id: c.id, title: c.name, ...(c.org_id ? { org_id: c.org_id, org_id_label: c.organization } : {}) } })"><sy-icon name="columns" [size]="15" />Deal</button><button class="btn small" (click)="form.set({ res: 'quotes', pre: { contact_id: c.id } })"><sy-icon name="file" [size]="15" />Quote</button> }@if (api.can('tickets.edit')) { <button class="btn small" (click)="form.set({ res: 'tickets', pre: { contact_id: c.id } })"><sy-icon name="ticket" [size]="15" />Ticket</button> }</div></section> }
         </aside>
       </div>
       @if (form(); as f) { <sy-record [res]="f['res']" [id]="f['id'] ?? null" [preset]="f['pre'] ?? {}" (close)="form.set(null)" (saved)="$event['deleted'] && f['res'] === 'contacts' ? router.navigateByUrl('/contacts') : load()" /> }
+      @if (write()) { <sy-write [to]="c" (close)="write.set(false); $event && load()" /> }@if (slots()) { <sy-slots [contact]="c.id" (close)="slots.set(false)" (booked)="load()" /> }@if (meeting(); as k) { <sy-meeting [id]="k" (close)="meeting.set(null)" (changed)="load()" /> }
+      @if (mail(); as m) { <sy-drawer [title]="m['subject']" [width]="620" (close)="mail.set(null)"><div class="stack"><p class="muted">{{ m['by'] || 'Sent by itself' }} to {{ m['to_email'] }}{{ m['cc']?.length ? ', copy to ' + m['cc'].join(', ') : '' }}, {{ (m['sent_at'] || m['next_attempt_at'] || m['created_at']) | when }}</p>@if (m['error']) { <p class="note bad">{{ m['error'] }}</p> }<pre class="panel pad">{{ m['body'] }}</pre>@if (m['files']?.length) { <div class="row wrap">@for (f of m['files']; track $index) { <span class="tag"><sy-icon name="clip" [size]="12" />{{ f }}</span> }</div> }</div><ng-container foot>@if (m['status'] === 'pending' && !m['attempts'] && edit) { <button class="btn danger" (click)="unsend(m)">Do not send it</button> }<button class="btn" (click)="mail.set(null)">Close</button></ng-container></sy-drawer> }
       @if (callId(); as k) { <sy-call-detail [id]="k" [close]="shut" /> }
     } @else { <div class="skeleton" style="height:110px"></div> }`,
   styles: `.seg{overflow-x:auto;max-width:100%;scrollbar-width:none}.seg button{flex:none}.top.slim{flex-wrap:wrap}.top.slim .acts{flex-basis:100%}.top.slim .acts .btn{flex:1}.top.slim .st{width:auto;min-width:110px}
+    li p.cl{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;line-height:1.55}.off{margin-top:12px;padding-top:10px;border-top:1px solid var(--line);font-size:13px;color:var(--ink-2)}.lnk{color:var(--accent);font-weight:560;margin-left:6px}[data-t=meeting]{background:var(--accent-soft);color:var(--accent)}[data-t=email]{background:var(--busy-bg);color:var(--busy)}
     :host{display:grid;gap:14px}.top{display:flex;gap:16px;padding:18px;align-items:flex-start;flex-wrap:wrap}.big{width:54px;height:54px;font-size:18px}h1{font-size:21px}h1 a{color:inherit}.chips{margin-top:9px;gap:6px}.st{width:auto;height:28px;padding:0 6px;font-size:13px;font-weight:560}.acts{display:flex;gap:7px;flex-wrap:wrap}
     .cols{display:grid;grid-template-columns:minmax(0,1fr) 270px;gap:14px;align-items:start}ul{padding:6px 16px}li{display:flex;gap:12px;padding:11px 0;border-bottom:1px solid var(--line)}li:last-child{border:0}li.go{cursor:pointer}li.go:hover b{color:var(--accent)}li p{display:flex;gap:8px;align-items:center;flex-wrap:wrap}b{font-weight:580}.tx{white-space:pre-wrap;color:var(--ink-2);overflow-wrap:anywhere}small{color:var(--ink-3);font-size:12.500px}
     .ic{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--sunk);color:var(--ink-2);flex:none}[data-t=call]{background:var(--busy-bg);color:var(--busy)}[data-t=order]{background:var(--ring-bg);color:var(--ring)}[data-t=message]{background:var(--free-bg);color:var(--free)}[data-t=deal]{background:var(--accent-soft);color:var(--accent)}[data-t=ticket]{background:var(--wrap-bg);color:var(--wrap)}
@@ -99,6 +104,10 @@ export class Person {
   api = inject(Api); desk = inject(Desk); router = inject(Router); private ui = inject(Ui);
   id = input.required<number>(); compact = input(false);
   d = signal<Row | null>(null); kind = signal(''); text = signal(''); form = signal<Row | null>(null); callId = signal<number | null>(null);
+  crm = !!this.api.def('meetings'); writes = this.api.can('contacts.edit') && !!this.api.def('email_texts'); write = signal(false); mail = signal<Row | null>(null); slots = signal(false); meeting = signal<number | null>(null); day = day;
+  meet(c: Row) { const t = Math.ceil((Date.now() + 36e5) / 18e5) * 18e5; this.form.set({ res: 'meetings', pre: { title: c['name'], contact_id: c['id'], contact_id_label: c['name'], user_id: this.api.me()?.['id'], starts_at: new Date(t).toISOString(), ends_at: new Date(t + 18e5).toISOString() } }); }
+  async emails(on: boolean) { if (await this.ui.run(this.api.put(`/contacts/${this.id()}/emails`, { on }).then(() => true), on ? 'Automatic emails are allowed again.' : 'No more automatic emails.')) this.load(); }
+  async unsend(m: Row) { if (await this.ui.run(this.api.del('/email/' + m['id']).then(() => true), 'It will not be sent.')) { this.mail.set(null); this.load(); } }
   icon = ICON; tone = tone; edit = this.api.can('contacts.edit'); stages = ['new', 'contacted', 'qualified', 'customer', 'lost'];
   kinds = computed(() => ['', ...new Set<string>((this.d()?.['items'] ?? []).map((i: Row) => i['type']))]);
   items = computed<Row[]>(() => (this.d()?.['items'] ?? []).filter((i: Row) => !this.kind() || i['type'] === this.kind()));
@@ -111,10 +120,10 @@ export class Person {
   async load() { const id = this.id(); try { const d = await this.api.get(`/contacts/${id}/timeline`); if (id === this.id()) this.d.set(d); } catch (e) { this.ui.err(e); if (!this.compact()) this.router.navigateByUrl('/contacts'); } }
   sub = (c: Row) => [c['job_title'], c['organization'], c['city']].filter(Boolean).join(', ');
   facts(c: Row): string[][] { return [['Phone', c['phone']], ['Second phone', c['alt_phone']], ['Email', c['email']], ['Address', c['address']], ['Owner', c['owner_id_label']], ['Came from', words(c['source'])], ...ownFacts(this.api, 'contacts', c)].filter((f) => f[1]) as string[][]; }
-  head(i: Row) { switch (i['type']) { case 'call': return words(i['a']) + ' call' + (i['n'] ? ', ' + span(i['n']) : ''); case 'note': return 'Note'; case 'message': return (i['a'] === 'in' ? 'Message on ' : 'Sent on ') + words(i['b']); case 'deal': case 'order': return i['text'] + ', ' + money(i['n'], i['b']); default: return i['text']; } }
-  state(i: Row) { return ({ call: i['b'], ticket: i['a'], deal: i['a'], task: i['b'], order: i['a'] } as Row)[i['type']]; }
-  open = (i: Row) => ['call', 'ticket', 'deal', 'task', 'message'].includes(i['type']);
-  go(i: Row) { if (i['type'] === 'call') this.callId.set(i['id']); else if (i['type'] === 'message') this.router.navigate(['/inbox'], { queryParams: { open: i['n'] } }); else this.form.set({ res: i['type'] + 's', id: i['id'] }); }
+  head(i: Row) { switch (i['type']) { case 'call': return words(i['a']) + ' call' + (i['n'] ? ', ' + span(i['n']) : ''); case 'note': return 'Note'; case 'message': return (i['a'] === 'in' ? 'Message on ' : 'Sent on ') + words(i['b']); case 'email': return i['b']; case 'deal': case 'order': return i['text'] + ', ' + money(i['n'], i['b']); default: return i['text']; } }
+  state(i: Row) { return ({ email: i['a'] === 'pending' ? 'sending' : i['a'], meeting: i['b'], call: i['b'], ticket: i['a'], deal: i['a'], task: i['b'], order: i['a'] } as Row)[i['type']]; }
+  open = (i: Row) => ['call', 'ticket', 'deal', 'task', 'message', 'email', 'meeting'].includes(i['type']);
+  async go(i: Row) { if (i['type'] === 'email') this.mail.set((await this.ui.run(this.api.get('/email/' + i['id']))) ?? null); else if (i['type'] === 'meeting') this.meeting.set(i['id']); else if (i['type'] === 'call') this.callId.set(i['id']); else if (i['type'] === 'message') this.router.navigate(['/inbox'], { queryParams: { open: i['n'] } }); else this.form.set({ res: i['type'] + 's', id: i['id'] }); }
   async patch(b: Row) { await this.ui.run(this.api.patch('/r/contacts/' + this.id(), b)); this.load(); }
   async note() { const t = this.text().trim(); if (!t) return; if (await this.ui.run(this.api.post('/r/notes', { contact_id: this.id(), body: t }).then(() => true))) { this.text.set(''); this.load(); } }
 }
