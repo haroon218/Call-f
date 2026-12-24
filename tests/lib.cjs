@@ -28,3 +28,6 @@ exports.sql = (q) => execFileSync('psql', [fs.readFileSync(B + '/run/dev.env', '
 exports.pbx = (c) => execFileSync('asterisk', ['-C', B + '/run/etc/asterisk.conf', '-rx', c]).toString();
 exports.done = async () => { if (errors.length) { console.log('BROWSER ERRORS\n' + (exports.refused ?? []).slice(-3).join('\n') + '\n' + [...new Set(errors)].join('\n')); process.exitCode = 1; } await Promise.race([browser?.close(), new Promise((r) => setTimeout(r, 2500))]); process.exit(); };
 exports.ok = (c, m) => { console.log((c ? 'ok    ' : 'FAIL  ') + m); if (!c) process.exitCode = 1; };
+
+/** Agents with the phone in the browser. The phone tests of call-b give them desk phones. */
+exports.webPhones = async (admin) => { for (const x of (await exports.api(admin, 'GET', '/r/extensions?size=100')).rows) if (['101', '102', '103'].includes(x.number) && x.kind !== 'webrtc') await exports.api(admin, 'PATCH', '/r/extensions/' + x.id, { kind: 'webrtc' }); };

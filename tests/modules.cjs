@@ -1,8 +1,9 @@
 // One company for every module: the platform owner creates it with only that module, adds an agent, both sign in, see only their pages,
 // the server refuses the rest, and the module does its main job, with real calls where it has calls.
-// Usage: node tests/modules.cjs crm calls ...   KEEP=1 leaves the companies. SHOTS=dir EVERY=1 takes a picture of every page.
+// "ai+calls" is a company with both: an AI that answers the phone, without Meta. It needs call-b/tests/aimock.py and "call-b/tests/phoneai.py setup".
+// Usage: node tests/modules.cjs crm calls ai+calls ...   KEEP=1 leaves the companies. SHOTS=dir EVERY=1 takes a picture of every page.
 const L = require('./lib.cjs'); const { ok, sql } = L, run = Date.now().toString(36).slice(-5);
-const NAME = { crm: 'CRM', calls: 'Call centre', telephony: 'Phone system', flows: 'Call flows', dialer: 'Auto dialer', robocall: 'Order confirmation', meta: 'Meta channels', ai: 'AI', reports: 'Call history and quality' };
+const NAME = { crm: 'CRM', calls: 'Call centre', telephony: 'Phone system', flows: 'Call flows', dialer: 'Auto dialer', robocall: 'Order confirmation', meta: 'Meta channels', ai: 'AI', reports: 'Call history and quality' }; const name = (m) => m.split('+').map((x) => NAME[x]).join(' and ');
 const PROBE = { crm: '/r/contacts', calls: '/r/ring_groups', telephony: '/r/trunks', flows: '/r/flows', dialer: '/r/campaigns', robocall: '/r/orders', meta: '/r/wa_broadcasts', ai: '/r/ai_agents', reports: '/r/qa_forms' };
 const CALLING = ['calls', 'dialer'];
 const wait = async (what, f, ms = 40000) => { const end = Date.now() + ms; for (;;) { const v = await f(); if (v) return v; if (Date.now() > end) throw new Error('waited too long for ' + what); await new Promise((r) => setTimeout(r, 250)); } };
@@ -53,6 +54,14 @@ const JOB = {
   },
   async meta({ a }) { await a.go('/meta/accounts').catch(() => 0); await a.waitForTimeout(500); await a.shot('meta-accounts'); },
   async ai({ a }) { await a.go('/ai/agents'); await a.waitForTimeout(500); await a.shot('ai-agents'); },
+  async 'ai+calls'({ a, s, num, co }) {
+    const q = await L.api(a, 'POST', '/r/queues', { name: 'Front office', number: '300' }), x = await L.api(a, 'POST', '/r/phone_agents', { name: 'Mina', enabled: true, number: '700', person_type: 'queue', person_id: q.id, intro: 'Welcome to our office. How can I help you?' });
+    const ready = (await L.api(a, 'GET', '/phone-agents/state')).checks.filter((c) => !c.ok); ok(!ready.length, 'the AI can take calls ' + JSON.stringify(ready));
+    await L.api(a, 'PATCH', '/r/numbers/' + sql(`SELECT id FROM numbers WHERE number='${num}'`), { dest_type: 'ai', dest_id: x.id }); L.callIn(num, 'short', '923005550199');
+    await wait('the AI to greet', () => sql(`SELECT 1 FROM ai_call_lines WHERE company_id=${co} AND who='ai' AND text LIKE 'Welcome to our office%'`)); await wait('the end', () => sql(`SELECT 1 FROM ai_calls WHERE company_id=${co} AND ended_at IS NOT NULL`)); ok(true, 'the AI answers a real call without Meta');
+    const h = await L.api(a, 'POST', '/r/schedules', { name: 'Always', timezone: 'Asia/Karachi', weekly: WEEK }); const v = await L.api(a, 'POST', '/r/chat_services', { name: 'Table booking', kind: 'booking', schedule_id: h.id, fields: [{ key: 'name', label: 'Name', kind: 'text', required: true }, { key: 'phone', label: 'Phone', kind: 'phone', required: true }] }).catch((e) => ok(false, e.message)); ok(!!v?.id, 'it can take bookings'); await a.go('/ai/calls'); await a.locator('tbody tr').first().waitFor(); await a.shot('ai-calls-only');
+    ok(await L.api(a, 'GET', '/inbox').then(() => false, () => true) || !(await menu(a)).some((m) => /Inbox|Accounts/.test(m[0])), 'nothing of Meta in the menu');
+  },
   async reports({ a }) { await a.go('/calls'); await a.waitForTimeout(500); await a.shot('reports-calls'); },
 };
 
@@ -61,16 +70,16 @@ const JOB = {
   if (!sql("SELECT 1 FROM trunks WHERE company_id IS NULL AND enabled AND name='Test wholesale'")) await L.api(s, 'POST', '/r/shared_trunks', { name: 'Test wholesale', host: '127.0.0.2', port: 5080, mode: 'ip', everyone: true }).catch((e) => ok(false, e.message));
   const trunk = sql("SELECT id FROM trunks WHERE name='Test wholesale'");
   try { for (const m of which) {
-    console.log(`\n${NAME[m]} alone`); const slug = m.slice(0, 5) + run, M = (x) => `${x}@${slug}.test`;
-    await s.goto(L.URL + '/platform/companies'); await s.getByRole('button', { name: 'New company' }).click(); await s.fill('input[name=a]', `${NAME[m]} only ${run}`); await s.fill('input[name=b]', slug); await s.fill('input[name=d]', '92'); await s.locator('.plans button', { hasText: 'Custom' }).click();
-    for (const x of await s.locator('dialog .mods label').all()) { const on = (await x.innerText()).trim().startsWith(NAME[m]); if ((await x.locator('input').isChecked()) !== on) await x.locator('input').click(); }
+    const parts = m.split('+'); console.log(`\n${name(m)} alone`); const slug = m.replace('+', '').slice(0, 5) + run, M = (x) => `${x}@${slug}.test`;
+    await s.goto(L.URL + '/platform/companies'); await s.getByRole('button', { name: 'New company' }).click(); await s.fill('input[name=a]', `${name(m)} only ${run}`); await s.fill('input[name=b]', slug); await s.fill('input[name=d]', '92'); await s.locator('.plans button', { hasText: 'Custom' }).click();
+    for (const x of await s.locator('dialog .mods label').all()) { const t = (await x.innerText()).trim(), on = parts.some((p) => t.startsWith(NAME[p])); if ((await x.locator('input').isChecked()) !== on) await x.locator('input').click(); }
     await s.fill('input[name=h]', 'Nadia Owner'); await s.fill('input[name=i]', M('admin')); await s.click('button[form=nc]'); await s.getByText('The company is ready').waitFor(); const pw = await s.locator('.copy code').nth(2).textContent(); await s.getByRole('button', { name: 'Open the company' }).click(); await s.waitForURL(/companies\/\d+/); const co = +s.url().match(/(\d+)$/)[1]; made.push(co);
-    await s.getByText('1 of 9').waitFor(); ok(true, 'created with one module of nine');
-    await s.getByRole('button', { name: 'Add person' }).click(); await s.fill('input[name=n]', 'Ali Agent'); await s.fill('input[name=e]', M('agent')); const phone = s.getByLabel('Give this person an extension'); if (await phone.count()) ok(await phone.isChecked(), 'a phone is offered for the agent'); else ok(!CALLING.includes(m), 'no phone is offered, this company does not call'); await s.click('button[form=np]'); await s.getByText('The sign-in is ready').waitFor(); const pw2 = await s.locator('.copy code').nth(2).textContent(); await s.getByRole('button', { name: 'Done' }).click();
-    const num = '9221' + String(co).padStart(4, '0') + String(Date.now()).slice(-4); if (['calls', 'telephony', 'flows', 'dialer', 'robocall'].includes(m)) { await L.api(s, 'POST', '/platform/numbers/add', { numbers: num, trunk_id: +trunk, company_id: co, label: 'Main line' }); mine.push(num); } await s.goto(s.url()); await s.waitForTimeout(500); await s.shot(m + '-company');
+    await s.getByText(parts.length + ' of 9').waitFor(); ok(true, 'created with ' + parts.length + ' of nine modules');
+    await s.getByRole('button', { name: 'Add person' }).click(); await s.fill('input[name=n]', 'Ali Agent'); await s.fill('input[name=e]', M('agent')); const phone = s.getByLabel('Give this person an extension'); if (await phone.count()) ok(await phone.isChecked(), 'a phone is offered for the agent'); else ok(!parts.some((p) => CALLING.includes(p)), 'no phone is offered, this company does not call'); await s.click('button[form=np]'); await s.getByText('The sign-in is ready').waitFor(); const pw2 = await s.locator('.copy code').nth(2).textContent(); await s.getByRole('button', { name: 'Done' }).click();
+    const num = '9221' + String(co).padStart(4, '0') + String(Date.now()).slice(-4); if (['calls', 'telephony', 'flows', 'dialer', 'robocall'].some((x) => parts.includes(x))) { await L.api(s, 'POST', '/platform/numbers/add', { numbers: num, trunk_id: +trunk, company_id: co, label: 'Main line' }); mine.push(num); } await s.goto(s.url()); await s.waitForTimeout(500); await s.shot(m + '-company');
     const a = await first(M('admin'), pw), g = await first(M('agent'), pw2); g.me = +sql(`SELECT id FROM users WHERE email='${M('agent')}'`);
     const ma = await menu(a), mg = await menu(g); console.log('      administrator: ' + ma.map((x) => x[0]).join(', ')); console.log('      agent: ' + mg.map((x) => x[0]).join(', '));
-    const shut = []; for (const [k, u] of Object.entries(PROBE)) { const allowed = await L.api(a, 'GET', u).then(() => true, (e) => !/403/.test(e.message)); if (allowed !== (k === m)) shut.push(k + (allowed ? ' is open' : ' is closed')); } ok(!shut.length, 'the server answers only for this module ' + shut.join(', '));
+    const shut = []; for (const [k, u] of Object.entries(PROBE)) { const allowed = await L.api(a, 'GET', u).then(() => true, (e) => !/403/.test(e.message)); if (allowed !== parts.includes(k)) shut.push(k + (allowed ? ' is open' : ' is closed')); } ok(!shut.length, 'the server answers only for this module ' + shut.join(', '));
     await tour(a, 'administrator', m, ma); await tour(g, 'agent', m, mg);
     await JOB[m]({ a, g, s, co, num }); await a.context().close(); await g.context().close();
   } } catch (e) { ok(false, e.message.slice(0, 600)); for (const [i, p] of L.pages.entries()) await p.shot('modules-fail-' + which[0] + i).catch(() => 0); }

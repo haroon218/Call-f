@@ -1,12 +1,12 @@
 // Two agents and a supervisor in three browsers, with real calls and real audio over WebRTC.
-const { open, api, callIn, sql, ok, done } = require('./lib.cjs');
+const { webPhones, open, api, callIn, sql, ok, done } = require('./lib.cjs');
 const audio = (p) => p.evaluate(async () => { // is sound arriving?
   const pcs = window.__pcs ?? []; let n = 0; for (const c of pcs) for (const [, s] of await c.getStats()) if (s.type === 'inbound-rtp' && s.kind === 'audio') n += s.packetsReceived; return n; });
 const hook = (p) => p.context().addInitScript(() => { const R = window.RTCPeerConnection; window.__pcs = []; window.RTCPeerConnection = class extends R { constructor(...a) { super(...a); window.__pcs.push(this); } }; });
 (async () => {
   const week = JSON.stringify(Object.fromEntries([1, 2, 3, 4, 5, 6, 7].map((d) => [d, [['00:00', '24:00']]])));
   sql(`UPDATE schedules SET weekly='${week}' WHERE company_id=1`);
-  const [bilal, ayesha, boss] = await Promise.all(['bilal', 'ayesha', 'admin'].map((w) => open(w)));
+  await webPhones(await open('admin')); const [bilal, ayesha, boss] = await Promise.all(['bilal', 'ayesha', 'admin'].map((w) => open(w)));
   for (const p of [bilal, ayesha]) await api(p, 'POST', '/desk/state', { state: 'offline' }); // whatever an earlier run left
   for (const p of [bilal, ayesha, boss]) { await hook(p); await p.goto(p.url().replace(/\/[^/]*$/, p === boss ? '/floor' : '/desk')); }
   const take = async (p) => { const b = p.getByRole('button', { name: 'Take calls' }); await p.waitForFunction(() => { const x = [...document.querySelectorAll('button')].find((e) => e.textContent.trim() === 'Take calls'); return x && !x.disabled; }); await b.click(); };

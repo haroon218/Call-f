@@ -1,7 +1,7 @@
 // Queue control, queue agents and signing in to queues, with three real callers waiting.
-const { open, api, callIn, sql, ok, done } = require('./lib.cjs');
+const { webPhones, open, api, callIn, sql, ok, done } = require('./lib.cjs');
 (async () => {
-  const [boss, ayesha] = await Promise.all([open('admin'), open('ayesha')]);
+  const boss = await open('admin'); await webPhones(boss); const ayesha = await open('ayesha'); await api(ayesha, 'POST', '/desk/state', { state: 'offline' }); // an earlier test may have left them available
   const num = (await api(boss, 'GET', '/r/numbers')).rows.find((n) => n.number === '922135550101'), q = (await api(boss, 'GET', '/r/queues?size=50')).rows.find((x) => x.name === 'Sales');
   const id = async (p) => (await api(p, 'GET', '/me')).user?.id ?? (await api(p, 'GET', '/desk')).agent.user_id, me = await id(ayesha);
   const level = +(sql(`SELECT level FROM queue_members WHERE queue_id=${q.id} AND user_id=${me}`) || 0);
