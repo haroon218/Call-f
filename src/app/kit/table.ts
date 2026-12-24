@@ -138,6 +138,7 @@ export class Table {
   cell(f: Field, r: Row): string {
     const v = this.val(f, r);
     if (v === null || v === undefined || v === '') return '';
+    if (f.name === 'mac') return v.toUpperCase().match(/../g).join(':');
     if (f.name === 'call_id') return r['contact'] || 'Call ' + v;
     if (f.name === 'action' || f.name === 'entity') return words(v);
     switch (f.kind) { case 'ref': return r[f.name + '_label'] ?? ''; case 'ts': return ago(v); case 'date': return day(v); case 'num': return f.name === 'seconds' ? clock(v) : money(v, r['currency'] && ['amount', 'price', 'daily_budget', 'price_month'].includes(f.name) ? r['currency'] : ''); case 'json': return Array.isArray(v) ? v.join(', ') : typeof v === 'object' ? Object.entries(v).map(([k, x]) => words(k) + ': ' + (Array.isArray(x) ? x.join(', ') : typeof x === 'object' ? JSON.stringify(x) : x)).join(', ') : String(v); case 'time': return String(v).slice(0, 5); }

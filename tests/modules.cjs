@@ -68,7 +68,7 @@ const JOB = {
 (async () => {
   const which = process.argv.slice(2).length ? process.argv.slice(2) : Object.keys(NAME); const s = await L.open('super@switchyard.test'); const made = [], mine = [];
   if (!sql("SELECT 1 FROM trunks WHERE company_id IS NULL AND enabled AND name='Test wholesale'")) await L.api(s, 'POST', '/r/shared_trunks', { name: 'Test wholesale', host: '127.0.0.2', port: 5080, mode: 'ip', everyone: true }).catch((e) => ok(false, e.message));
-  const trunk = sql("SELECT id FROM trunks WHERE name='Test wholesale'");
+  const trunk = sql("SELECT min(id) FROM trunks WHERE name='Test wholesale'");
   try { for (const m of which) {
     const parts = m.split('+'); console.log(`\n${name(m)} alone`); const slug = m.replace('+', '').slice(0, 5) + run, M = (x) => `${x}@${slug}.test`;
     await s.goto(L.URL + '/platform/companies'); await s.getByRole('button', { name: 'New company' }).click(); await s.fill('input[name=a]', `${name(m)} only ${run}`); await s.fill('input[name=b]', slug); await s.fill('input[name=d]', '92'); await s.locator('.plans button', { hasText: 'Custom' }).click();

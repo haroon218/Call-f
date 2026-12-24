@@ -23,7 +23,7 @@ import { Write } from './write';
         <div class="stack">
           <div class="row"><span class="face"><sy-icon [name]="c.direction === 'inbound' ? 'in' : 'outgoing'" [size]="16" /></span><div class="grow"><b>@if (c.contact_id) { <a [routerLink]="['/contacts', c.contact_id]" (click)="close()()">{{ c.contact }}</a> } @else { {{ c.direction === 'inbound' ? c.from_number : c.to_number }} }</b><small>{{ c.from_number }} to {{ c.to_number }}{{ c.via === 'whatsapp' ? ', on WhatsApp' : '' }}</small></div><span [class]="'tag ' + (c.result | tone)">{{ c.result | words }}</span></div>
           <dl><div><dt>Started</dt><dd>{{ c.started_at | when }}</dd></div><div><dt>Waited</dt><dd>{{ c.wait_seconds | span }}</dd></div><div><dt>Talked</dt><dd>{{ c.talk_seconds | span }}</dd></div><div><dt>On hold</dt><dd>{{ c.hold_seconds | span }}</dd></div><div><dt>Agent</dt><dd>{{ c.agent || 'Nobody' }}</dd></div><div><dt>Queue</dt><dd>{{ c.queue || 'None' }}</dd></div><div><dt>Outcome</dt><dd>{{ c.disposition || 'Not set' }}</dd></div><div><dt>Hung up by</dt><dd>{{ c.hangup_by | words }}</dd></div></dl>
-          @for (r of d['recordings']; track r.id) { <div class="panel rec"><span class="faint">{{ r.kind === 'voicemail' ? 'Voicemail' : 'Recording' }}</span><sy-player [path]="'/recordings/' + r.id + '/audio'" [seconds]="r.seconds" [file]="'call-' + id() + '-' + r.id + '.wav'" /></div> }
+          @for (r of d['recordings']; track r.id) { <div class="panel rec"><span class="faint">{{ r.kind === 'voicemail' ? 'Voicemail' : 'Recording' }}</span><sy-player [path]="'/recordings/' + r.id + '/audio'" [seconds]="r.seconds" [file]="'call-' + id() + '-' + r.id + '.wav'" />@if (api.can('recordings.delete')) { <button class="btn small quiet keep" [attr.aria-pressed]="!!r.keep" [title]="r.keep ? 'This recording is never deleted by the rules for old recordings' : 'Do not delete this recording when it gets old'" (click)="keep(r)"><sy-icon [name]="r.keep ? 'check' : 'bookmark'" [size]="14" />{{ r.keep ? 'Kept for ever' : 'Keep for ever' }}</button> }</div> }
           @if (c.notes) { <p class="note">{{ c.notes }}</p> }
           @if (c.summary) { <section class="panel pad sumup"><div class="row"><h2 class="grow">Summary</h2>@if (c.mood && c.mood !== 'neutral') { <span [class]="'tag ' + (c.mood | tone)">{{ c.mood | words }} customer</span> }</div><p>{{ c.summary }}</p></section> }
           @if (d['reviews'].length) { <section class="panel"><header><h2>Quality score</h2></header>@for (r of d['reviews']; track r.id) { <div class="pad row"><b class="num big" [class.low]="r.score < r.target">{{ r.score | money }}%</b><span class="muted">{{ r.form }}{{ r.reviewer ? ', ' + r.reviewer : ', from the AI' }}</span></div> }</section> }
@@ -32,13 +32,14 @@ import { Write } from './write';
       } @else { <div class="skeleton" style="height:300px"></div> }
       <ng-container foot>@if (d(); as d) { <a class="btn" [routerLink]="['/calls', id()]" (click)="close()()"><sy-icon name="file" [size]="16" />Open the call</a>@if (desk.usesPhone()) { <button class="btn main" (click)="desk.again(d['call']); close()()"><sy-icon name="phone" [size]="16" />Call back</button> } }</ng-container>
     </sy-drawer>`,
-  styles: `small{display:block;color:var(--ink-2)}dl{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}dt{font-size:12.5px;color:var(--ink-3)}dd{font-weight:560}.rec{padding:8px 14px}.sumup h2{font-size:15px}.sumup p{margin-top:6px;line-height:1.5}.big{font-size:20px}.low{color:var(--bad)}@media(max-width:600px){dl{grid-template-columns:1fr 1fr}}`,
+  styles: `small{display:block;color:var(--ink-2)}dl{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}dt{font-size:12.5px;color:var(--ink-3)}dd{font-weight:560}.rec{padding:8px 14px}.keep{margin:0 0 2px -8px}.sumup h2{font-size:15px}.sumup p{margin-top:6px;line-height:1.5}.big{font-size:20px}.low{color:var(--bad)}@media(max-width:600px){dl{grid-template-columns:1fr 1fr}}`,
 })
 export class CallDetail {
   api = inject(Api); desk = inject(Desk); private ui = inject(Ui);
   id = input.required<number>(); close = input.required<() => void>();
   d = signal<Row | null>(null);
   constructor() { effect(() => { const id = this.id(); untracked(() => this.load(id)); }); }
+  async keep(r: Row) { if (await this.ui.run(this.api.post(`/recordings/${r['id']}/keep`, { keep: !r['keep'] }).then(() => true), r['keep'] ? 'The normal rules count again.' : 'This recording stays.')) this.load(this.id()); }
   async load(id: number) { try { this.d.set(await this.api.get('/calls/' + id)); } catch (e) { this.ui.err(e); this.close()(); } }
 }
 

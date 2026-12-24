@@ -7,14 +7,16 @@ import { PIPES, Row, fromLocal, money, toLocal, when, words } from '../core/util
 import { Col, Days, Drawer, Pairs, Pick, Rows, Week, Words } from './basic';
 import { Filters } from './filters';
 import { Many } from './many';
+import { PhoneKeys } from './phonekeys';
+import { SpecialDays } from './specialdays';
 
 const RESULTS: [string, string][] = [['busy', 'Busy'], ['no_answer', 'No answer'], ['machine', 'Answering machine'], ['failed', 'Failed'], ['abandoned', 'Hung up in the queue']];
 export const OPS: [string, string][] = [['eq', 'is'], ['ne', 'is not'], ['contains', 'contains'], ['starts', 'starts with'], ['gt', 'is more than'], ['lt', 'is less than'], ['set', 'has a value'], ['empty', 'is empty']];
 
 /** What a JSON field looks like as a form. */
-const JSONS: Record<string, { as: 'rows' | 'pairs' | 'words' | 'week' | 'conds'; cols?: Col[]; blank?: Row; add?: string; names?: [string, string][]; numeric?: boolean; labels?: [string, string] }> = {
+const JSONS: Record<string, { as: 'rows' | 'pairs' | 'words' | 'week' | 'conds' | 'keys' | 'special'; cols?: Col[]; blank?: Row; add?: string; names?: [string, string][]; numeric?: boolean; labels?: [string, string] }> = {
   'schedules.weekly': { as: 'week' },
-  'schedules.holidays': { as: 'words' },
+  'schedules.holidays': { as: 'special' }, 'phone_keysets.keys': { as: 'keys' }, 'desk_phones.keys': { as: 'keys' },
   'robocall_templates.keys': { as: 'rows', add: 'Add key', blank: { key: '1', action: 'confirm', say: '' }, cols: [{ key: 'key', label: 'Key', width: '60px' }, { key: 'action', label: 'Does', kind: 'enum', width: '170px', options: [['confirm', 'Confirms the order'], ['cancel', 'Cancels the order'], ['change', 'Asks for a change'], ['agent', 'Talks to an agent'], ['repeat', 'Hears it again']] }, { key: 'say', label: 'Then say (empty: standard text)', if: (r) => r['action'] !== 'repeat' }] },
   'shop_items.variants': { as: 'rows', add: 'Add option', blank: { id: '', name: '', price: 0, available: true, stock: null }, cols: [{ key: 'name', label: 'Option', hint: 'Large' }, { key: 'price', label: 'Price', kind: 'num', width: '110px' }, { key: 'stock', label: 'Stock', kind: 'num', width: '90px' }] },
   'quotes.items': { as: 'rows', add: 'Add item', blank: { name: '', qty: 1, price: 0 }, cols: [{ key: 'name', label: 'Item' }, { key: 'qty', label: 'Quantity', kind: 'num', width: '80px' }, { key: 'price', label: 'Price', kind: 'num', width: '110px' }] },
@@ -39,6 +41,7 @@ const JSONS: Record<string, { as: 'rows' | 'pairs' | 'words' | 'week' | 'conds';
 
 /** Better words for the choices of one field. */
 export const SAYS: Record<string, Record<string, string>> = {
+  'desk_phones.brand': { other: 'Other phone or app' },
   'ticket_teams.how': { none: 'Wait until somebody takes them', turns: 'Go to one person after the other', free: 'Go to the person with the fewest' }, 'ticket_boxes.how': { imap: 'We read the mailbox (IMAP)', forward: 'Your mail service forwards them' }, 'ticket_boxes.security': { tls: 'TLS (usually port 993)', starttls: 'STARTTLS (usually port 143)' }, 'tickets.status': { waiting: 'Waiting for the customer', hold: 'On hold', resolved: 'Solved' },
   'ticket_rules.sources': { person: 'Written by your team', email: 'Email', page: 'Support page', chat: 'Chat', call: 'Phone call', flow: 'Call flow', ai: 'AI', automation: 'Automation', api: 'Other system' },
   'boards.period': { day: 'Day', week: 'Week', month: 'Month', dates: 'Never, it runs from day to day' }, 'boards.show': { all: 'All names and points', top: 'The first three, and themselves', own: 'Only themselves' }, 'leaves.state': { asked: 'Waits for an answer', denied: 'Refused', cancelled: 'Taken back' },
@@ -49,16 +52,19 @@ export const SAYS: Record<string, Record<string, string>> = {
 };
 /** Headings inside long forms, above the field that they stand for. */
 const HEADS: Record<string, string> = {
+  'desk_phones.shared': 'Who uses it', 'desk_phones.keyset_id': 'Keys next to the display', 'page_groups.extensions': 'Who hears it', 'page_groups.who': 'Speaking', 'page_times.say': 'What the phones say', 'extensions.greeting_text': 'Voicemail greeting', 'extensions.intercom': 'Desk phones', 'schedules.holidays': 'Special days',
   'boards.people': 'Who', 'alert_rules.tell': 'Then', 'alert_rules.schedule_id': 'When',
   'qa_forms.auto': 'The AI', 'qa_forms.people': 'Then', 'call_words.queues': 'Which calls', 'call_words.tag': 'Then',
   'ticket_rules.sources': 'When', 'ticket_rules.kind_id': 'Then', 'ticket_targets.times': 'Times in hours, 0 means no limit', 'ticket_targets.steps': 'Before it is late, and after', 'ticket_targets.conds': 'Which tickets', 'ticket_boxes.host': 'The mailbox', 'ticket_boxes.mail_account_id': 'Tickets and answers',
   'lead_rules.sources': 'Which leads', 'lead_rules.people': 'Who gets them', 'lead_rules.minutes': 'Fast answers', 'booking_pages.people': 'Who', 'booking_pages.minutes': 'Times', 'booking_pages.place': 'Place', 'booking_pages.need_phone': 'What the guest fills in', 'booking_pages.remind': 'Before and after',
 };
+/** The languages of the computer voice. */
+export const LANGS: [string, string][] = [['en', 'English'], ['ur', 'Urdu'], ['hi', 'Hindi'], ['ar', 'Arabic'], ['es', 'Spanish'], ['fr', 'French'], ['de', 'German'], ['tr', 'Turkish']];
 const REMIND: [number, string][] = [[10, '10 minutes'], [30, '30 minutes'], [60, '1 hour'], [180, '3 hours'], [1440, '1 day'], [2880, '2 days'], [10080, '1 week']];
 
 /** One input for one field of the schema. */
 @Component({
-  selector: 'sy-field', imports: [FormsModule, Filters, Many, Pick, Words, Rows, Pairs, Week, Days, ...PIPES], changeDetection: ChangeDetectionStrategy.OnPush,
+  selector: 'sy-field', imports: [FormsModule, Filters, Many, Pick, Words, Rows, Pairs, Week, Days, PhoneKeys, SpecialDays, ...PIPES], changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @let f = field(); @let ro = readonly();
     @if (f.kind === 'bool') {
@@ -71,6 +77,9 @@ const REMIND: [number, string][] = [[10, '10 minutes'], [30, '30 minutes'], [60,
         @case ('ref') { <sy-pick [ref]="f.ref!" [id]="id()" [(value)]="value" [(text)]="text" [disabled]="ro" /> }
         @case ('tags') { <sy-words [id]="id()" [value]="value()" (valueChange)="value.set($event)" [options]="choices()" [names]="says()" [disabled]="ro" /> }
         @case ('many') { <sy-many [ref]="f.ref!" [id]="id()" [value]="value()" (valueChange)="value.set($event)" [disabled]="ro" /> }
+        @case ('keys') { <sy-keys [value]="value()" (valueChange)="value.set($event)" /> }
+        @case ('special') { <sy-special [value]="value()" (valueChange)="value.set($event)" /> }
+        @case ('lang') { <select class="in" [id]="id()" [ngModel]="value() || ''" (ngModelChange)="value.set($event)" [disabled]="ro"><option value="">As the company</option>@for (l of langs; track l[0]) { <option [value]="l[0]">{{ l[1] }}</option> }</select> }
         @case ('conds') { <sy-filters [res]="res().startsWith('ticket') ? 'tickets' : 'contacts'" [conds]="value() ?? []" (condsChange)="value.set($event)" /> }
         @case ('weekdays') { <div class="row wrap">@for (n of names7; track n; let i = $index) { <label class="row"><input type="checkbox" [checked]="(value() ?? []).includes(i + 1)" [disabled]="ro" (change)="flip(i + 1)"><span>{{ n }}</span></label> }</div> }
         @case ('remind') { <div class="opts">@for (m of remind; track m[0]) { <label class="row"><input type="checkbox" [checked]="(value() ?? []).includes(m[0])" [disabled]="ro" (change)="flip(m[0])"><span>{{ m[1] }}</span></label> }</div> }
@@ -94,10 +103,10 @@ export class FieldInput {
   error = input('');
   readonly = input(false);
   set = input(false);
-  says = computed(() => SAYS[this.res() + '.' + this.field().name] ?? {}); remind = REMIND; flip(n: number) { const l: number[] = this.value() ?? []; this.value.set(l.includes(n) ? l.filter((x) => x !== n) : [...l, n]); }
+  says = computed(() => SAYS[this.res() + '.' + this.field().name] ?? {}); remind = REMIND; langs = LANGS; flip(n: number) { const l: number[] = this.value() ?? []; this.value.set(l.includes(n) ? l.filter((x) => x !== n) : [...l, n]); }
   id = computed(() => 'f-' + this.res() + '-' + this.field().name);
   spec = computed(() => { const s = JSONS[this.res() + '.' + this.field().name]; return this.res() + '.' + this.field().name !== 'boards.points' ? s : { ...s, cols: s.cols!.map((c) => (c.options ? { ...c, options: c.options.filter((o) => this.api.mod(POINTS[o[0]] ?? 'calls|dialer')) } : c)) }; });
-  kind = computed(() => (this.field().kind === 'json' ? this.spec()?.as === 'words' ? 'tags' : this.spec()?.as ?? 'json' : this.field().kind === 'ints' && this.field().ref ? 'many' : this.field().name === 'remind' ? 'remind' : this.res() === 'shift_kinds' && this.field().name === 'days' ? 'weekdays' : this.field().kind)); names7 = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+  kind = computed(() => (this.field().kind === 'json' ? this.spec()?.as === 'words' ? 'tags' : this.spec()?.as ?? 'json' : this.field().kind === 'ints' && this.field().ref ? 'many' : this.field().name === 'remind' ? 'remind' : /^(shift_kinds|page_times)$/.test(this.res()) && this.field().name === 'days' ? 'weekdays' : /^(greeting_lang|lang)$/.test(this.field().name) && /^(extensions|page_times)$/.test(this.res()) ? 'lang' : this.field().kind)); names7 = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
   choices = computed(() => { const k = this.res() + '.' + this.field().name; return this.field().own ? this.field().enum ?? [] : k === 'lead_rules.sources' || k === 'ticket_rules.sources' || k.endsWith('s.directions') ? Object.keys(SAYS[k]) : k === 'webhooks.events' ? this.api.schema()?.events ?? [] : k === 'api_keys.scopes' ? this.api.schema()?.scopes ?? [] : k.endsWith('.modules') ? ['crm', 'calls', 'telephony', 'flows', 'dialer', 'robocall', 'meta', 'ai', 'reports'] : []; });
   type = computed(() => ({ int: 'number', num: 'number', date: 'date', time: 'time', email: 'email', phone: 'tel', secret: 'password', virtual: 'password' } as Row)[this.field().kind] ?? 'text');
   /** Where a call can go: only to what this company has. */
@@ -120,7 +129,7 @@ const GOES: Record<string, string> = { flow: 'flows', queue: 'queues', extension
 @Component({
   selector: 'sy-record', imports: [Drawer, FieldInput, Icon, Pick, FormsModule, ...PIPES], changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <sy-drawer [title]="title() || (id() ? row()?.[head()] || def().one[0].toUpperCase() + def().one.slice(1) : 'Add ' + def().one)" [width]="width()" (close)="leave()">
+    <sy-drawer [title]="title() || (id() ? row()?.[head()] || def().one[0].toUpperCase() + def().one.slice(1) : 'Add ' + def().one)" [width]="res() === 'phone_keysets' || res() === 'desk_phones' ? 760 : width()" (close)="leave()">
       <form id="rec" class="stack" (ngSubmit)="save()">
         <ng-content />
         @if (made(); as m) {
