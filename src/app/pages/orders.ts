@@ -9,8 +9,7 @@ import { CHARTS } from '../kit/charts';
   selector: 'sy-orders', imports: [...KIT, ...CHARTS], changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="page">
-      <div class="head"><div><h1>Order confirmation</h1><p>New orders are called by themselves. The customer presses a key to confirm, cancel or talk to someone.</p></div><div class="seg">@for (v of [['orders','Orders'],['robocall_templates','Call scripts'],['stores','Stores']]; track v[0]) { <button [class.on]="view() === v[0]" (click)="view.set(v[0])">{{ v[1] }}</button> }</div></div>
-      @if (view() === 'orders') {
+      <div class="head"><div><h1>Orders</h1><p>New orders are called by themselves. The customer presses a key to confirm, cancel or talk to someone.</p></div></div>
         @if (rep(); as r) { @let t = r['totals'];
           <div class="top"><section class="panel sum"><sy-ring [value]="pct(t.confirmed, t.confirmed + t.cancelled)" label="confirmed" color="var(--s1)" /><div><b class="num">{{ t.confirmed_amount | money }}</b><span>confirmed</span><b class="num low">{{ t.cancelled_amount | money }}</b><span>cancelled before shipping</span></div></section>
             <section class="panel pad"><sy-chart [rows]="r['series']" [series]="ser" label="Orders by day" [height]="150" /></section>
@@ -18,7 +17,6 @@ import { CHARTS } from '../kit/charts';
         <sy-table res="orders" [custom]="true" (opened)="open.set($event)" live="order" [extra]="status() ? { status: status() } : {}" start="-created_at">
           @if (edit) { <button tools class="btn" (click)="test.set(true)"><sy-icon name="phone" [size]="16" />Try it on my phone</button> }
           <ng-template #actions let-o>@if (edit && ['no_answer','failed','cancelled','change_requested','agent'].includes(o.status)) { <button class="btn small" (click)="retry(o)">Call again</button> }</ng-template></sy-table>
-      } @else { <sy-table [res]="view()" /> }
     </div>
     @if (open(); as o) { <sy-drawer [title]="'Order ' + o['number']" [width]="520" (close)="open.set(null)"><div class="stack">
       <div class="row"><div class="grow"><h2>{{ o['customer_name'] }}</h2><span class="num muted">{{ o['phone'] }}</span></div><b class="num big">{{ o['amount'] | money: o['currency'] }}</b></div>
@@ -34,7 +32,7 @@ import { CHARTS } from '../kit/charts';
 export class Orders {
   private api = inject(Api); private ui = inject(Ui); pct = pct; edit = this.api.can('orders.edit'); t = viewChild(Table);
   openId = input<string>(undefined, { alias: 'open' });
-  view = signal('orders'); status = signal(''); rep = signal<Row | null>(null); open = signal<Row | null>(null); call = signal<number | null>(null); test = signal(false); phone = ''; script: number | null = null; shut = () => this.call.set(null);
+  status = signal(''); rep = signal<Row | null>(null); open = signal<Row | null>(null); call = signal<number | null>(null); test = signal(false); phone = ''; script: number | null = null; shut = () => this.call.set(null);
   ser = [{ key: 'confirmed', label: 'Confirmed', color: 'var(--s1)' }, { key: 'cancelled', label: 'Cancelled', color: 'var(--s4)' }, { key: 'other', label: 'Not decided', color: 'var(--line)' }];
   def = (n: string) => this.api.def('orders')!.fields.find((f) => f.name === n)!.enum!;
   constructor() { if (this.api.can('reports.view')) this.api.get('/reports/orders?range=30d').then((r) => this.rep.set(r)).catch(() => 0); }

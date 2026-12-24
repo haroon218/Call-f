@@ -1,5 +1,5 @@
 import { inject } from '@angular/core';
-import { CanActivateFn, Router, Routes } from '@angular/router';
+import { CanActivateFn, Route, Router, Routes } from '@angular/router';
 import { Api } from './core/api';
 import { Login, home } from './pages/login';
 import { Shell } from './shell';
@@ -8,35 +8,56 @@ const signedIn: CanActivateFn = () => { const a = inject(Api), m = a.me(); retur
 /** Menu items a role cannot see cannot be opened by address either. The server checks every request as well. */
 const page = (key: string): CanActivateFn => () => { const a = inject(Api); return (a.me()?.['menu'] ?? []).some((m: any) => m.key === key) || inject(Router).parseUrl(home(a)); };
 const superOnly: CanActivateFn = () => { const a = inject(Api); return (a.me()?.['super'] && !a.company()) || inject(Router).parseUrl(home(a)); };
+const clientOnly: CanActivateFn = () => { const a = inject(Api); return !!a.me()?.['client'] || inject(Router).parseUrl(home(a)); };
+
+/** One sidebar entry, one page. data reaches the page as its inputs. */
+const p = (path: string, key: string, title: string, loadComponent: Route['loadComponent'], data?: object): Route => ({ path, canActivate: [page(key)], loadComponent, title, data });
+const list = (path: string, key: string, title: string, res: string, about: string, more: object = {}) => p(path, key, title, () => import('./pages/list').then((m) => m.List), { res, heading: title, about, ...more });
+const report = (kind: string, title: string, key = 'r-' + kind) => p('reports/' + kind, key, title, () => import('./pages/reports').then((m) => m.Reports), { kind });
+const phone = (path: string, tab: string, title: string) => p(path, tab, title, () => import('./pages/telephony').then((m) => m.Telephony), { tab });
+const connect = (path: string, key: string, tab: string, title: string) => p(path, key, title, () => import('./pages/integrations').then((m) => m.Integrations), { tab });
+const meta = (path: string, key: string, view: string, title: string) => p(path, key, title, () => import('./pages/broadcasts').then((m) => m.Broadcasts), { view });
+const portal = (path: string, view: string, title: string): Route => ({ path, canActivate: [clientOnly], loadComponent: () => import('./pages/portal').then((m) => m.Portal), title, data: { view } });
 
 export const routes: Routes = [
   { path: 'login', component: Login, title: 'Sign in' },
   { path: 'wallboard', canActivate: [signedIn, page('floor')], loadComponent: () => import('./pages/wallboard').then((m) => m.Wallboard), title: 'Wallboard' },
   { path: '', component: Shell, canActivate: [signedIn], children: [
     { path: '', pathMatch: 'full', canActivate: [() => { const a = inject(Api); return inject(Router).parseUrl(home(a)); }], children: [] },
-    { path: 'home', canActivate: [page('home')], loadComponent: () => import('./pages/home').then((m) => m.Home), title: 'Overview' },
-    { path: 'desk', canActivate: [page('desk')], loadComponent: () => import('./pages/desk').then((m) => m.DeskPage), title: 'Agent desk' },
-    { path: 'inbox', canActivate: [page('inbox')], loadComponent: () => import('./pages/inbox').then((m) => m.Inbox), title: 'Inbox' },
-    { path: 'floor', canActivate: [page('floor')], loadComponent: () => import('./pages/floor').then((m) => m.Floor), title: 'Live floor' },
-    { path: 'contacts', canActivate: [page('contacts')], loadComponent: () => import('./pages/contacts').then((m) => m.Contacts), title: 'Contacts' },
-    { path: 'contacts/:id', canActivate: [page('contacts')], loadComponent: () => import('./pages/contact').then((m) => m.Contact), title: 'Contact' },
-    { path: 'deals', canActivate: [page('deals')], loadComponent: () => import('./pages/deals').then((m) => m.Deals), title: 'Deals' },
-    { path: 'tasks', canActivate: [page('tasks')], loadComponent: () => import('./pages/tasks').then((m) => m.Tasks), title: 'Tasks' },
-    { path: 'tickets', canActivate: [page('tickets')], loadComponent: () => import('./pages/tickets').then((m) => m.Tickets), title: 'Tickets' },
-    { path: 'campaigns', canActivate: [page('campaigns')], loadComponent: () => import('./pages/campaigns').then((m) => m.Campaigns), title: 'Dialer campaigns' },
-    { path: 'orders', canActivate: [page('orders')], loadComponent: () => import('./pages/orders').then((m) => m.Orders), title: 'Order confirmation' },
-    { path: 'broadcasts', canActivate: [page('broadcasts')], loadComponent: () => import('./pages/broadcasts').then((m) => m.Broadcasts), title: 'WhatsApp broadcasts' },
-    { path: 'ads', canActivate: [page('ads')], loadComponent: () => import('./pages/ads').then((m) => m.Ads), title: 'Ad campaigns' },
-    { path: 'calls', canActivate: [page('calls')], loadComponent: () => import('./pages/calls').then((m) => m.Calls), title: 'Call history' },
-    { path: 'reports', canActivate: [page('reports')], loadComponent: () => import('./pages/reports').then((m) => m.Reports), title: 'Reports' },
-    { path: 'flows', canActivate: [page('flows')], loadComponent: () => import('./pages/flows').then((m) => m.Flows), title: 'Call flows' },
-    { path: 'flows/:id', canActivate: [page('flows')], loadComponent: () => import('./pages/builder').then((m) => m.Builder), title: 'Call flow' },
-    { path: 'queues', canActivate: [page('queues')], loadComponent: () => import('./pages/queues').then((m) => m.Queues), title: 'Queues' },
-    { path: 'telephony', canActivate: [page('telephony')], loadComponent: () => import('./pages/telephony').then((m) => m.Telephony), title: 'Phone system' },
-    { path: 'integrations', canActivate: [page('integrations')], loadComponent: () => import('./pages/integrations').then((m) => m.Integrations), title: 'Integrations' },
-    { path: 'team', canActivate: [page('team')], loadComponent: () => import('./pages/team').then((m) => m.Team), title: 'Team and roles' },
-    { path: 'settings', canActivate: [page('settings')], loadComponent: () => import('./pages/settings').then((m) => m.Settings), title: 'Settings' },
+    // Work
+    p('home', 'home', 'Overview', () => import('./pages/home').then((m) => m.Home)), p('desk', 'desk', 'Agent desk', () => import('./pages/desk').then((m) => m.DeskPage)), p('tasks', 'tasks', 'Tasks', () => import('./pages/tasks').then((m) => m.Tasks)),
+    // Call centre
+    p('floor', 'floor', 'Live floor', () => import('./pages/floor').then((m) => m.Floor)), p('queues', 'queues', 'Queues', () => import('./pages/queues').then((m) => m.Queues)), p('ring-groups', 'ring_groups', 'Ring groups', () => import('./pages/groups').then((m) => m.Groups)),
+    list('callbacks', 'callbacks', 'Callbacks', 'callbacks', 'Who should be called back, when, and by whom. A callback is done as soon as someone has spoken with the person.', { dial: 'phone' }),
+    p('missed', 'missed', 'Missed calls', () => import('./pages/missed').then((m) => m.Missed)), p('voicemail', 'voicemail', 'Voicemail', () => import('./pages/voicemail').then((m) => m.Voicemail)), p('calls', 'calls', 'Call history', () => import('./pages/calls').then((m) => m.Calls)),
+    list('phone-book', 'phonebook', 'Phone book', 'phonebook', 'Numbers that everybody needs. They show up in the dialer and when a call is transferred.', { dial: 'phone' }),
+    list('blocked', 'blocked', 'Blocked callers', 'blocked_numbers', 'These callers never reach your team.'), list('outcomes', 'outcomes', 'Call outcomes', 'dispositions', 'What agents choose at the end of a call.', { start: 'position' }),
+    list('quality', 'reviews', 'Quality scores', 'qa_reviews', 'Reviewed calls. Open a call in the call history to score it.'), list('scorecards', 'scorecards', 'Scorecards', 'qa_forms', 'The questions that reviewers answer about a call.'),
+    report('calls', 'Call report'), report('queues', 'Queue report'), report('agents', 'Agent report'),
+    // Auto dialer
+    p('campaigns', 'campaigns', 'Campaigns', () => import('./pages/campaigns').then((m) => m.Campaigns)), list('do-not-call', 'dnc', 'Do not call', 'dnc', 'The dialer never calls these numbers.'), report('dialer', 'Dialer report'),
+    // Order confirmation
+    p('orders', 'orders', 'Orders', () => import('./pages/orders').then((m) => m.Orders)), p('customers', 'clients', 'Customers', () => import('./pages/clients').then((m) => m.Clients)), p('customers/:id', 'clients', 'Customer', () => import('./pages/clients').then((m) => m.Client)),
+    list('call-scripts', 'scripts', 'Call scripts', 'robocall_templates', 'What the system says, which key does what, and how often it tries again.'), connect('shops', 'stores', 'stores', 'Online shops'), report('orders', 'Order report'), report('customers', 'Customer report', 'r-clients'),
+    // Sales
+    p('contacts', 'contacts', 'Contacts', () => import('./pages/contacts').then((m) => m.Contacts)), p('contacts/:id', 'contacts', 'Contact', () => import('./pages/contact').then((m) => m.Contact)), p('deals', 'deals', 'Deals', () => import('./pages/deals').then((m) => m.Deals)),
+    list('quotes', 'quotes', 'Quotes', 'quotes', 'Offers you sent, and what became of them.'), list('products', 'products', 'Products', 'products', 'What you sell, for quotes.'), p('tickets', 'tickets', 'Tickets', () => import('./pages/tickets').then((m) => m.Tickets)),
+    list('deal-stages', 'stages', 'Deal stages', 'stages', 'The steps of your sales pipeline.', { start: 'position' }), list('targets', 'targets', 'Targets', 'targets', 'Goals that show up on the overview.'), report('sales', 'Sales report'), report('tickets', 'Ticket report'),
+    // Messages and ads
+    p('inbox', 'inbox', 'Inbox', () => import('./pages/inbox').then((m) => m.Inbox)), meta('broadcasts', 'broadcasts', 'b', 'WhatsApp broadcasts'), meta('templates', 'templates', 't', 'WhatsApp templates'), meta('posts', 'posts', 'p', 'Posts'),
+    p('ads', 'ads', 'Ad campaigns', () => import('./pages/ads').then((m) => m.Ads)), connect('accounts', 'accounts', 'meta', 'Connected accounts'), report('messages', 'Message report'),
+    // Phone system
+    p('flows', 'flows', 'Call flows', () => import('./pages/flows').then((m) => m.Flows)), p('flows/:id', 'flows', 'Call flow', () => import('./pages/builder').then((m) => m.Builder)), phone('numbers', 'numbers', 'Numbers'), phone('extensions', 'extensions', 'Extensions'), phone('trunks', 'trunks', 'Trunks'),
+    list('outbound-routes', 'routes', 'Outbound routes', 'outbound_routes', 'Which trunk an outgoing call uses, by the first digits of the number.', { start: 'priority' }), list('opening-hours', 'hours', 'Opening hours', 'schedules', 'When you are open. Call flows use them.'), phone('audio', 'audio', 'Audio'), report('lines', 'Line report'),
+    // Team
+    list('people', 'people', 'People', 'users', 'Everyone who can sign in.', { start: 'name' }), p('roles', 'roles', 'Roles', () => import('./pages/roles').then((m) => m.Roles)), list('shifts', 'shifts', 'Shifts', 'shifts', 'Who works when.', { start: '-starts_at' }),
+    list('breaks', 'breaks', 'Breaks', 'break_reasons', 'Reasons for a break, and how long it may last.'), report('attendance', 'Attendance report'),
+    // Integrations
+    connect('automations', 'automations', 'auto', 'Automations'), connect('website-forms', 'forms', 'forms', 'Website forms'), connect('dialer-sdk', 'sdk', 'sdk', 'Dialer for your site'), connect('api-keys', 'keys', 'keys', 'API keys'), connect('webhooks', 'webhooks', 'hooks', 'Webhooks'),
+    // Company
+    p('settings', 'settings', 'Company settings', () => import('./pages/settings').then((m) => m.Settings)), p('billing', 'billing', 'Balance and usage', () => import('./pages/billing').then((m) => m.Billing)), list('audit', 'audit', 'Audit log', 'audit_logs', 'Who changed what, and when. Nobody can edit this list.', { start: '-created_at' }),
     { path: 'account', loadComponent: () => import('./pages/account').then((m) => m.Account), title: 'Account' },
+    portal('portal', 'orders', 'Orders'), portal('portal/connect', 'connect', 'Connect'), portal('portal/balance', 'balance', 'Balance'),
     { path: 'platform', canActivate: [superOnly], loadChildren: () => import('./pages/platform').then((m) => m.PLATFORM_ROUTES) },
   ] },
   { path: '**', redirectTo: '' },

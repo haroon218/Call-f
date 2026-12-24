@@ -19,8 +19,10 @@ const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '*', '0', '#'];
       <ul>
         @if (number()) { <li><span class="face"><sy-icon name="phone" [size]="15" /></span><b class="grow">{{ q() }}</b><button class="btn small" (click)="go('transfer', { type: 'number', number: q() })">Send now</button><button class="btn small main" (click)="go('consult', { type: 'number', number: q() })">Talk first</button></li> }
         @for (x of queues(); track x['id']) { <li><span class="face"><sy-icon name="queue" [size]="15" /></span><div class="grow"><b>{{ x['name'] }}</b><small>{{ x['ready'] }} free, {{ x['waiting'] }} waiting</small></div><button class="btn small" (click)="go('transfer', { type: 'queue', id: x['id'] })">Send now</button></li> }
+        @for (x of groups(); track x['id']) { <li><span class="face"><sy-icon name="users" [size]="15" /></span><div class="grow"><b>{{ x['name'] }}</b><small>Ring group{{ x['number'] ? ', ' + x['number'] : '' }}</small></div><button class="btn small" (click)="go('transfer', { type: 'group', id: x['id'] })">Send now</button></li> }
         @for (x of people(); track x['user_id']) { <li><span class="face">{{ init(x['name']) }}</span><div class="grow"><b>{{ x['name'] }}</b><small><i [class]="'dot ' + st(x)[1]"></i>{{ st(x)[0] }}, {{ x['extension'] }}</small></div>
           <button class="btn small" [disabled]="!x['registered']" (click)="go('transfer', { type: 'user', id: x['user_id'] })">Send now</button><button class="btn small main" [disabled]="!x['registered'] || x['state'] === 'on_call'" (click)="go('consult', { type: 'user', id: x['user_id'] })">Talk first</button></li> }
+        @for (x of book(); track x['id']) { <li><span class="face"><sy-icon name="book" [size]="15" /></span><div class="grow"><b>{{ x['name'] }}</b><small class="num">{{ x['phone'] }}</small></div><button class="btn small" (click)="go('transfer', { type: 'number', number: x['phone'] })">Send now</button><button class="btn small main" (click)="go('consult', { type: 'number', number: x['phone'] })">Talk first</button></li> }
       </ul>
     </sy-drawer>`,
   styles: 'ul{margin-top:12px;display:grid;gap:2px;max-height:52vh;overflow:auto}li{display:flex;gap:9px;align-items:center;padding:8px 4px;border-bottom:1px solid var(--line)}li:last-child{border:0}small{display:flex;gap:6px;align-items:center;color:var(--ink-2)}b{font-weight:580}',
@@ -33,6 +35,8 @@ export class Transfer {
   private hit = (n: string) => n.toLowerCase().includes(this.q().toLowerCase());
   people = computed(() => this.d()['people'].filter((p: Row) => this.hit(p['name'] + ' ' + p['extension'])).sort((a: Row, b: Row) => Number(b['state'] === 'available') - Number(a['state'] === 'available')));
   queues = computed(() => this.d()['queues'].filter((p: Row) => this.hit(p['name'])));
+  groups = computed(() => (this.d()['groups'] ?? []).filter((p: Row) => this.hit(p['name'] + ' ' + p['number'])));
+  book = computed(() => (this.d()['phonebook'] ?? []).filter((p: Row) => this.hit(p['name'] + ' ' + p['phone'])).slice(0, this.q() ? 20 : 5));
   constructor() { this.api.get('/desk/directory').then((d) => this.d.set(d)).catch(() => 0); }
   async go(op: string, dest: Row) { if (await this.desk.act(op, dest)) this.desk.transferring.set(false); }
 }
@@ -47,7 +51,7 @@ export class Transfer {
     }
     @if (call(); as c) {
       @let ring = c['status'] === 'ringing' && !phone.active();
-      <div class="card" [class.ringing]="ring" [class.held]="c['status'] === 'held'">
+      <div class="card live" [class.ringing]="ring" [class.held]="c['status'] === 'held'">
         <div class="who">
           <span class="face big">{{ c['name'] || c['phone'] | initials }}</span>
           <div class="grow"><b class="cut">@if (c['contact_id'] && api.can('contacts.view')) { <a [routerLink]="['/contacts', c['contact_id']]">{{ c['name'] || c['phone'] }}</a> } @else { {{ c['name'] || c['phone'] }} }</b>
@@ -91,17 +95,18 @@ export class Transfer {
     @if (desk.transferring() && call()) { <sy-transfer /> }`,
   styles: `
     :host { display: grid; gap: 12px; }
-    .card { display: grid; gap: 12px; padding: 16px; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; }
-    .card.ringing { border-color: var(--ring); box-shadow: 0 0 0 4px var(--ring-bg); }
-    .card.held { background: var(--ring-bg); }
-    .who { display: flex; gap: 11px; align-items: center; } .who b { display: block; font-size: 15.5px; font-weight: 620; } .who small { color: var(--ink-2); display: block; }
-    .big { width: 42px; height: 42px; font-size: 14px; } .face.wrapup { background: var(--wrap-bg); color: var(--wrap); }
-    .time { text-align: right; } .time strong { font-size: 21px; font-weight: 620; line-height: 1.1; display: block; }
-    .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; } .two .btn { height: 46px; font-size: 15px; }
-    .tools { display: grid; grid-template-columns: repeat(6, 1fr); gap: 5px; } .tools button { display: grid; justify-items: center; gap: 4px; padding: 9px 0; border-radius: 10px; background: var(--sunk); font-size: 11.5px; font-weight: 560; color: var(--ink-2); }
-    .tools button:hover:not(:disabled) { color: var(--ink); background: color-mix(in oklab, var(--sunk), var(--ink) 7%); } .tools .on { background: var(--ink); color: var(--surface); } .tools .on:hover:not(:disabled) { background: var(--ink); color: var(--surface); } .tools .rec { color: var(--bad); }
-    .keys { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; } .keys button { height: 40px; border-radius: 9px; background: var(--sunk); font-size: 17px; font-weight: 580; } .keys button:active { background: var(--accent-soft); }
-    .end { height: 42px; } .consult { background: var(--busy-bg); border-radius: 10px; padding: 11px 12px; display: grid; gap: 9px; justify-items: start; }
+    .card { display: grid; gap: 12px; padding: 16px; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; }
+    .who { display: flex; gap: 11px; align-items: center; } .who b { display: block; font-size: 15.5px; font-weight: 620; } .who small { color: var(--ink-2); display: block; } .face.wrapup { background: var(--wrap-bg); color: var(--wrap); }
+    .live { border: 0; border-radius: 20px; padding: 24px 20px 20px; gap: 18px; background: #0d2f30; color: #eef5f3; }
+    .live .who { flex-direction: column; text-align: center; gap: 4px; } .live .who .grow { width: 100%; } .live .who b { font-size: 22px; letter-spacing: -.015em; line-height: 1.25; } .live .who b a { color: inherit; } .live .who small { color: #a4c1bc; }
+    .live .big { width: 76px; height: 76px; font-size: 25px; background: #1a4a49; color: #9be3d7; margin-bottom: 8px; box-shadow: 0 0 0 5px #143b3b; }
+    .live .time { display: flex; gap: 8px; align-items: baseline; margin-top: 6px; padding: 4px 14px; border-radius: 15px; background: #143b3b; } .live .time strong { font-size: 16px; font-weight: 620; order: 2; } .live .time small { font-size: 13px; }
+    .live.ringing .big { box-shadow: 0 0 0 0 rgb(76 196 132 / .55); animation: ring 1.5s infinite; } @keyframes ring { to { box-shadow: 0 0 0 26px rgb(76 196 132 / 0); } } .live.held .time { background: #3d2b0f; } .live.held .time small, .live.held .time strong { color: #f3b14b; }
+    .two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; } .two .btn { height: 54px; font-size: 16px; border-radius: 27px; }
+    .tools { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px 8px; padding: 2px 10px; } .tools button { display: grid; justify-items: center; gap: 6px; font-size: 12.5px; font-weight: 540; color: #c3d6d2; } .tools sy-icon { width: 54px; height: 54px; border-radius: 50%; background: #164140; display: grid; place-items: center; color: #fff; transition: background .12s; }
+    .tools button:hover:not(:disabled) sy-icon { background: #215856; } .tools button.on sy-icon { background: #fff; color: #0d2f30; } .tools button.on:hover:not(:disabled) sy-icon { background: #dfeae7; } .tools .rec sy-icon { background: #c64a40; } .tools button:disabled { opacity: .38; }
+    .keys { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; } .keys button { height: 44px; border-radius: 12px; background: #164140; font-size: 18px; font-weight: 560; } .keys button:active { background: #2a6a67; }
+    .end { height: 50px; border-radius: 25px; font-size: 15.5px; } .consult { background: #143b3b; border-radius: 14px; padding: 13px 14px; display: grid; gap: 10px; justify-items: start; } .live .note { color: var(--ink); } .live .consult .btn:not(.main) { background: #215856; border-color: transparent; color: #fff; } .live .consult .main { background: #7fd6c8; color: #082423; }
     .outcomes { display: flex; flex-wrap: wrap; gap: 6px; } .o { height: 32px; padding: 0 12px; border-radius: 16px; border: 1px solid var(--line); font-weight: 560; font-size: 13px; } .o:hover { border-color: var(--ink-3); }
     .o.on { background: var(--accent); color: var(--accent-ink); border-color: transparent; } .mon { background: var(--wrap-bg); border-color: transparent; } .mon .seg button { flex: 1; } .seg { display: flex; }`,
 })

@@ -87,6 +87,8 @@ export class FieldInput {
           @for (f of fields(); track f.name) {
             @if (f.name === 'dest_id') {
               <div><label class="label" for="dest">Sends calls to</label><sy-pick id="dest" [ref]="destRef()" [value]="row()![f.name]" (valueChange)="set(f.name, $event)" /></div>
+            } @else if (f.name === 'else_id') {
+              <div><label class="label" for="dest">Go to</label><sy-pick id="dest" [ref]="destRef()" [value]="row()![f.name]" (valueChange)="set(f.name, $event)" /></div>
             } @else {
               <sy-field [field]="f" [res]="res()" [value]="row()![f.name]" [text]="row()![f.name + '_label'] ?? ''" (valueChange)="set(f.name, $event)" [error]="bad()?.field === f.name ? bad()!.message : ''" [readonly]="!editable() || (!!f.once && !!id())" [set]="!!row()![f.name + '_set']" />
             }
@@ -130,7 +132,7 @@ export class Record_ {
   });
   facts = computed(() => (this.id() && !this.only() ? this.def().fields.filter((f) => f.read && this.row()?.[f.name] != null && this.row()?.[f.name] !== '' && f.kind !== 'json') : []));
   fieldShown = computed(() => this.fields().some((f) => f.name === this.bad()?.field && f.name !== 'dest_id'));
-  destRef = computed(() => ({ flow: 'flows', queue: 'queues', extension: 'extensions' } as Row)[this.row()?.['dest_type']] ?? 'flows');
+  destRef = computed(() => ({ flow: 'flows', queue: 'queues', extension: 'extensions', group: 'ring_groups' } as Row)[this.row()?.['dest_type'] || this.row()?.['else_type']] ?? 'flows');
   keys = Object.keys;
   constructor() {
     effect(async () => {
@@ -141,7 +143,7 @@ export class Record_ {
       try { this.row.set(await this.api.get(`/r/${res}/${id}`)); } catch (e) { this.ui.err(e); this.close.emit(); }
     });
   }
-  set(k: string, v: any) { this.touched.add(k); this.row.update((r) => ({ ...r, [k]: v, ...(k === 'dest_type' ? { dest_id: null } : {}) })); if (k === 'dest_type') this.touched.add('dest_id'); if (this.bad()?.field === k) this.bad.set(null); }
+  set(k: string, v: any) { this.touched.add(k); this.row.update((r) => ({ ...r, [k]: v, ...(k === 'dest_type' ? { dest_id: null } : k === 'else_type' ? { else_id: null } : {}) })); if (k === 'dest_type') this.touched.add('dest_id'); if (k === 'else_type') this.touched.add('else_id'); if (this.bad()?.field === k) this.bad.set(null); }
   show(f: Field) { const v = this.row()![f.name]; return f.kind === 'ts' ? when(v) : f.kind === 'ref' ? this.row()![f.name + '_label'] : f.kind === 'num' ? money(v) : Array.isArray(v) ? v.join(', ') : typeof v === 'boolean' ? (v ? 'Yes' : 'No') : String(v); }
   async leave() { if (this.touched.size && this.editable() && !this.made() && !(await this.ui.confirm('Discard your changes?', 'What you typed is not saved yet.', 'Discard'))) return; this.close.emit(); }
   async save() {

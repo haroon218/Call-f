@@ -6,7 +6,7 @@ export class ApiError extends Error {
 }
 export interface Field { name: string; label: string; kind: string; req?: boolean; enum?: string[]; ref?: string; help?: string; read?: boolean; list?: boolean; default?: any; min?: number; max?: number; once?: boolean; if?: string; }
 export interface Def { name: string; label: string; one: string; empty: string; edit: string; fields: Field[]; search: string[]; no_create?: boolean; no_delete?: boolean; }
-export interface MenuItem { key: string; label: string; icon: string; path: string; group: string; }
+export interface MenuItem { key: string; label: string; icon: string; path: string; group: string; module?: string; }
 
 /** Session, requests and the schema that lists and forms are made from. */
 @Injectable({ providedIn: 'root' })

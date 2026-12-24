@@ -5,6 +5,7 @@ import { Ui } from '../core/ui';
 import { Row } from '../core/util';
 import { KIT, Table } from '../kit';
 import { CHARTS } from '../kit/charts';
+import { MONEY_ROUTES } from './money';
 
 @Component({
   selector: 'sy-p-home', imports: [...KIT, ...CHARTS], changeDetection: ChangeDetectionStrategy.OnPush,
@@ -91,5 +92,5 @@ class PAsterisk {
 }
 
 export const PLATFORM_ROUTES: Routes = [
-  { path: '', pathMatch: 'full', component: PHome, title: 'Platform' }, { path: 'companies', component: PCompanies, title: 'Companies' }, { path: 'plans', component: PPlans, title: 'Plans' }, { path: 'trunks', component: PTrunks, title: 'Shared trunks' }, { path: 'numbers', component: PNumbers, title: 'Numbers' }, { path: 'asterisk', component: PAsterisk, title: 'Asterisk' },
+  { path: '', pathMatch: 'full', component: PHome, title: 'Platform' }, { path: 'companies', component: PCompanies, title: 'Companies' }, { path: 'plans', component: PPlans, title: 'Plans' }, { path: 'trunks', component: PTrunks, title: 'Shared trunks' }, { path: 'numbers', component: PNumbers, title: 'Numbers' }, { path: 'asterisk', component: PAsterisk, title: 'Asterisk' }, ...MONEY_ROUTES,
 ];

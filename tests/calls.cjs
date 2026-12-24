@@ -32,6 +32,6 @@ const hook = (p) => p.context().addInitScript(() => { const R = window.RTCPeerCo
   await ayesha.waitForTimeout(1200); ok((await audio(ayesha)) > 30, 'sound arrives at the second agent');
   await ayesha.keyboard.press('Shift+X'); await ayesha.getByText('Wrap up:').waitFor(); await ayesha.getByRole('button', { name: 'Save and finish' }).click();
 
-  await bilal.getByPlaceholder('Number or extension').fill('102'); await bilal.getByRole('button', { name: 'Call', exact: true }).click(); await ayesha.getByRole('button', { name: 'Answer' }).click(); await ayesha.getByText('Talking', { exact: true }).waitFor(); ok(true, 'colleague calls colleague'); await bilal.getByRole('button', { name: 'Hang up' }).click(); await ayesha.locator('.card').waitFor({ state: 'detached' });
+  await bilal.locator('sy-dialer').getByPlaceholder('Name or number').fill('102'); await bilal.keyboard.press('Enter'); await ayesha.getByRole('button', { name: 'Answer' }).click(); await ayesha.getByText('Talking', { exact: true }).waitFor(); ok(true, 'colleague calls colleague'); await bilal.getByRole('button', { name: 'Hang up' }).click(); await ayesha.locator('.card').waitFor({ state: 'detached' });
   await done();
 })().catch(async (e) => { console.log('FAIL', e.message.slice(0, 600)); const { errors } = require('./lib.cjs'); console.log(errors.join('\n')); process.exit(1); });

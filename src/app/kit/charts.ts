@@ -4,9 +4,10 @@ import { Row, money, short } from '../core/util';
 export interface Series { key: string; label: string; color: string; }
 
 /** Rounds up to a scale people can read. */
-function ticks(max: number): number[] {
+function ticks(max: number, whole = false): number[] {
   if (max <= 0) return [0, 1];
-  const p = 10 ** Math.floor(Math.log10(max / 3 || 1)), step = Math.max([1, 2, 2.5, 5, 10].find((m) => m * p * 4 >= max)! * p, max <= 4 ? 1 : 0);
+  const p = 10 ** Math.floor(Math.log10(max / 3 || 1)), step = Math.max([1, 2, 2.5, 5, 10].find((m) => m * p * 4 >= max)! * p, whole ? 1 : 0);
+  if (whole && step % 1) return [0, 1, 2, 3, 4].map((i) => i * Math.ceil(max / 4));
   const out = [0]; while (out[out.length - 1] < max) out.push(+(out[out.length - 1] + step).toPrecision(12));
   return out;
 }
@@ -58,7 +59,7 @@ export class Chart {
     const w = this.w(), rows = this.rows(), ss = this.series(), h = this.height() - this.B, L = this.L;
     if (w < 60 || !rows.length) return null;
     const line = this.mode() === 'line';
-    const max = Math.max(...rows.map((r) => (line ? Math.max(...ss.map((s) => +r[s.key] || 0)) : ss.reduce((a, s) => a + (+r[s.key] || 0), 0))), 0), tk = ticks(max), top = tk[tk.length - 1];
+    const max = Math.max(...rows.map((r) => (line ? Math.max(...ss.map((s) => +r[s.key] || 0)) : ss.reduce((a, s) => a + (+r[s.key] || 0), 0))), 0), tk = ticks(max, rows.every((r) => ss.every((s) => !((+r[s.key] || 0) % 1)))), top = tk[tk.length - 1];
     const step = (w - L) / rows.length, x = (i: number) => L + step * (i + 0.5), y = (v: number) => h - (v / top) * (h - 8);
     const bw = Math.min(24, Math.max(2, step * 0.68)), bars: { d: string; color: string }[] = [];
     if (!line) rows.forEach((r, i) => {

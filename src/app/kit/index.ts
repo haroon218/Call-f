@@ -5,9 +5,10 @@ import { PIPES } from '../core/util';
 import { Days, Drawer, Pairs, Pick, Player, Rows, Week, Words } from './basic';
 import { CallPanel } from './callpanel';
 import { CallDetail, Person } from './person';
+import { Dialer } from './dialer';
 import { Import } from './import';
 import { FieldInput, Record_ } from './record';
 import { Table } from './table';
-export * from './basic'; export * from './record'; export * from './table'; export * from './person'; export * from './callpanel'; export * from './import';
+export * from './basic'; export * from './record'; export * from './table'; export * from './person'; export * from './callpanel'; export * from './import'; export * from './dialer';
 /** What most pages need. */
-export const KIT = [FormsModule, RouterLink, RouterLinkActive, Icon, ...PIPES, Drawer, Pick, Words, Rows, Pairs, Days, Week, Player, FieldInput, Record_, Table, CallDetail, Person, CallPanel, Import];
+export const KIT = [FormsModule, RouterLink, RouterLinkActive, Icon, ...PIPES, Drawer, Pick, Words, Rows, Pairs, Days, Week, Player, FieldInput, Record_, Table, CallDetail, Person, CallPanel, Dialer, Import];

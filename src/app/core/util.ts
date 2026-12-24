@@ -44,7 +44,8 @@ export function day(t?: string | null): string {
 }
 export function money(n: any, cur = ''): string {
   if (n === null || n === undefined || n === '') return '';
-  return (cur ? cur + ' ' : '') + Number(n).toLocaleString(undefined, { maximumFractionDigits: Number(n) % 1 ? 2 : 0, minimumFractionDigits: Number(n) % 1 ? 2 : 0 });
+  const v = Number(n), d = v % 1 ? 2 : 0; // prices of a fraction of a cent keep their digits
+  return (cur ? cur + ' ' : '') + v.toLocaleString(undefined, { minimumFractionDigits: d, maximumFractionDigits: d && Math.abs(v) < 0.1 ? 5 : d });
 }
 export function short(n: number): string {
   const a = Math.abs(n);
@@ -54,7 +55,7 @@ export function short(n: number): string {
 }
 export const pct = (a: number, b: number) => (b ? Math.round((a / b) * 100) : 0);
 export const initials = (n?: string | null) => (/^[+\d]/.test(n || '') ? '#' : (n || '?').split(/\s+/).filter(Boolean).slice(0, 2).map((x) => x[0]).join('').toUpperCase());
-const NAMES: Record<string, string> = { whatsapp: 'WhatsApp', leadads: 'Lead ads', dnc: 'Do not call', webrtc: 'Browser', sip: 'Desk phone', ip: 'IP address', api: 'API', woocommerce: 'WooCommerce', sla: 'SLA', url: 'URL', no_answer: 'No answer', in: 'Received', out: 'Sent' };
+const NAMES: Record<string, string> = { whatsapp: 'WhatsApp', leadads: 'Lead ads', dnc: 'Do not call', webrtc: 'Browser', sip: 'Desk phone', ip: 'IP address', api: 'API', woocommerce: 'WooCommerce', sla: 'SLA', ivr: 'Left in the menu', no_balance: 'No balance', url: 'URL', no_answer: 'No answer', in: 'Incoming', out: 'Outgoing' };
 export const words = (s?: string | null) => (s ? NAMES[s] ?? s[0].toUpperCase() + s.slice(1).replace(/_/g, ' ') : '');
 
 export const STATE: Record<string, [string, string]> = {

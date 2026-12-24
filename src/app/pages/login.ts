@@ -54,4 +54,4 @@ export class Login {
     this.busy.set(false);
   }
 }
-export const home = (api: Api) => (!api.company() ? '/platform' : (api.me()?.['menu'] ?? [])[0]?.path ?? '/account');
+export const home = (api: Api) => (api.me()?.['client'] ? '/portal' : !api.company() ? '/platform' : (api.me()?.['menu'] ?? [])[0]?.path ?? '/account');

@@ -12,8 +12,7 @@ const HOW: Row = { preview: 'Agent looks first', progressive: 'One call per free
   selector: 'sy-campaigns', imports: [...KIT, ...CHARTS], changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="page">
-      <div class="head"><div><h1>Dialer campaigns</h1><p>Load a list, and the system dials it while your agents talk.</p></div><div class="row wrap"><div class="seg">@for (v of [['list','Campaigns'],['dnc','Do not call'],['callbacks','Callbacks']]; track v[0]) { <button [class.on]="view() === v[0]" (click)="view.set(v[0])">{{ v[1] }}</button> }</div>@if (edit && view() === 'list') { <button class="btn main" (click)="form.set({ id: null })"><sy-icon name="plus" [size]="16" />Add campaign</button> }</div></div>
-      @if (view() !== 'list') { <sy-table [res]="view()" /> } @else {
+      <div class="head"><div><h1>Dialer campaigns</h1><p>Load a list, and the system dials it while your agents talk.</p></div><div class="row wrap">@if (edit) { <button class="btn main" (click)="form.set({ id: null })"><sy-icon name="plus" [size]="16" />Add campaign</button> }</div></div>
         <div class="cards">@for (c of rows(); track c['id']) {
           <article class="panel" [class.run]="c['status'] === 'running'">
             <header><button class="name" (click)="show(c)"><b>{{ c['name'] }}</b><small>{{ c['mode'] | words }}: {{ how[c['mode']] }}</small></button><span [class]="'tag ' + (c['status'] | tone)">{{ c['status'] | words }}</span></header>
@@ -21,7 +20,7 @@ const HOW: Row = { preview: 'Agent looks first', progressive: 'One call per free
             <div class="split" role="img" [attr.aria-label]="s.done + ' reached, ' + s.failed + ' not reached, ' + s.pending + ' left'">@if (s.done) { <i [style.flex]="s.done" style="background:var(--s1)"></i> }@if (s.dialing) { <i [style.flex]="s.dialing" style="background:var(--s3)" class="live"></i> }@if (s.failed) { <i [style.flex]="s.failed" style="background:var(--s4)"></i> }@if (s.pending || !s.total) { <i [style.flex]="s.pending || 1" style="background:var(--line)"></i> }</div>
             <p class="key"><span><i style="background:var(--s1)"></i>{{ s.done | money }} reached</span><span><i style="background:var(--s4)"></i>{{ s.failed | money }} not reached</span><span><i style="background:var(--line)"></i>{{ s.pending | money }} left</span>@if (s.dialing) { <span><i style="background:var(--s3)"></i>{{ s.dialing }} calling</span> }</p>
             <footer>@if (edit) { @if (c['status'] === 'running') { <button class="btn small" (click)="act(c, 'pause')"><sy-icon name="pause" [size]="15" />Pause</button> } @else { <button class="btn small main" [disabled]="!s.total" (click)="act(c, 'start')"><sy-icon name="play" [size]="15" />Start</button> }<button class="btn small" (click)="imp.set(c)"><sy-icon name="upload" [size]="15" />Add list</button><button class="btn small" (click)="form.set({ id: c['id'] })">Settings</button> }<button class="btn small quiet" (click)="show(c)">Results</button></footer>
-          </article> } @empty { @if (rows()) { <div class="panel empty wide"><h3>No campaigns yet</h3><p>Create one, add a list of numbers and press Start. Calls only go out in the hours you set, and never to numbers on the do-not-call list.</p></div> } @else { <div class="skeleton" style="height:160px"></div> } }</div> }
+          </article> } @empty { @if (rows()) { <div class="panel empty wide"><h3>No campaigns yet</h3><p>Create one, add a list of numbers and press Start. Calls only go out in the hours you set, and never to numbers on the do-not-call list.</p></div> } @else { <div class="skeleton" style="height:160px"></div> } }</div>
     </div>
     @if (form(); as f) { <sy-record res="campaigns" [id]="f.id" [width]="600" (close)="form.set(null)" (saved)="load()" /> }
     @if (imp(); as c) { <sy-import [title]="'Add a list to ' + c['name']" [path]="'/campaigns/' + c['id'] + '/import'" [fields]="['name', 'phone']" [tagged]="false" (close)="imp.set(null)" (imported)="load()" /> }
@@ -38,7 +37,7 @@ const HOW: Row = { preview: 'Agent looks first', progressive: 'One call per free
 })
 export class Campaigns {
   private api = inject(Api); private ui = inject(Ui); how = HOW; pct = pct; span = span; edit = this.api.can('campaigns.edit');
-  view = signal('list'); rows = signal<Row[] | null>(null); form = signal<{ id: number | null } | null>(null); imp = signal<Row | null>(null); open = signal<Row | null>(null); st = signal<Row | null>(null); tab = signal('r');
+  rows = signal<Row[] | null>(null); form = signal<{ id: number | null } | null>(null); imp = signal<Row | null>(null); open = signal<Row | null>(null); st = signal<Row | null>(null); tab = signal('r');
   constructor() {
     this.load(); let t: any; const ref = inject(DestroyRef);
     inject(Live).on('campaign', () => { clearTimeout(t); t = setTimeout(() => { this.load(); if (this.open()) this.stats(this.open()!); }, 700); }, ref);

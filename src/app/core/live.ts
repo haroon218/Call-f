@@ -14,7 +14,7 @@ export class Live {
   up = signal(false);
 
   constructor() {
-    effect(() => { const on = !!this.api.company(); if (on) this.open(); else this.close(); });
+    effect(() => { const on = !!this.api.company() && !this.api.me()?.['client']; if (on) this.open(); else this.close(); });
     addEventListener('online', () => this.open());
   }
   on(type: string, fn: Fn, ref: DestroyRef | null = null) {

@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, input, signal, viewChild } from '@angular/core';
 import { Api } from '../core/api';
 import { Live } from '../core/live';
 import { Ui } from '../core/ui';
@@ -9,7 +9,7 @@ import { KIT, Table } from '../kit';
   selector: 'sy-broadcasts', imports: KIT, changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="page">
-      <div class="head"><div><h1>Broadcasts and posts</h1><p>Send approved WhatsApp templates to many people, and publish on Facebook and Instagram.</p></div><div class="row wrap"><div class="seg">@for (v of [['b','Broadcasts'],['t','Templates'],['p','Posts']]; track v[0]) { <button [class.on]="view() === v[0]" (click)="view.set(v[0])">{{ v[1] }}</button> }</div>@if (view() === 'b' && edit) { <button class="btn main" (click)="form.set({ id: null })"><sy-icon name="plus" [size]="16" />New broadcast</button> }</div></div>
+      <div class="head"><div><h1>{{ names[view()][0] }}</h1><p>{{ names[view()][1] }}</p></div><div class="row wrap">@if (view() === 'b' && edit) { <button class="btn main" (click)="form.set({ id: null })"><sy-icon name="plus" [size]="16" />New broadcast</button> }</div></div>
       @switch (view()) {
         @case ('b') { <div class="cards">@for (b of rows(); track b['id']) { @let s = b['stats'];
           <article class="panel pad stack"><div class="row"><div class="grow"><h2>{{ b['name'] }}</h2><small>{{ b['template_id_label'] }}{{ b['send_at'] ? ', starts ' : '' }}{{ b['send_at'] | when }}</small></div><span [class]="'tag ' + (b['status'] | tone)">{{ b['status'] | words }}</span></div>
@@ -19,7 +19,7 @@ import { KIT, Table } from '../kit';
           @empty { @if (rows()) { <div class="panel empty wide"><h3>No broadcasts yet</h3><p>Choose an approved template and a group of contacts. Replies arrive in the inbox.</p></div> } }</div> }
         @case ('t') { <sy-table res="wa_templates" [custom]="true" (opened)="tpl.set($event)"><button tools class="btn" (click)="sync()"><sy-icon name="refresh" [size]="16" />Sync with Meta</button></sy-table> }
         @case ('p') {
-          @if (!pages().length) { <div class="panel empty"><h3>No page connected</h3><p>Connect a Facebook page or an Instagram account first.</p><a class="btn main" routerLink="/integrations">Go to integrations</a></div> } @else {
+          @if (!pages().length) { <div class="panel empty"><h3>No page connected</h3><p>Connect a Facebook page or an Instagram account first.</p><a class="btn main" routerLink="/accounts">Go to integrations</a></div> } @else {
           <div class="posts"><form class="panel pad stack" (ngSubmit)="publish()"><h2>New post</h2><div class="seg">@for (p of pages(); track p['id']) { <button type="button" [class.on]="page() === p['id']" (click)="page.set(p['id']); loadPosts()"><sy-icon [name]="p['channel']" [size]="15" />{{ p['name'] }}</button> }</div>
             <textarea class="in" rows="5" name="t" placeholder="What do you want to say?" aria-label="Text" [(ngModel)]="text"></textarea><label class="field"><span>Picture address{{ insta() ? ' (needed)' : '' }}</span><input class="in" name="i" placeholder="https://" [(ngModel)]="image"></label>
             @if (!insta()) { <label class="field"><span>Link</span><input class="in" name="l" placeholder="https://" [(ngModel)]="link"></label><label class="field"><span>Publish at (empty: now)</span><input class="in" type="datetime-local" name="a" [(ngModel)]="at"></label> }<button class="btn main" [disabled]="busy()">{{ at && !insta() ? 'Schedule' : 'Publish' }}</button></form>
@@ -37,10 +37,10 @@ import { KIT, Table } from '../kit';
 })
 export class Broadcasts {
   private api = inject(Api); private ui = inject(Ui); pct = pct; edit = this.api.can('meta.edit'); tab = viewChild(Table);
-  view = signal('b'); rows = signal<Row[] | null>(null); form = signal<{ id: number | null } | null>(null); open = signal<Row | null>(null); to = signal<Row | null>(null); tpl = signal<Row | null>(null);
+  view = input('b'); names: Record<string, string[]> = { b: ['WhatsApp broadcasts', 'Send an approved template to many people. Replies arrive in the inbox.'], t: ['WhatsApp templates', 'Messages that Meta has approved. Only these may start a chat.'], p: ['Posts', 'Publish on Facebook and Instagram, and see how each post does.'] }; rows = signal<Row[] | null>(null); form = signal<{ id: number | null } | null>(null); open = signal<Row | null>(null); to = signal<Row | null>(null); tpl = signal<Row | null>(null);
   accounts = signal<Row[]>([]); pages = computed(() => this.accounts().filter((a) => a['channel'] === 'facebook' || a['channel'] === 'instagram')); page = signal(0); posts = signal<Row[] | null>(null); busy = signal(false); insta = computed(() => this.pages().find((p) => p['id'] === this.page())?.['channel'] === 'instagram');
   tag = ''; stage = ''; phones = ''; text = ''; image = ''; link = ''; at = '';
-  constructor() { this.load(); let t: any; const ref = inject(DestroyRef); inject(Live).on('broadcast', () => { clearTimeout(t); t = setTimeout(() => this.load(), 700); }, ref); this.api.get('/r/meta_accounts?size=100').then((r) => { this.accounts.set(r.rows); this.page.set(this.pages()[0]?.['id'] ?? 0); if (this.page()) this.loadPosts(); }).catch(() => 0); }
+  constructor() { this.load(); let t: any; const ref = inject(DestroyRef); inject(Live).on('broadcast', () => { clearTimeout(t); t = setTimeout(() => this.load(), 700); }, ref); this.api.get('/r/meta_accounts?size=100').then((r) => { this.accounts.set(r.rows); this.page.set(this.pages()[0]?.['id'] ?? 0); if (this.page() && this.view() === 'p') this.loadPosts(); }).catch(() => 0); }
   async load() { const r = await this.api.get('/r/wa_broadcasts?size=100').catch(this.ui.err); if (r) this.rows.set(r.rows); }
   async act(b: Row, a: string) { if (a === 'send' && !b['send_at'] && !(await this.ui.confirm(`Send to ${b['stats'].pending} people now?`, 'Meta charges for each conversation this opens.', 'Send'))) return; await this.ui.run(this.api.post(`/meta/broadcasts/${b['id']}/act/${a}`), a === 'send' ? 'On its way.' : 'Paused.'); this.load(); }
   async addTo(b: Row) { const l = this.phones.split(/[\n,;]+/).map((x) => x.trim()).filter(Boolean); if (!this.tag && !this.stage && !l.length && !(await this.ui.confirm('Add every contact?', 'You chose no tag and no stage, so all contacts with a phone number are added.', 'Add everyone'))) return; const r = await this.ui.run(this.api.post(`/meta/broadcasts/${b['id']}/recipients`, { tag: this.tag, stage: this.stage, phones: l })); if (r) { this.ui.say((r.added ?? 0) + ' people added.'); this.to.set(null); this.tag = this.stage = this.phones = ''; this.load(); } }

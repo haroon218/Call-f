@@ -25,9 +25,6 @@ import { KIT } from '../kit';
           @if (edit) { <p class="faint tip">Drag a deal to another stage. With the keyboard: select a deal, then Shift with the left or right arrow.</p> }
         }
         @case ('list') { <sy-table res="deals" start="-created_at" (changed)="load()" /> }
-        @case ('quotes') { <sy-table res="quotes" /> }
-        @case ('products') { <sy-table res="products" /> }
-        @case ('stages') { <sy-table res="stages" (changed)="load()" /> }
       }
     </div>
     @if (form(); as f) { <sy-record res="deals" [id]="f.id" (close)="form.set(null)" (saved)="load()">
@@ -38,7 +35,7 @@ import { KIT } from '../kit';
 export class Deals {
   api = inject(Api); desk = inject(Desk); private ui = inject(Ui); sh = short; day = day;
   open = input<string>(); // from search
-  views: [string, string][] = [['board', 'Board'], ['list', 'List'], ['quotes', 'Quotes'], ['products', 'Products'], ...(this.api.can('settings.edit') ? [['stages', 'Stages'] as [string, string]] : [])];
+  views: [string, string][] = [['board', 'Board'], ['list', 'List']];
   view = signal('board'); mine = signal(false); stages = signal<Row[]>([]); deals = signal<Row[]>([]); loaded = signal(false); hot = signal(0); form = signal<{ id: number | null } | null>(null); edit = this.api.can('deals.edit'); drag: Row | null = null;
   cur = computed(() => this.deals().find((d) => d['id'] === this.form()?.id));
   list = (s: Row) => this.deals().filter((d) => d['stage_id'] === s['id']);

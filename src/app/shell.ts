@@ -9,12 +9,20 @@ import { Live } from './core/live';
 import { Ui } from './core/ui';
 import { PIPES, Row, STATE, since } from './core/util';
 import { CallPanel } from './kit/callpanel';
+import { Dialer } from './kit/dialer';
 
+const m = (group: string, l: [string, string, string, string][]): MenuItem[] => l.map(([key, label, icon, path]) => ({ key, label, icon, path, group }));
 const PLATFORM: MenuItem[] = [
-  { key: 'p-home', label: 'Platform', icon: 'home', path: '/platform', group: 'Platform' }, { key: 'p-co', label: 'Companies', icon: 'building', path: '/platform/companies', group: 'Platform' },
-  { key: 'p-plans', label: 'Plans', icon: 'card', path: '/platform/plans', group: 'Platform' }, { key: 'p-trunks', label: 'Shared trunks', icon: 'phone', path: '/platform/trunks', group: 'Phone network' },
-  { key: 'p-num', label: 'Numbers', icon: 'keypad', path: '/platform/numbers', group: 'Phone network' }, { key: 'p-ast', label: 'Asterisk tables', icon: 'database', path: '/platform/asterisk', group: 'Phone network' },
+  ...m('Companies', [['p-home', 'Overview', 'home', '/platform'], ['p-co', 'Companies', 'building', '/platform/companies'], ['p-plans', 'Plans', 'card', '/platform/plans']]),
+  ...m('Money', [['p-profit', 'Profit', 'chart', '/platform/profit'], ['p-bal', 'Balances', 'card', '/platform/balances'], ['p-prices', 'Price lists', 'tag', '/platform/prices'], ['p-cur', 'Currencies', 'globe', '/platform/currencies']]),
+  ...m('Phone network', [['p-trunks', 'Shared trunks', 'phone', '/platform/trunks'], ['p-num', 'Numbers', 'keypad', '/platform/numbers'], ['p-ast', 'Asterisk tables', 'database', '/platform/asterisk']]),
 ];
+const PORTAL: MenuItem[] = m('Order confirmation', [['c-orders', 'Orders', 'bag', '/portal'], ['c-connect', 'Connect', 'plug', '/portal/connect'], ['c-balance', 'Balance', 'card', '/portal/balance']]);
+/** The icon and the short word of each module in the first column. */
+const MODULE: Record<string, [string, string]> = {
+  Work: ['home', 'Work'], 'Call centre': ['headset', 'Calls'], 'Auto dialer': ['broadcast', 'Dialer'], 'Order confirmation': ['bag', 'Orders'], Sales: ['columns', 'Sales'], 'Messages and ads': ['chat', 'Messages'], 'Phone system': ['phone', 'Phones'], Team: ['users', 'Team'], Integrations: ['plug', 'Connect'], Company: ['building', 'Company'],
+  Companies: ['building', 'Companies'], Money: ['card', 'Money'], 'Phone network': ['phone', 'Network'],
+};
 
 /** Jump to a contact, deal, call or page. */
 @Component({
@@ -36,7 +44,7 @@ export class Search {
   icon = (t: string) => ({ contact: 'users', deal: 'columns', ticket: 'ticket', call: 'history', order: 'bag', page: 'right', dial: 'phone' } as Row)[t] ?? 'right';
   find(v: string) {
     this.q.set(v); clearTimeout(this.t); const n = ++this.n;
-    const pages = (this.api.me()?.['menu'] ?? []).filter((m: Row) => !v || m['label'].toLowerCase().includes(v.toLowerCase())).slice(0, v ? 5 : 8).map((m: Row) => ({ type: 'page', label: m['label'], hint: 'Page', path: m['path'] }));
+    const pages = (this.api.me()?.['menu'] ?? []).filter((m: Row) => !v || (m['label'] + ' ' + m['group']).toLowerCase().includes(v.toLowerCase())).slice(0, v ? 6 : 8).map((m: Row) => ({ type: 'page', label: m['label'], hint: m['group'], path: m['path'] }));
     const call = /^\+?[\d\s()-]{3,}$/.test(v.trim()) && this.desk.usesPhone() ? [{ type: 'dial', label: 'Call ' + v, hint: 'Phone', number: v }] : [];
     this.rows.set([...call, ...pages]); this.at.set(0);
     if (v.trim().length < 2) return;
@@ -89,28 +97,29 @@ export class MeState {
 }
 
 @Component({
-  selector: 'sy-shell', imports: [RouterOutlet, RouterLink, RouterLinkActive, Icon, Search, MeState, CallPanel, FormsModule, ...PIPES], changeDetection: ChangeDetectionStrategy.OnPush,
+  selector: 'sy-shell', imports: [RouterOutlet, RouterLink, RouterLinkActive, Icon, Search, MeState, CallPanel, Dialer, FormsModule, ...PIPES], changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <a class="sr" href="#main">Skip to content</a>
-    <nav [class.slim]="slim()" [class.show]="drawer()" aria-label="Main">
-      <a class="logo" routerLink="/"><svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true"><path d="M5 10h8l6 12h8M5 22h6m10-12h6" fill="none" stroke="#7fd6c8" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" /></svg><b>{{ brand }}</b></a>
-      <div class="menu">
-        @for (g of groups(); track g[0]) { <section><h3>{{ g[0] }}</h3>@for (m of g[1]; track m.key) { <a [routerLink]="m.path" routerLinkActive="on" [routerLinkActiveOptions]="{ exact: m.path === '/platform' }" [title]="slim() ? m.label : ''" (click)="drawer.set(false)"><sy-icon [name]="m.icon" /><span>{{ m.label }}</span>@if (badge(m.key); as b) { <em class="num">{{ b }}</em> }</a> }</section> }
+    <nav [class.slim]="slim() && !solo()" [class.show]="drawer()" [class.peek]="peek()" [class.solo]="solo()" aria-label="Main" (mouseleave)="peek.set(false)">
+      <div class="mods"><a class="mark" routerLink="/" [title]="brand"><svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true"><path d="M5 10h8l6 12h8M5 22h6m10-12h6" fill="none" stroke="#7fd6c8" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" /></svg><span class="sr">{{ brand }}</span></a>
+        @for (g of groups(); track g[0]) { <button [class.on]="here() === g[0]" [class.look]="shown() === g[0]" [attr.aria-pressed]="shown() === g[0]" [attr.aria-label]="g[0]" (click)="look(g[0])"><sy-icon [name]="mod[g[0]]?.[0] ?? 'grid'" [size]="21" /><span>{{ mod[g[0]]?.[1] ?? g[0] }}</span>@if (count(g[1]); as b) { <em class="num">{{ b > 99 ? '99+' : b }}</em> }</button> }
+        <button class="fold" (click)="fold()" [attr.aria-label]="slim() ? 'Keep the menu open' : 'Narrow menu'"><sy-icon [name]="slim() ? 'right' : 'left'" [size]="18" /></button></div>
+      <div class="menu"><h2>{{ solo() ? brand : shown() }}</h2>
+        @for (x of pages(); track x.key) { @if (x.icon === 'chart' && $index && pages()[$index - 1].icon !== 'chart' && !x.key.startsWith('p-')) { <h3>Reports</h3> }<a [routerLink]="x.path" routerLinkActive="on" [routerLinkActiveOptions]="{ exact: x.path === '/platform' || x.path === '/portal' }" (click)="drawer.set(false); peek.set(false)"><sy-icon [name]="x.icon" /><span>{{ x.label }}</span>@if (badge(x.key); as b) { <em class="num">{{ b }}</em> }</a> }
       </div>
-      <button class="fold" (click)="fold()" [attr.aria-label]="slim() ? 'Wide menu' : 'Narrow menu'"><sy-icon [name]="slim() ? 'right' : 'left'" /></button>
     </nav>
     @if (drawer()) { <div class="veil" (click)="drawer.set(false)"></div> }
     <div class="main">
       @if (api.acting()) { <div class="acting">You are working inside {{ api.company()?.['name'] }} as platform administrator. <button (click)="back()">Back to the platform</button></div> }
       <header>
         <button class="icon burger" (click)="drawer.set(true)" aria-label="Menu"><sy-icon name="menu" /></button>
-        @if (api.company()) { <button class="find" (click)="search.show()"><sy-icon name="search" [size]="16" /><span>Search or call</span><kbd>Ctrl K</kbd></button> }
+        @if (api.company() && !api.me()?.['client']) { <button class="find" (click)="search.show()"><sy-icon name="search" [size]="16" /><span>Search or call</span><kbd>Ctrl K</kbd></button> }
         <div class="strip" aria-label="Live calls">
           @for (c of calls(); track c['id']) { <a [routerLink]="'/floor'" [class]="'cap ' + capTone(c)" [title]="(c['name'] || c['phone']) + (c['user'] ? ' with ' + c['user'] : '')"><i></i><span class="cut">{{ c['name'] || c['phone'] }}</span><b class="num">{{ secs(c) | clock }}</b></a> }
           @if (more()) { <a class="cap" routerLink="/floor">+{{ more() }}</a> }
           @for (p of parked(); track p['id']) { <button class="cap ring" (click)="desk.act('pickup', {}, p['id'])" title="Pick up this parked call"><i></i><span class="cut">Parked {{ p['slot'] }}, {{ p['name'] || p['phone'] }}</span></button> }
         </div>
-        @if (api.company() && !live.up()) { <span class="tag ring">Reconnecting</span> }
+        @if (api.company() && !api.me()?.['client'] && !live.up()) { <span class="tag ring">Reconnecting</span> }
         @if (desk.usesPhone()) { <sy-me-state /> }
         <div class="user" (focusout)="$event.relatedTarget && !u.contains($any($event.relatedTarget)) && menu.set(false)" #u>
           <button class="face" (click)="menu.set(!menu())" [attr.aria-expanded]="menu()" [attr.aria-label]="'Account of ' + api.me()?.['name']">{{ api.me()?.['name'] | initials }}</button>
@@ -124,21 +133,21 @@ export class MeState {
     @if (!onDesk() && desk.usesPhone()) {
       <aside class="dock" aria-label="Phone">
         @if (busy()) { @if (small()) { <button class="mini" (click)="small.set(false)"><i class="dot busy"></i>{{ desk.call()?.['name'] || desk.call()?.['phone'] || 'Wrap up' }}<sy-icon name="up" [size]="15" /></button> } @else { <button class="icon min" (click)="small.set(true)" aria-label="Make smaller"><sy-icon name="down" [size]="16" /></button><sy-call /> } }
-        @else if (pad()) { <form class="padbox" (ngSubmit)="call()"><input class="in" name="n" placeholder="Name of extension or number" aria-label="Number" inputmode="tel" [ngModel]="num()" (ngModelChange)="num.set($event)" autofocus><button class="btn solid-good" aria-label="Call"><sy-icon name="phone" /></button><button type="button" class="icon" (click)="pad.set(false)" aria-label="Close"><sy-icon name="x" [size]="16" /></button></form> }
+        @else if (pad()) { <sy-dialer [closable]="true" (close)="pad.set(false)" (keydown.escape)="pad.set(false)" /> }
         @else { <button class="fab" (click)="pad.set(true)" aria-label="Call a number"><sy-icon name="phone" [size]="22" /></button> }
       </aside> }
     <sy-search #search />`,
   styles: `
     :host { display: flex; height: 100dvh; overflow: hidden; }
-    nav { width: 226px; flex: none; background: var(--rail); color: var(--rail-ink); display: flex; flex-direction: column; transition: width .16s; z-index: 40; }
-    .logo { display: flex; align-items: center; gap: 10px; padding: 14px 16px 10px; color: #fff; font-size: 17px; letter-spacing: -.01em; } .logo:hover { text-decoration: none; }
-    .menu { flex: 1; overflow-y: auto; padding: 4px 10px 12px; scrollbar-color: #24494a transparent; }
-    section { margin-top: 12px; } h3 { font-size: 12px; font-weight: 560; color: #7fa09c; padding: 0 10px 4px; }
-    .menu a { display: flex; align-items: center; gap: 11px; height: 35px; padding: 0 10px; border-radius: 8px; color: inherit; font-weight: 520; }
-    .menu a:hover { background: #15393a; text-decoration: none; color: #fff; } .menu a.on { background: var(--rail-on); color: #fff; } .menu a.on sy-icon { color: #7fd6c8; }
-    .menu span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; } em { margin-left: auto; font-style: normal; font-size: 12px; font-weight: 650; background: #f3b14b; color: #2a1a00; border-radius: 9px; padding: 0 7px; line-height: 18px; }
-    .fold { height: 40px; display: grid; place-items: center; color: #7fa09c; border-top: 1px solid #1a3f40; } .fold:hover { color: #fff; }
-    .slim { width: 60px; } .slim h3, .slim .menu span, .slim .logo b { display: none; } .slim section { border-top: 1px solid #1a3f40; padding-top: 10px; } .slim section:first-child { border: 0; } .slim em { position: absolute; translate: 14px -9px; padding: 0 5px; line-height: 15px; font-size: 11px; }
+    nav { display: flex; flex: none; z-index: 40; position: relative; color: var(--rail-ink); }
+    .mods { width: 76px; background: var(--rail); display: flex; flex-direction: column; align-items: stretch; gap: 2px; padding: 0 6px; overflow-y: auto; scrollbar-width: none; } .mark { display: grid; place-items: center; height: 58px; flex: none; }
+    .mods button { position: relative; display: grid; justify-items: center; align-content: center; gap: 3px; min-height: 56px; flex: 0 1 60px; border-radius: 12px; font-size: 11.5px; font-weight: 560; color: #93b3ae; transition: background .12s; } .mods button:hover { background: #15393a; color: #fff; } .mods .look { background: #15393a; color: #fff; } .mods .on sy-icon { color: #7fd6c8; } .mods .on::before { content: ''; position: absolute; left: -6px; top: 14px; bottom: 14px; width: 3px; border-radius: 0 3px 3px 0; background: #7fd6c8; }
+    .mods .fold { margin-top: auto; flex: 0 0 40px; min-height: 40px; }
+    .menu { width: 208px; background: light-dark(#103838, #0d2222); padding: 0 10px 16px; overflow-y: auto; scrollbar-color: #24494a transparent; } .menu h2 { color: #fff; height: 58px; display: flex; align-items: center; padding: 0 10px; font-size: 16.5px; letter-spacing: -.01em; } h3 { font-size: 12.5px; font-weight: 580; color: #7fa09c; padding: 14px 10px 4px; }
+    .menu a { display: flex; align-items: center; gap: 11px; height: 36px; padding: 0 10px; border-radius: 8px; color: inherit; font-weight: 520; } .menu a:hover { background: #194747; text-decoration: none; color: #fff; } .menu a.on { background: #215452; color: #fff; } .menu a.on sy-icon { color: #7fd6c8; }
+    .menu span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; } em { margin-left: auto; font-style: normal; font-size: 12px; font-weight: 650; background: #f3b14b; color: #2a1a00; border-radius: 9px; padding: 0 7px; line-height: 18px; } .mods em { position: absolute; top: 6px; left: calc(50% + 6px); padding: 0 5px; line-height: 16px; font-size: 11px; }
+    .slim .menu { position: absolute; left: 76px; top: 0; bottom: 0; visibility: hidden; translate: -14px; opacity: 0; transition: .14s; box-shadow: var(--pop); } .slim.peek .menu { visibility: visible; translate: 0; opacity: 1; }
+    .solo .mods { display: none; } .solo .menu { background: var(--rail); }
     .main { flex: 1; display: flex; flex-direction: column; min-width: 0; }
     header { display: flex; align-items: center; gap: 12px; height: 58px; flex: none; padding: 0 clamp(12px, 2vw, 24px); background: var(--surface); border-bottom: 1px solid var(--line); }
     .find { display: flex; align-items: center; gap: 9px; height: 36px; padding: 0 9px 0 12px; border-radius: 9px; background: var(--sunk); color: var(--ink-3); width: 218px; flex: none; } .find kbd { margin-left: auto; font: 500 11.5px var(--font); border: 1px solid var(--line); background: var(--surface); border-radius: 5px; padding: 1px 5px; }
@@ -146,21 +155,29 @@ export class MeState {
     .cap.busy { background: var(--busy-bg); } .cap.busy i { background: var(--busy); } .cap.ring { background: var(--ring-bg); } .cap.ring i { background: var(--ring); animation: pulse 1.1s infinite; } .cap.free { background: var(--free-bg); } .cap.free i { background: var(--free); }
     .user { position: relative; } .pop { position: absolute; z-index: 50; right: 0; top: 44px; width: 236px; padding: 8px; background: var(--raised); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--pop); display: grid; gap: 4px; } .pop p { padding: 6px 10px; } .pop small { display: block; color: var(--ink-3); } .pop .seg { display: flex; } .pop .seg button { flex: 1; } .pop > a, .pop > button { display: flex; gap: 10px; align-items: center; padding: 8px 10px; border-radius: 7px; color: var(--ink); } .pop > a:hover, .pop > button:hover { background: var(--sunk); text-decoration: none; }
     main { flex: 1; overflow-y: auto; outline: 0; } .acting { background: #f3b14b; color: #2a1a00; padding: 7px 24px; font-weight: 560; font-size: 13.5px; } .acting button { text-decoration: underline; font-weight: 650; }
-    .dock { position: fixed; right: 20px; bottom: 20px; z-index: 35; width: 380px; max-width: calc(100vw - 24px); display: grid; justify-items: end; } .dock sy-call { width: 100%; border-radius: 14px; box-shadow: var(--pop); animation: rise .18s; } .fab { width: 54px; height: 54px; border-radius: 50%; background: var(--accent); color: var(--accent-ink); display: grid; place-items: center; box-shadow: var(--pop); } .fab:hover { filter: brightness(1.1); }
-    .padbox { display: flex; gap: 7px; padding: 9px; background: var(--raised); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--pop); width: 330px; } .min { background: var(--raised); margin-bottom: 6px; box-shadow: var(--shadow); } .mini { display: flex; gap: 9px; align-items: center; height: 42px; padding: 0 16px; border-radius: 21px; background: var(--raised); box-shadow: var(--pop); font-weight: 600; }
+    .dock { position: fixed; right: 20px; bottom: 20px; z-index: 35; width: 352px; max-width: calc(100vw - 24px); display: grid; justify-items: end; } .dock sy-call, .dock sy-dialer { width: 100%; border-radius: 20px; box-shadow: var(--pop); animation: rise .18s; } .fab { width: 54px; height: 54px; border-radius: 50%; background: var(--accent); color: var(--accent-ink); display: grid; place-items: center; box-shadow: var(--pop); } .fab:hover { filter: brightness(1.1); }
+    .min { background: var(--raised); margin-bottom: 6px; box-shadow: var(--shadow); } .mini { display: flex; gap: 9px; align-items: center; height: 42px; padding: 0 16px; border-radius: 21px; background: var(--raised); box-shadow: var(--pop); font-weight: 600; }
     .burger { display: none; } .veil { position: fixed; inset: 0; background: rgb(6 20 19 / .5); z-index: 39; }
-    @media (max-width: 900px) { nav { position: fixed; inset: 0 auto 0 0; translate: -100%; width: 250px; } nav.show { translate: 0; } .burger { display: grid; } .find span, .find kbd { display: none; } .find { width: 36px; } .strip { visibility: hidden; } .fold { display: none; } .slim { width: 250px; } .slim h3, .slim .menu span, .slim .logo b { display: revert; } }`,
+    @media (max-width: 900px) { nav { position: fixed; inset: 0 auto 0 0; translate: -101%; transition: translate .18s; } nav.show { translate: 0; } .burger { display: grid; } .find span, .find kbd { display: none; } .find { width: 36px; } .strip { visibility: hidden; } .mods .fold { display: none; } .slim .menu { position: static; visibility: visible; translate: 0; opacity: 1; box-shadow: none; } }`,
 })
 export class Shell {
   api = inject(Api); desk = inject(Desk); live = inject(Live); private router = inject(Router); private ui = inject(Ui);
   brand = BRAND;
-  slim = signal(localStorage.getItem('sy.slim') === '1'); drawer = signal(false); menu = signal(false); small = signal(false); pad = signal(false); num = signal('');
+  slim = signal(localStorage.getItem('sy.slim') === '1'); drawer = signal(false); menu = signal(false); small = signal(false); pad = signal(false);
   search = viewChild.required(Search);
   url = signal(this.router.url); unread = signal(0);
   theme = computed(() => this.api.me()?.['prefs']?.theme ?? localStorage.getItem('sy.theme') ?? 'auto');
   onDesk = computed(() => this.url().startsWith('/desk'));
   busy = computed(() => !!this.desk.call() || !!this.desk.monitor() || this.desk.agent()?.['state'] === 'wrapup' || !!this.desk.phone.ringing());
-  groups = computed(() => { const m: Map<string, MenuItem[]> = new Map(); for (const x of (this.api.company() ? this.api.me()?.['menu'] : PLATFORM) as MenuItem[]) m.set(x.group, [...(m.get(x.group) ?? []), x]); return [...m]; });
+  groups = computed(() => { const m: Map<string, MenuItem[]> = new Map(); for (const x of (this.api.me()?.['client'] ? PORTAL : this.api.company() ? this.api.me()?.['menu'] : PLATFORM) as MenuItem[]) m.set(x.group, [...(m.get(x.group) ?? []), x]); return [...m]; });
+  mod = MODULE; peek = signal(false); private picked = signal('');
+  /** The module of the page that is open. */
+  here = computed(() => { const u = this.url().split('?')[0]; let best = '', n = 0; for (const [g, l] of this.groups()) for (const x of l) if ((u === x.path || u.startsWith(x.path + '/')) && x.path.length > n) { best = g; n = x.path.length; } return best; });
+  shown = computed(() => this.picked() || this.here() || this.groups()[0]?.[0]);
+  solo = computed(() => this.groups().length < 2);
+  pages = computed(() => this.groups().find((g) => g[0] === this.shown())?.[1] ?? []);
+  look(g: string) { this.peek.set(this.slim() && !(this.peek() && this.shown() === g)); this.picked.set(g); }
+  count = (l: MenuItem[]) => l.reduce((a, x) => a + this.badge(x.key), 0);
   private live_ = computed<Row[]>(() => this.desk.floor()?.['calls'] ?? []);
   calls = computed(() => this.live_().slice(0, 5));
   more = computed(() => Math.max(0, this.live_().length - 5));
@@ -168,16 +185,15 @@ export class Shell {
   secs = (c: Row) => since(c['connected'] ?? c['queued'] ?? c['started']);
   capTone = (c: Row) => ({ talking: 'busy', held: 'ring', queued: 'ring', ringing: 'ring', parked: 'ring', dialing: 'free' } as Row)[c['status']] ?? '';
   constructor() {
-    this.router.events.subscribe((e) => { if (e instanceof NavigationEnd) { this.url.set(e.urlAfterRedirects); this.menu.set(false); } });
+    this.router.events.subscribe((e) => { if (e instanceof NavigationEnd) { this.url.set(e.urlAfterRedirects); this.menu.set(false); this.picked.set(''); } });
     this.live.on('notice', (n) => this.ui.say(n.text, n.kind === 'error' ? 'error' : 'info'));
     const count = () => this.api.can('inbox.view') && this.api.get('/inbox?size=1').then((r) => this.unread.set(r.unread.reduce((a: number, x: Row) => a + x['unread'], 0))).catch(() => 0);
     let t: any;
     this.live.on('inbox', () => { clearTimeout(t); t = setTimeout(count, 600); });
     effect(() => { if (this.live.up()) count(); });
   }
-  badge(k: string): number { return k === 'inbox' ? this.unread() : k === 'floor' ? (this.desk.floor()?.['queues'] ?? []).reduce((a: number, q: Row) => a + q['waiting'].length, 0) : 0; }
+  badge(k: string): number { return k === 'inbox' ? this.unread() : k === 'callbacks' ? (this.desk.data()?.['callbacks'] ?? []).filter((c: Row) => c['due']).length : k === 'floor' ? (this.desk.floor()?.['queues'] ?? []).reduce((a: number, q: Row) => a + q['waiting'].length, 0) : 0; }
   fold() { this.slim.set(!this.slim()); localStorage.setItem('sy.slim', this.slim() ? '1' : '0'); }
-  call() { this.desk.dial(this.num()); this.pad.set(false); this.num.set(''); }
   back() { this.api.leave(); location.assign('/platform'); }
   @HostListener('document:keydown', ['$event']) hot(e: KeyboardEvent) { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k' && this.api.company()) { e.preventDefault(); this.search().show(); } }
   @HostListener('document:click', ['$event']) away(e: MouseEvent) { if (this.menu() && !(e.target as HTMLElement).closest('.user')) this.menu.set(false); }
