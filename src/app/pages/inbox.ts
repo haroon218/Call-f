@@ -68,7 +68,7 @@ export class Inbox {
   name = (v: Row) => v['contact'] || v['peer_name'] || (v['channel'] === 'whatsapp' && /^\d/.test(v['peer_id']) ? '+' : '') + v['peer_id'];
   count = (c: string) => this.unread().filter((u) => !c || u['channel'] === c).reduce((a, u) => a + +u['unread'], 0);
   time = (t: string) => new Date(t).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
-  constructor() {
+  constructor() { effect(() => { this.ui.chat = this.id(); }); inject(DestroyRef).onDestroy(() => (this.ui.chat = 0));
     this.load(); const ref = inject(DestroyRef);
     inject(Live).on('inbox', (e) => { this.load(); if (e.id === this.id()) { this.writer.set(''); this.read(); } }, ref);
     inject(Live).on('inbox.typing', (e) => { if (e.id === this.id() && e.user_id !== this.api.me()?.['id']) { this.writer.set(e.name); clearTimeout(this.w); this.w = setTimeout(() => this.writer.set(''), 14000); } }, ref);

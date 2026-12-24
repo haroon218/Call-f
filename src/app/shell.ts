@@ -189,7 +189,7 @@ export class Shell {
   capTone = (c: Row) => ({ talking: 'busy', held: 'ring', queued: 'ring', ringing: 'ring', parked: 'ring', dialing: 'free' } as Row)[c['status']] ?? '';
   constructor() {
     this.router.events.subscribe((e) => { if (e instanceof NavigationEnd) { this.url.set(e.urlAfterRedirects); this.menu.set(false); this.picked.set(''); } });
-    this.live.on('notice', (n) => this.ui.say(n.text, n.kind === 'error' ? 'error' : 'info'));
+    this.live.on('notice', (n) => (n.kind !== 'error' && n.conversation_id && +n.conversation_id === this.ui.chat) || this.ui.say(n.text, n.kind === 'error' ? 'error' : 'info'));
     const count = () => this.api.can('inbox.view') && this.api.get('/inbox?size=1').then((r) => this.unread.set(r.unread.reduce((a: number, x: Row) => a + x['unread'], 0))).catch(() => 0);
     let t: any;
     this.live.on('inbox', () => { clearTimeout(t); t = setTimeout(count, 600); });

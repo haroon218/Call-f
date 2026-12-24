@@ -4,6 +4,7 @@ import { ApiError } from './api';
 /** Notices, questions, and one place that turns errors into words. */
 @Injectable({ providedIn: 'root' })
 export class Ui {
+  chat = 0; // the conversation on the screen: no notice is shown for it, the page says it already
   toasts = signal<{ id: number; text: string; kind: string; link?: any[] }[]>([]);
   ask = signal<{ title: string; text: string; yes: string; bad: boolean; done: (v: boolean) => void } | null>(null);
   private n = 0;
