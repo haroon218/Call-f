@@ -1,4 +1,6 @@
-import { ChangeDetectionStrategy, Component, input, numberAttribute } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, input, numberAttribute, signal } from '@angular/core';
+import { Api } from '../core/api';
 import { KIT } from '../kit';
-@Component({ selector: 'sy-contact', imports: KIT, changeDetection: ChangeDetectionStrategy.OnPush, template: '<div class="page"><p style="margin-bottom:12px"><a routerLink="/contacts">Contacts</a></p><sy-person [id]="id()" /></div>' })
-export class Contact { id = input.required({ transform: numberAttribute }); }
+import { PayBox, PayNew } from './payments';
+@Component({ selector: 'sy-contact', imports: [...KIT, PayBox, PayNew], changeDetection: ChangeDetectionStrategy.OnPush, template: `<div class="page"><p style="margin-bottom:12px"><a routerLink="/contacts">Contacts</a></p><sy-person [id]="id()">@if (pay) { <button class="btn" (click)="ask.set(true)"><sy-icon name="card" [size]="16" />Ask for a payment</button> }</sy-person><sy-pay-box style="margin-top:16px" [contact]="id()" [quiet]="true" /></div>@if (ask()) { <sy-pay-new [contact]="id()" (close)="ask.set(false)" /> }` })
+export class Contact { private api = inject(Api); pay = this.api.can('payments.view') && this.api.has('payments'); ask = signal(false); id = input.required({ transform: numberAttribute }); }
