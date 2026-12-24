@@ -1,0 +1,79 @@
+import { Pipe, PipeTransform, signal } from '@angular/core';
+
+export type Row = Record<string, any>;
+
+/** The current second. Timers on screen read this one clock. */
+export const now = signal(Date.now());
+setInterval(() => now.set(Date.now()), 1000);
+
+export const zone = signal<string | undefined>(undefined);
+const pad = (n: number) => String(n).padStart(2, '0');
+
+export function clock(seconds: number | null | undefined): string {
+  const s = Math.max(0, Math.floor(seconds ?? 0));
+  const h = Math.floor(s / 3600);
+  return (h ? h + ':' + pad(Math.floor(s / 60) % 60) : Math.floor(s / 60)) + ':' + pad(s % 60);
+}
+export function span(seconds: number | null | undefined): string {
+  const s = Math.round(seconds ?? 0);
+  if (s < 60) return s + ' s';
+  if (s < 3600) return Math.floor(s / 60) + ' min' + (s < 600 && s % 60 ? ' ' + (s % 60) + ' s' : '');
+  return Math.floor(s / 3600) + ' h ' + (Math.floor(s / 60) % 60) + ' min';
+}
+export const since = (t?: string | null) => (t ? (now() - Date.parse(t)) / 1000 : 0);
+
+export function ago(t?: string | null): string {
+  if (!t) return '';
+  const s = (now() - Date.parse(t)) / 1000;
+  const f = (n: number, u: string) => (s < 0 ? 'in ' + n + ' ' + u : n + ' ' + u + ' ago');
+  const a = Math.abs(s);
+  if (a < 60) return s < 0 ? 'in a moment' : 'just now';
+  if (a < 3600) return f(Math.round(a / 60), 'min');
+  if (a < 86400) return f(Math.round(a / 3600), 'h');
+  if (a < 86400 * 7) return f(Math.round(a / 86400), Math.round(a / 86400) === 1 ? 'day' : 'days');
+  return day(t);
+}
+export function when(t?: string | null): string {
+  if (!t) return '';
+  return new Date(t).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: zone() });
+}
+export function day(t?: string | null): string {
+  if (!t) return '';
+  const only = /^\d{4}-\d\d-\d\d$/.test(t);
+  return new Date(only ? t + 'T12:00:00' : t).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: new Date(t).getFullYear() === new Date().getFullYear() ? undefined : 'numeric', timeZone: only ? undefined : zone() });
+}
+export function money(n: any, cur = ''): string {
+  if (n === null || n === undefined || n === '') return '';
+  return (cur ? cur + ' ' : '') + Number(n).toLocaleString(undefined, { maximumFractionDigits: Number(n) % 1 ? 2 : 0, minimumFractionDigits: Number(n) % 1 ? 2 : 0 });
+}
+export function short(n: number): string {
+  const a = Math.abs(n);
+  if (a >= 1e6) return (n / 1e6).toFixed(a >= 1e7 ? 0 : 1).replace(/\.0$/, '') + 'M';
+  if (a >= 1e4) return Math.round(n / 1e3) + 'k';
+  return money(n);
+}
+export const pct = (a: number, b: number) => (b ? Math.round((a / b) * 100) : 0);
+export const initials = (n?: string | null) => (n || '?').split(/\s+/).filter(Boolean).slice(0, 2).map((x) => x[0]).join('').toUpperCase();
+export const words = (s?: string | null) => (s ? s[0].toUpperCase() + s.slice(1).replace(/_/g, ' ') : '');
+
+export const STATE: Record<string, [string, string]> = {
+  available: ['Available', 'free'], ringing: ['Ringing', 'ring'], on_call: ['On a call', 'busy'], wrapup: ['Wrap-up', 'wrapup'], break: ['On a break', 'ring'], offline: ['Offline', ''], busy: ['Busy', 'busy'], outbound: ['Outbound', 'busy'],
+};
+const TONE: Record<string, string> = {
+  answered: 'free', confirmed: 'free', won: 'free', customer: 'free', active: 'free', running: 'free', delivered: 'free', accepted: 'free', resolved: 'free', approved: 'free', done: 'free', success: 'free', connected: 'free', read: 'free', replied: 'free', finished: 'accent',
+  abandoned: 'bad', cancelled: 'bad', failed: 'bad', lost: 'bad', rejected: 'bad', suspended: 'bad', urgent: 'bad', declined: 'bad', dnc: 'bad', failure: 'bad', disabled: 'bad', busy: 'bad',
+  no_answer: 'ring', pending: 'ring', waiting: 'ring', high: 'ring', trial: 'ring', paused: 'ring', scheduled: 'ring', callback: 'ring', queued: 'ring', ringing: 'ring', change_requested: 'ring', contacted: 'ring',
+  calling: 'busy', dialing: 'busy', sending: 'busy', sent: 'busy', talking: 'busy', open: 'busy', new: 'busy', agent: 'busy', voicemail: 'wrapup', qualified: 'wrapup', wrapup: 'wrapup',
+};
+export const tone = (s?: string | null) => TONE[(s || '').toLowerCase()] ?? '';
+
+@Pipe({ name: 'clock' }) export class ClockPipe implements PipeTransform { transform = clock; }
+@Pipe({ name: 'span' }) export class SpanPipe implements PipeTransform { transform = span; }
+@Pipe({ name: 'ago', pure: false }) export class AgoPipe implements PipeTransform { transform = ago; }
+@Pipe({ name: 'when' }) export class WhenPipe implements PipeTransform { transform = when; }
+@Pipe({ name: 'day' }) export class DayPipe implements PipeTransform { transform = day; }
+@Pipe({ name: 'money' }) export class MoneyPipe implements PipeTransform { transform = money; }
+@Pipe({ name: 'words' }) export class WordsPipe implements PipeTransform { transform = words; }
+@Pipe({ name: 'tone' }) export class TonePipe implements PipeTransform { transform = tone; }
+@Pipe({ name: 'initials' }) export class InitialsPipe implements PipeTransform { transform = initials; }
+export const PIPES = [ClockPipe, SpanPipe, AgoPipe, WhenPipe, DayPipe, MoneyPipe, WordsPipe, TonePipe, InitialsPipe];

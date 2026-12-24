@@ -1,0 +1,12 @@
+import { FormsModule } from '@angular/forms';
+import { RouterLink, RouterLinkActive } from '@angular/router';
+import { Icon } from '../core/icons';
+import { PIPES } from '../core/util';
+import { Days, Drawer, Pairs, Pick, Player, Rows, Week, Words } from './basic';
+import { CallPanel } from './callpanel';
+import { CallDetail, Person } from './person';
+import { FieldInput, Record_ } from './record';
+import { Table } from './table';
+export * from './basic'; export * from './record'; export * from './table'; export * from './person'; export * from './callpanel';
+/** What most pages need. */
+export const KIT = [FormsModule, RouterLink, RouterLinkActive, Icon, ...PIPES, Drawer, Pick, Words, Rows, Pairs, Days, Week, Player, FieldInput, Record_, Table, CallDetail, Person, CallPanel];

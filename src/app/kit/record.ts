@@ -1,0 +1,163 @@
+import { ChangeDetectionStrategy, Component, computed, effect, inject, input, model, output, signal, untracked } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { Api, ApiError, Field } from '../core/api';
+import { Icon } from '../core/icons';
+import { Ui } from '../core/ui';
+import { PIPES, Row, money, when, words } from '../core/util';
+import { Col, Days, Drawer, Pairs, Pick, Rows, Week, Words } from './basic';
+
+const RESULTS: [string, string][] = [['busy', 'Busy'], ['no_answer', 'No answer'], ['machine', 'Answering machine'], ['failed', 'Failed'], ['abandoned', 'Hung up in the queue']];
+export const OPS: [string, string][] = [['eq', 'is'], ['ne', 'is not'], ['contains', 'contains'], ['starts', 'starts with'], ['gt', 'is more than'], ['lt', 'is less than'], ['set', 'has a value'], ['empty', 'is empty']];
+
+/** What a JSON field looks like as a form. */
+const JSONS: Record<string, { as: 'rows' | 'pairs' | 'words' | 'week'; cols?: Col[]; blank?: Row; add?: string; names?: [string, string][]; numeric?: boolean; labels?: [string, string] }> = {
+  'schedules.weekly': { as: 'week' },
+  'schedules.holidays': { as: 'words' },
+  'robocall_templates.keys': { as: 'rows', add: 'Add key', blank: { key: '1', action: 'confirm', say: '' }, cols: [{ key: 'key', label: 'Key', width: '60px' }, { key: 'action', label: 'Does', kind: 'enum', width: '170px', options: [['confirm', 'Confirms the order'], ['cancel', 'Cancels the order'], ['change', 'Asks for a change'], ['agent', 'Talks to an agent'], ['repeat', 'Hears it again']] }, { key: 'say', label: 'Then say (empty: standard text)', if: (r) => r['action'] !== 'repeat' }] },
+  'quotes.items': { as: 'rows', add: 'Add item', blank: { name: '', qty: 1, price: 0 }, cols: [{ key: 'name', label: 'Item' }, { key: 'qty', label: 'Quantity', kind: 'num', width: '80px' }, { key: 'price', label: 'Price', kind: 'num', width: '110px' }] },
+  'qa_forms.criteria': { as: 'rows', add: 'Add question', blank: { label: '', max: 10 }, cols: [{ key: 'label', label: 'Question' }, { key: 'max', label: 'Points', kind: 'num', width: '90px' }] },
+  'web_forms.fields': { as: 'words' },
+  'wa_broadcasts.variables': { as: 'words' },
+  'wa_templates.buttons': { as: 'rows', add: 'Add button', blank: { type: 'QUICK_REPLY', text: '' }, cols: [{ key: 'type', label: 'Kind', kind: 'enum', width: '130px', options: [['QUICK_REPLY', 'Quick reply'], ['URL', 'Website'], ['PHONE_NUMBER', 'Call']] }, { key: 'text', label: 'Text' }, { key: 'url', label: 'https://', if: (r) => r['type'] === 'URL' }, { key: 'phone_number', label: '+92', if: (r) => r['type'] === 'PHONE_NUMBER' }] },
+  'campaigns.recycle': { as: 'pairs', numeric: true, names: RESULTS, labels: ['Result', 'Minutes'], add: 'Add rule' },
+  'users.skills': { as: 'pairs', numeric: true, labels: ['Skill', 'Level 1 to 5'], add: 'Add skill' },
+  'contacts.custom': { as: 'pairs', labels: ['Name', 'Value'], add: 'Add field' },
+};
+const CHOICES: Record<string, string[]> = { 'api_keys.scopes': ['orders', 'calls', 'contacts', 'dialer'] };
+
+/** One input for one field of the schema. */
+@Component({
+  selector: 'sy-field', imports: [FormsModule, Pick, Words, Rows, Pairs, Week, Days, ...PIPES], changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    @let f = field(); @let ro = readonly();
+    @if (f.kind === 'bool') {
+      <label class="row"><input type="checkbox" [checked]="value()" [disabled]="ro" #b (change)="value.set(b.checked)"><span>{{ f.label }}</span></label>
+    } @else {
+      <label class="label" [attr.for]="id()">{{ f.label }}@if (f.req) {<span class="faint"> (required)</span>}</label>
+      @switch (kind()) {
+        @case ('long') { <textarea class="in" [id]="id()" [rows]="f.name === 'script' ? 7 : 4" [ngModel]="value() ?? ''" (ngModelChange)="value.set($event)" [disabled]="ro"></textarea> }
+        @case ('enum') { <select class="in" [id]="id()" [ngModel]="value()" (ngModelChange)="value.set($event)" [disabled]="ro">@if (!f.req) { <option [ngValue]="null"></option> }@for (o of f.enum; track o) { <option [ngValue]="o">{{ o | words }}</option> }</select> }
+        @case ('ref') { <sy-pick [ref]="f.ref!" [id]="id()" [(value)]="value" [(text)]="text" [disabled]="ro" /> }
+        @case ('tags') { <sy-words [id]="id()" [value]="value()" (valueChange)="value.set($event)" [options]="choices()" [disabled]="ro" /> }
+        @case ('ints') { <sy-days [value]="value()" (valueChange)="value.set($event)" /> }
+        @case ('rows') { <sy-rows [value]="value()" (valueChange)="value.set($event)" [cols]="spec()!.cols!" [blank]="spec()!.blank!" [addLabel]="spec()!.add!" /> }
+        @case ('pairs') { <sy-pairs [value]="value()" (valueChange)="value.set($event)" [names]="spec()!.names ?? []" [numeric]="!!spec()!.numeric" [nameLabel]="spec()!.labels![0]" [valueLabel]="spec()!.labels![1]" [addLabel]="spec()!.add!" /> }
+        @case ('week') { <sy-week [value]="value()" (valueChange)="value.set($event)" /> }
+        @case ('json') { <textarea class="in mono" rows="6" [id]="id()" [ngModel]="raw()" (ngModelChange)="typed($event)" [disabled]="ro"></textarea>@if (badJson()) { <p class="err">This is not valid JSON.</p> } }
+        @case ('ts') { <input class="in" type="datetime-local" [id]="id()" [ngModel]="local()" (ngModelChange)="value.set($event ? toIso($event) : null)" [disabled]="ro"> }
+        @default { <input class="in" [id]="id()" [type]="type()" [step]="f.kind === 'num' ? 'any' : null" [attr.min]="f.min || null" [attr.max]="f.max || null" [placeholder]="f.kind === 'secret' && set() ? 'Saved. Type to replace it.' : ''" [autocomplete]="f.kind === 'secret' || f.kind === 'virtual' ? 'new-password' : 'off'" [ngModel]="value()" (ngModelChange)="put($event)" [disabled]="ro"> }
+      }
+    }
+    @if (error()) { <p class="err">{{ error() }}</p> } @else if (f.help) { <p class="help">{{ f.help }}</p> }`,
+})
+export class FieldInput {
+  private api = inject(Api);
+  field = input.required<Field>();
+  res = input('');
+  value = model<any>();
+  text = model('');
+  error = input('');
+  readonly = input(false);
+  set = input(false);
+  id = computed(() => 'f-' + this.res() + '-' + this.field().name);
+  spec = computed(() => JSONS[this.res() + '.' + this.field().name]);
+  kind = computed(() => (this.field().kind === 'json' ? this.spec()?.as === 'words' ? 'tags' : this.spec()?.as ?? 'json' : this.field().kind));
+  choices = computed(() => { const k = this.res() + '.' + this.field().name; return k === 'webhooks.events' ? this.api.schema()?.events ?? [] : k.endsWith('.modules') ? ['crm', 'calls', 'telephony', 'flows', 'dialer', 'robocall', 'meta', 'reports'] : CHOICES[k] ?? []; });
+  type = computed(() => ({ int: 'number', num: 'number', date: 'date', time: 'time', email: 'email', phone: 'tel', secret: 'password', virtual: 'password' } as Row)[this.field().kind] ?? 'text');
+  badJson = signal(false);
+  private typedText = signal<string | null>(null);
+  raw = computed(() => this.typedText() ?? JSON.stringify(this.value() ?? null, null, 2));
+  typed(t: string) { this.typedText.set(t); try { this.value.set(JSON.parse(t)); this.badJson.set(false); } catch { this.badJson.set(true); } }
+  local = computed(() => { const v = this.value(); if (!v) return ''; const d = new Date(v); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16); });
+  toIso = (v: string) => new Date(v).toISOString();
+  put(v: any) { this.value.set(this.type() === 'number' ? (v === '' || v === null ? null : Number(v)) : v); }
+}
+
+/** The form for one record, made from the schema. */
+@Component({
+  selector: 'sy-record', imports: [Drawer, FieldInput, Icon, Pick, FormsModule, ...PIPES], changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    <sy-drawer [title]="title() || (id() ? row()?.[head()] || def().one : 'Add ' + def().one)" [width]="width()" (close)="leave()">
+      <form id="rec" class="stack" (ngSubmit)="save()">
+        <ng-content />
+        @if (made(); as m) {
+          <p class="note">Copy this now. It is shown only once.</p>
+          @for (k of keys(m); track k) { <div><span class="label">{{ k | words }}</span><div class="copy"><code>{{ m[k] }}</code><button type="button" class="btn small" (click)="ui.copy(m[k])">Copy</button></div></div> }
+        } @else if (row()) {
+          @for (f of fields(); track f.name) {
+            @if (f.name === 'dest_id') {
+              <div><label class="label" for="dest">Sends calls to</label><sy-pick id="dest" [ref]="destRef()" [value]="row()![f.name]" (valueChange)="set(f.name, $event)" /></div>
+            } @else {
+              <sy-field [field]="f" [res]="res()" [value]="row()![f.name]" [text]="row()![f.name + '_label'] ?? ''" (valueChange)="set(f.name, $event)" [error]="bad()?.field === f.name ? bad()!.message : ''" [readonly]="!editable() || (!!f.once && !!id())" [set]="!!row()![f.name + '_set']" />
+            }
+          }
+          @if (bad() && !fieldShown()) { <p class="note bad">{{ bad()!.message }}</p> }
+          @if (facts().length) { <dl>@for (f of facts(); track f.name) { <dt>{{ f.label }}</dt><dd>{{ show(f) }}</dd> }</dl> }
+        } @else { @for (n of [1,2,3,4]; track n) { <div class="skeleton" style="height:36px"></div> } }
+      </form>
+      <ng-container foot>
+        @if (made()) { <button class="btn main" (click)="close.emit()">Done</button> } @else {
+          @if (id() && editable() && !def().no_delete) { <button type="button" class="btn quiet danger" style="margin-right:auto" (click)="remove()"><sy-icon name="trash" [size]="16" />Delete</button> }
+          <button type="button" class="btn" (click)="leave()">{{ editable() ? 'Cancel' : 'Close' }}</button>
+          @if (editable()) { <button class="btn main" form="rec" [disabled]="busy() || !row()">{{ id() ? 'Save' : 'Add ' + def().one }}</button> }
+        }
+      </ng-container>
+    </sy-drawer>`,
+  styles: 'dl{display:grid;grid-template-columns:auto 1fr;gap:5px 16px;border-top:1px solid var(--line);padding-top:14px;font-size:13px}dt{color:var(--ink-3)}dd{overflow-wrap:anywhere}',
+})
+export class Record_ {
+  private api = inject(Api); ui = inject(Ui);
+  res = input.required<string>();
+  id = input<number | null>(null);
+  preset = input<Row>({});
+  only = input<string[] | null>(null);
+  hide = input<string[]>([]);
+  title = input('');
+  width = input(540);
+  close = output<void>();
+  saved = output<Row>();
+  row = signal<Row | null>(null);
+  touched = new Set<string>();
+  bad = signal<ApiError | null>(null);
+  busy = signal(false);
+  made = signal<Row | null>(null);
+  def = computed(() => this.api.def(this.res())!);
+  editable = computed(() => this.api.editable(this.res()) && !(this.def().no_create && !this.id()));
+  head = computed(() => this.def().fields.find((f) => ['name', 'title', 'subject', 'number'].includes(f.name))?.name ?? 'name');
+  fields = computed(() => {
+    const r = this.row() ?? {};
+    return this.def().fields.filter((f) => !f.read && !this.hide().includes(f.name) && (!this.only() || this.only()!.includes(f.name)) && (!f.if || (([k, v]) => v.split('|').includes(String(r[k])))(f.if.split('='))));
+  });
+  facts = computed(() => (this.id() && !this.only() ? this.def().fields.filter((f) => f.read && this.row()?.[f.name] != null && this.row()?.[f.name] !== '' && f.kind !== 'json') : []));
+  fieldShown = computed(() => this.fields().some((f) => f.name === this.bad()?.field && f.name !== 'dest_id'));
+  destRef = computed(() => ({ flow: 'flows', queue: 'queues', extension: 'extensions' } as Row)[this.row()?.['dest_type']] ?? 'flows');
+  keys = Object.keys;
+  constructor() {
+    effect(async () => {
+      const id = this.id(), res = this.res();
+      if (!id) { untracked(() => { const r: Row = {}; for (const f of this.def().fields) if (f.default !== undefined) r[f.name] = structuredClone(f.default); else if (f.kind === 'enum' && f.req) r[f.name] = f.enum![0]; this.row.set({ ...r, ...this.preset() }); }); return; }
+      try { this.row.set(await this.api.get(`/r/${res}/${id}`)); } catch (e) { this.ui.err(e); this.close.emit(); }
+    });
+  }
+  set(k: string, v: any) { this.touched.add(k); this.row.update((r) => ({ ...r, [k]: v, ...(k === 'dest_type' ? { dest_id: null } : {}) })); if (k === 'dest_type') this.touched.add('dest_id'); if (this.bad()?.field === k) this.bad.set(null); }
+  show(f: Field) { const v = this.row()![f.name]; return f.kind === 'ts' ? when(v) : f.kind === 'ref' ? this.row()![f.name + '_label'] : f.kind === 'num' ? money(v) : Array.isArray(v) ? v.join(', ') : typeof v === 'boolean' ? (v ? 'Yes' : 'No') : String(v); }
+  async leave() { if (this.touched.size && this.editable() && !this.made() && !(await this.ui.confirm('Discard your changes?', 'What you typed is not saved yet.', 'Discard'))) return; this.close.emit(); }
+  async save() {
+    if (this.busy() || !this.editable()) return;
+    const r = this.row()!, b: Row = {};
+    for (const f of this.def().fields) if (!f.read && (this.id() ? this.touched.has(f.name) && !f.once : r[f.name] !== undefined)) b[f.name] = r[f.name];
+    this.busy.set(true); this.bad.set(null);
+    try {
+      const out = this.id() ? await this.api.patch(`/r/${this.res()}/${this.id()}`, b) : await this.api.post(`/r/${this.res()}`, b);
+      this.touched.clear();
+      this.saved.emit({ ...r, ...out, id: out?.id ?? this.id() });
+      const once = Object.fromEntries(Object.entries(out ?? {}).filter(([k, v]) => k !== 'id' && typeof v === 'string'));
+      if (Object.keys(once).length) this.made.set(once); else { this.ui.say('Saved.'); this.close.emit(); }
+    } catch (e) { if (e instanceof ApiError) this.bad.set(e); else this.ui.err(e); }
+    this.busy.set(false);
+  }
+  async remove() {
+    if (!(await this.ui.confirm(`Delete this ${this.def().one}?`, 'This cannot be undone.', 'Delete'))) return;
+    if ((await this.ui.run(this.api.del(`/r/${this.res()}/${this.id()}`).then(() => true), 'Deleted.'))) { this.saved.emit({ id: this.id(), deleted: true }); this.close.emit(); }
+  }
+}

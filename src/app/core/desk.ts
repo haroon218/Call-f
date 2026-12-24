@@ -1,0 +1,76 @@
+import { Injectable, computed, effect, inject, signal } from '@angular/core';
+import { Api } from './api';
+import { Live } from './live';
+import { Phone } from './phone';
+import { Ui } from './ui';
+import { Row, now } from './util';
+
+/** Everything about my own work with calls, and the live floor for those who may see it. */
+@Injectable({ providedIn: 'root' })
+export class Desk {
+  private api = inject(Api);
+  private live = inject(Live);
+  private ui = inject(Ui);
+  phone = inject(Phone);
+  data = signal<Row | null>(null);
+  agent = signal<Row | null>(null);
+  call = signal<Row | null>(null);
+  /** The call that needs an outcome. Stays after the call itself ended. */
+  last = signal<Row | null>(null);
+  floor = signal<Row | null>(null);
+  monitor = signal<{ call_id: number; mode: string } | null>(null);
+  dialing = signal(false);
+  transferring = signal(false);
+  usesPhone = computed(() => this.api.can('agent.use') && !!this.api.me()?.['extension'] && !this.api.acting());
+  wrapLeft = computed(() => { const u = this.agent()?.['wrap_until']; return u ? Math.max(0, Math.ceil((Date.parse(u) - now()) / 1000)) : 0; });
+
+  constructor() {
+    effect(() => {
+      if (!this.live.up()) return;
+      if (this.api.can('agent.use')) this.refresh();
+      if (this.api.can('floor.view')) this.api.get('/floor').then((f) => this.floor.set(f)).catch(() => 0);
+    });
+    effect(() => { if (this.usesPhone()) this.phone.start(); else this.phone.stop(); });
+    effect(() => { if (this.phone.status() === 'ready') this.refresh(); });
+    this.live.on('floor', (f) => this.floor.set(f));
+    this.live.on('agent', (a) => this.agent.set(a));
+    this.live.on('monitor', (m) => this.monitor.set(m.mode ? m : null));
+    this.live.on('call', (c) => {
+      const cur = this.call();
+      if (cur && cur['id'] !== c.id && cur['status'] !== 'ringing' && c.status === 'ringing') return; // a second call does not push the first away
+      this.call.set(c);
+      if (c.status !== 'ringing' && c.user_id === this.api.me()?.['id']) this.last.set(c);
+    });
+    this.live.on('call_end', (e) => {
+      if (this.call()?.['id'] === e.id) { this.call.set(null); this.transferring.set(false); }
+      this.refresh();
+    });
+    addEventListener('beforeunload', (e) => { if (this.phone.active()) e.preventDefault(); });
+  }
+  async refresh() {
+    if (!this.api.can('agent.use')) return;
+    try {
+      const d = await this.api.get('/desk');
+      this.data.set(d); this.agent.set(d.agent); this.call.set(d.call);
+      if (d.call && d.call.status !== 'ringing') this.last.set(d.call);
+      else if (d.agent?.state === 'wrapup' && this.last()?.['id'] !== d.agent.last_call_id) {
+        const c = (await this.api.get('/calls/' + d.agent.last_call_id)).call;
+        this.last.set({ ...c, name: c.contact, phone: c.direction === 'inbound' ? c.from_number : c.to_number, status: 'ended' });
+      }
+    } catch { /* the next event brings it */ }
+  }
+  state(s: string, reason = '') {
+    if (s === 'available') this.phone.wake();
+    return this.ui.run(this.api.post('/desk/state', { state: s, reason }));
+  }
+  async dial(number: string) {
+    if (!number?.trim() || this.dialing()) return;
+    this.phone.wake();
+    if (!this.phone.usable()) { this.ui.say(this.phone.status() === 'elsewhere' ? 'Your phone is open in another tab.' : this.phone.problem() || 'Your phone is not connected yet.', 'error'); return; }
+    this.dialing.set(true);
+    await this.ui.run(this.api.post('/desk/dial', { number }));
+    setTimeout(() => this.dialing.set(false), 1500);
+  }
+  act(op: string, dest: Row = {}, id = this.call()?.['id']) { return this.ui.run(this.api.post(`/calls/${id}/act`, { op, dest }).then(() => true)); }
+  listen(id: number, mode: string) { this.phone.wake(); return this.ui.run(this.api.post(`/calls/${id}/monitor`, { mode })); }
+}

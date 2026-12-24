@@ -1,0 +1,22 @@
+{
+  "/api": {
+    "target": "http://127.0.0.1:8080",
+    "ws": true
+  },
+  "/sip-ws": {
+    "target": "http://127.0.0.1:8080",
+    "ws": true
+  },
+  "/v1": {
+    "target": "http://127.0.0.1:8080",
+    "ws": true
+  },
+  "/hooks": {
+    "target": "http://127.0.0.1:8080",
+    "ws": true
+  },
+  "/healthz": {
+    "target": "http://127.0.0.1:8080",
+    "ws": true
+  }
+}

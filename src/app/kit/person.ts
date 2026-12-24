@@ -1,0 +1,113 @@
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, input, signal, untracked } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { Router, RouterLink } from '@angular/router';
+import { Api } from '../core/api';
+import { Desk } from '../core/desk';
+import { Icon } from '../core/icons';
+import { Live } from '../core/live';
+import { Ui } from '../core/ui';
+import { PIPES, Row, money, span, tone, words } from '../core/util';
+import { Drawer, Pick, Player, Words } from './basic';
+import { Record_ } from './record';
+
+/** One call with its path, recordings, notes and score. */
+@Component({
+  selector: 'sy-call-detail', imports: [Drawer, Icon, Player, RouterLink, Pick, FormsModule, ...PIPES], changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    <sy-drawer [title]="'Call ' + id()" [width]="620" (close)="close()()">
+      @if (d(); as d) { @let c = d['call'];
+        <div class="stack">
+          <div class="row"><span class="face"><sy-icon [name]="c.direction === 'inbound' ? 'in' : 'outgoing'" [size]="16" /></span><div class="grow"><b>@if (c.contact_id) { <a [routerLink]="['/contacts', c.contact_id]" (click)="close()()">{{ c.contact }}</a> } @else { {{ c.direction === 'inbound' ? c.from_number : c.to_number }} }</b><small>{{ c.from_number }} to {{ c.to_number }}</small></div><span [class]="'tag ' + (c.result | tone)">{{ c.result | words }}</span></div>
+          <dl><div><dt>Started</dt><dd>{{ c.started_at | when }}</dd></div><div><dt>Waited</dt><dd>{{ c.wait_seconds | span }}</dd></div><div><dt>Talked</dt><dd>{{ c.talk_seconds | span }}</dd></div><div><dt>On hold</dt><dd>{{ c.hold_seconds | span }}</dd></div><div><dt>Agent</dt><dd>{{ c.agent || 'Nobody' }}</dd></div><div><dt>Queue</dt><dd>{{ c.queue || 'None' }}</dd></div><div><dt>Outcome</dt><dd>{{ c.disposition || 'Not set' }}</dd></div><div><dt>Hung up by</dt><dd>{{ c.hangup_by | words }}</dd></div></dl>
+          @for (r of d['recordings']; track r.id) { <div class="panel rec"><span class="faint">{{ r.kind === 'voicemail' ? 'Voicemail' : 'Recording' }}</span><sy-player [path]="'/recordings/' + r.id + '/audio'" [seconds]="r.seconds" [file]="'call-' + id() + '-' + r.id + '.wav'" /></div> }
+          @if (c.notes) { <p class="note">{{ c.notes }}</p> }
+          @if (api.can('reports.view') && d['recordings'].length) {
+            <section class="panel"><header><h2>Quality score</h2>@if (!scoring()) { <button class="btn small" (click)="scoring.set(true)">Score this call</button> }</header>
+              @for (r of d['reviews']; track r.id) { <div class="pad"><div class="row"><b class="num big">{{ r.score | money }}%</b><span class="muted">{{ r.form }}, by {{ r.reviewer }}</span></div>@if (r.comment) { <p>{{ r.comment }}</p> }</div> } @empty { @if (!scoring()) { <p class="pad faint">Not scored yet.</p> } }
+              @if (scoring()) { <div class="pad stack"><sy-pick ref="qa_forms" placeholder="Choose a scorecard" label="Scorecard" [(value)]="form" />
+                @for (q of crit(); track $index; let i = $index) { <label class="q"><span>{{ q.label }}</span><input type="range" min="0" [max]="q.max" [ngModel]="score()[i] ?? 0" (ngModelChange)="put(i, +$event)"><b class="num">{{ score()[i] ?? 0 }}/{{ q.max }}</b></label> }
+                <textarea class="in" rows="2" placeholder="What went well, what to improve" aria-label="Comment" [(ngModel)]="comment"></textarea><div class="row"><button class="btn main" [disabled]="!crit().length" (click)="review()">Save score</button><button class="btn quiet" (click)="scoring.set(false)">Cancel</button></div></div> }
+            </section> }
+          <section class="panel"><header><h2>What happened</h2><div class="seg"><button [class.on]="!cel()" (click)="cel.set(false)">Steps</button><button [class.on]="cel()" (click)="cel.set(true)">Channel log</button></div></header>
+            @if (cel()) { <div class="grid-table"><table><tbody>@for (e of d['cel']; track $index) { <tr><td class="num faint">{{ (e.eventtime || '').slice(11, 19) }}</td><td><code>{{ e.eventtype }}</code></td><td class="cut"><code>{{ e.channame }}</code></td><td><code>{{ e.appname }}</code></td></tr> } @empty { <tr><td class="faint">No channel events were stored for this call.</td></tr> }</tbody></table></div> }
+            @else { <ol>@for (e of d['events']; track $index) { <li><time class="num">{{ e.at.slice(11, 19) }}</time><i></i><div><b>{{ title(e) }}</b><small>{{ text(e) }}</small></div></li> } @empty { <li class="faint">No steps were stored for this call.</li> }</ol> }
+          </section>
+        </div>
+      } @else { <div class="skeleton" style="height:300px"></div> }
+      <ng-container foot>@if (d(); as d) { @if (desk.usesPhone()) { <button class="btn main" (click)="desk.dial(d['call'].direction === 'inbound' ? d['call'].from_number : d['call'].to_number); close()()"><sy-icon name="phone" [size]="16" />Call back</button> } }</ng-container>
+    </sy-drawer>`,
+  styles: `small{display:block;color:var(--ink-2)}dl{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}dt{font-size:12.500px;color:var(--ink-3)}dd{font-weight:560}.rec{padding:8px 14px}ol{list-style:none;padding:12px 16px}li{display:grid;grid-template-columns:66px 12px 1fr;gap:10px;padding-bottom:12px;position:relative}time{color:var(--ink-3);font-size:12.500px;line-height:21px}li i{width:10px;height:10px;border-radius:50%;background:var(--accent);margin-top:6px}li:not(:last-child)::before{content:'';position:absolute;left:80px;top:18px;bottom:-6px;width:2px;background:var(--line)}.q{display:grid;grid-template-columns:1fr 140px 54px;gap:12px;align-items:center}.q b{text-align:right}.big{font-size:22px}@media(max-width:600px){dl{grid-template-columns:1fr 1fr}}`,
+})
+export class CallDetail {
+  api = inject(Api); desk = inject(Desk); private ui = inject(Ui);
+  id = input.required<number>(); close = input.required<() => void>();
+  d = signal<Row | null>(null); cel = signal(false); scoring = signal(false); form = signal<number | null>(null); crit = signal<Row[]>([]); score = signal<Row>({}); comment = '';
+  constructor() {
+    effect(() => { const id = this.id(); untracked(() => this.load(id)); });
+    effect(() => { const f = this.form(); if (f) this.api.get('/r/qa_forms/' + f).then((r) => { this.crit.set(r.criteria ?? []); this.score.set({}); }); else this.crit.set([]); });
+  }
+  async load(id: number) { try { this.d.set(await this.api.get('/calls/' + id)); } catch (e) { this.ui.err(e); this.close()(); } }
+  put(i: number, v: number) { this.score.update((s) => ({ ...s, [i]: v })); }
+  async review() { if (await this.ui.run(this.api.post('/r/qa_reviews', { call_id: this.id(), form_id: this.form(), scores: this.score(), comment: this.comment }).then(() => true), 'Score saved.')) { this.scoring.set(false); this.load(this.id()); } }
+  title(e: Row) { const d = e['detail'] ?? {}; return e['type'] === 'step' ? words(d.type) : words(e['type']); }
+  text(e: Row): string { const d = { ...(e['detail'] ?? {}) }; if (e['type'] === 'step') return [d.note, d.port && d.port !== 'next' ? '→ ' + words(d.port.replace('key:', 'key ')) : ''].filter(Boolean).join(' '); delete d.user_id; delete d.users; return Object.entries(d).map(([k, v]) => words(k) + ': ' + (v && typeof v === 'object' ? Object.values(v).filter(Boolean).join(' ') : v)).join(', '); }
+}
+
+const ICON: Row = { call: 'phone', note: 'edit', ticket: 'ticket', deal: 'columns', task: 'check', order: 'bag', message: 'chat' };
+
+/** Everything about one contact. Used on the contact page and beside a live call. */
+@Component({
+  selector: 'sy-person', imports: [Icon, RouterLink, FormsModule, Record_, CallDetail, ...PIPES], changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    @if (d(); as d) { @let c = d['contact'];
+      <div class="panel top">
+        <span class="face big">{{ c.name | initials }}</span>
+        <div class="grow"><h1>@if (compact()) { <a [routerLink]="['/contacts', c.id]">{{ c.name }}</a> } @else { {{ c.name }} }</h1><p class="muted">{{ sub(c) || 'No company or city yet' }}</p>
+          <div class="row wrap chips"><select class="in st" aria-label="Stage" [ngModel]="c.status" (ngModelChange)="patch({ status: $event })" [disabled]="!edit">@for (s of stages; track s) { <option [value]="s">{{ s | words }}</option> }</select><span class="tag accent">Score {{ c.score }}</span>@for (t of c.tags; track t) { <span class="tag">{{ t }}</span> }</div></div>
+        <div class="acts">@if (desk.usesPhone() && c.phone) { <button class="btn main" (click)="desk.dial(c.phone)"><sy-icon name="phone" [size]="16" />Call</button> }@if (edit) { <button class="btn" (click)="form.set({ res: 'contacts', id: c.id })"><sy-icon name="edit" [size]="16" />Edit</button> }<ng-content /></div>
+      </div>
+      <div class="cols">
+        <section class="panel">
+          <header><h2>History</h2><div class="seg">@for (t of kinds(); track t) { <button [class.on]="kind() === t" (click)="kind.set(t)">{{ t ? (t + 's' | words) : 'All' }}</button> }</div></header>
+          @if (edit) { <form class="add" (ngSubmit)="note()"><textarea class="in" rows="2" name="n" placeholder="Write a note" aria-label="Write a note" [ngModel]="text()" (ngModelChange)="text.set($event)"></textarea>@if (text().trim()) { <button class="btn main small">Add note</button> }</form> }
+          <ul>@for (i of items(); track i['type'] + i['id']) {
+            <li [class.go]="open(i)" (click)="open(i) && go(i)"><span class="ic" [attr.data-t]="i['type']"><sy-icon [name]="icon[i['type']]" [size]="15" /></span><div class="grow"><p><b>{{ head(i) }}</b>@if (state(i); as s) { <span [class]="'tag ' + tone(s)">{{ s | words }}</span> }</p>@if (i['text'] && i['type'] !== 'deal' && i['type'] !== 'order' && i['type'] !== 'task' && i['type'] !== 'ticket') { <p class="tx">{{ i['text'] }}</p> }<small>{{ i['at'] | ago }}@if (i['by']) {, {{ i['by'] }}}</small></div></li>
+          } @empty { <li class="faint">Nothing yet. Calls, messages and orders appear here by themselves.</li> }</ul>
+        </section>
+        <aside class="stack">
+          <section class="panel pad"><h2>Details</h2><dl>@for (f of facts(c); track f[0]) { <dt>{{ f[0] }}</dt><dd>{{ f[1] }}</dd> }</dl></section>
+          @if (edit) { <section class="panel pad"><h2>Add next step</h2><div class="next"><button class="btn small" (click)="form.set({ res: 'tasks', pre: { contact_id: c.id, title: 'Call ' + c.name, kind: 'call' } })"><sy-icon name="check" [size]="15" />Task</button>@if (api.can('deals.edit')) { <button class="btn small" (click)="form.set({ res: 'deals', pre: { contact_id: c.id, title: c.name } })"><sy-icon name="columns" [size]="15" />Deal</button><button class="btn small" (click)="form.set({ res: 'quotes', pre: { contact_id: c.id } })"><sy-icon name="file" [size]="15" />Quote</button> }@if (api.can('tickets.edit')) { <button class="btn small" (click)="form.set({ res: 'tickets', pre: { contact_id: c.id } })"><sy-icon name="ticket" [size]="15" />Ticket</button> }</div></section> }
+        </aside>
+      </div>
+      @if (form(); as f) { <sy-record [res]="f['res']" [id]="f['id'] ?? null" [preset]="f['pre'] ?? {}" (close)="form.set(null)" (saved)="$event['deleted'] && f['res'] === 'contacts' ? router.navigateByUrl('/contacts') : load()" /> }
+      @if (callId(); as k) { <sy-call-detail [id]="k" [close]="shut" /> }
+    } @else { <div class="skeleton" style="height:110px"></div> }`,
+  styles: `
+    :host{display:grid;gap:14px}.top{display:flex;gap:16px;padding:18px;align-items:flex-start;flex-wrap:wrap}.big{width:54px;height:54px;font-size:18px}h1{font-size:21px}h1 a{color:inherit}.chips{margin-top:9px;gap:6px}.st{width:auto;height:28px;padding:0 6px;font-size:13px;font-weight:560}.acts{display:flex;gap:7px;flex-wrap:wrap}
+    .cols{display:grid;grid-template-columns:minmax(0,1fr) 270px;gap:14px;align-items:start}ul{padding:6px 16px}li{display:flex;gap:12px;padding:11px 0;border-bottom:1px solid var(--line)}li:last-child{border:0}li.go{cursor:pointer}li.go:hover b{color:var(--accent)}li p{display:flex;gap:8px;align-items:center;flex-wrap:wrap}b{font-weight:580}.tx{white-space:pre-wrap;color:var(--ink-2);overflow-wrap:anywhere}small{color:var(--ink-3);font-size:12.500px}
+    .ic{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--sunk);color:var(--ink-2);flex:none}[data-t=call]{background:var(--busy-bg);color:var(--busy)}[data-t=order]{background:var(--ring-bg);color:var(--ring)}[data-t=message]{background:var(--free-bg);color:var(--free)}[data-t=deal]{background:var(--accent-soft);color:var(--accent)}[data-t=ticket]{background:var(--wrap-bg);color:var(--wrap)}
+    .add{padding:14px 16px 4px;display:grid;gap:8px;justify-items:end}.add textarea{min-height:44px}dl{display:grid;gap:1px;margin-top:8px}dt{color:var(--ink-3);font-size:12.500px;margin-top:7px}dd{overflow-wrap:anywhere}.next{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:10px}header{flex-wrap:wrap}@container (max-width:680px){.cols{grid-template-columns:1fr}}@media(max-width:900px){.cols{grid-template-columns:1fr}}`,
+})
+export class Person {
+  api = inject(Api); desk = inject(Desk); router = inject(Router); private ui = inject(Ui);
+  id = input.required<number>(); compact = input(false);
+  d = signal<Row | null>(null); kind = signal(''); text = signal(''); form = signal<Row | null>(null); callId = signal<number | null>(null);
+  icon = ICON; tone = tone; edit = this.api.can('contacts.edit'); stages = ['new', 'contacted', 'qualified', 'customer', 'lost'];
+  kinds = computed(() => ['', ...new Set<string>((this.d()?.['items'] ?? []).map((i: Row) => i['type']))]);
+  items = computed<Row[]>(() => (this.d()?.['items'] ?? []).filter((i: Row) => !this.kind() || i['type'] === this.kind()));
+  shut = () => this.callId.set(null);
+  constructor() {
+    const live = inject(Live), ref = inject(DestroyRef);
+    effect(() => { this.id(); untracked(() => { this.d.set(null); this.load(); }); });
+    live.on('call_end', () => setTimeout(() => this.load(), 800), ref); live.on('inbox', () => this.load(), ref);
+  }
+  async load() { const id = this.id(); try { const d = await this.api.get(`/contacts/${id}/timeline`); if (id === this.id()) this.d.set(d); } catch (e) { this.ui.err(e); if (!this.compact()) this.router.navigateByUrl('/contacts'); } }
+  sub = (c: Row) => [c['job_title'], c['organization'], c['city']].filter(Boolean).join(', ');
+  facts(c: Row): string[][] { return [['Phone', c['phone']], ['Second phone', c['alt_phone']], ['Email', c['email']], ['Address', c['address']], ['Owner', c['owner_id_label']], ['Came from', words(c['source'])], ...Object.entries(c['custom'] ?? {}).map(([k, v]) => [words(k), String(v)])].filter((f) => f[1]) as string[][]; }
+  head(i: Row) { switch (i['type']) { case 'call': return words(i['a']) + ' call' + (i['n'] ? ', ' + span(i['n']) : ''); case 'note': return 'Note'; case 'message': return (i['a'] === 'in' ? 'Message on ' : 'Sent on ') + words(i['b']); case 'deal': case 'order': return i['text'] + ', ' + money(i['n'], i['b']); default: return i['text']; } }
+  state(i: Row) { return ({ call: i['b'], ticket: i['a'], deal: i['a'], task: i['b'], order: i['a'] } as Row)[i['type']]; }
+  open = (i: Row) => ['call', 'ticket', 'deal', 'task', 'message'].includes(i['type']);
+  go(i: Row) { if (i['type'] === 'call') this.callId.set(i['id']); else if (i['type'] === 'message') this.router.navigate(['/inbox'], { queryParams: { open: i['n'] } }); else this.form.set({ res: i['type'] + 's', id: i['id'] }); }
+  async patch(b: Row) { await this.ui.run(this.api.patch('/r/contacts/' + this.id(), b)); this.load(); }
+  async note() { const t = this.text().trim(); if (!t) return; if (await this.ui.run(this.api.post('/r/notes', { contact_id: this.id(), body: t }).then(() => true))) { this.text.set(''); this.load(); } }
+}
