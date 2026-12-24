@@ -9,7 +9,7 @@ export class Ui {
   private n = 0;
   say(text: string, kind = 'good', link?: any[]) {
     const id = ++this.n;
-    this.toasts.update((t) => [...t.slice(-3), { id, text, kind, link }]);
+    this.toasts.update((t) => [...t.filter((x) => x.text !== text).slice(-3), { id, text, kind, link }]);
     setTimeout(() => this.drop(id), kind === 'error' ? 9000 : 5000);
   }
   drop(id: number) { this.toasts.update((t) => t.filter((x) => x.id !== id)); }

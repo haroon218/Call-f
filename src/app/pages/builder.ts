@@ -110,7 +110,7 @@ export class Builder {
     const live = inject(Live), ref = inject(DestroyRef);
     effect(() => { const id = this.id(); untracked(() => this.load(id)); });
     effect(() => { const n = this.cur(); untracked(() => this.rec.set(!!n?.data['audio_id'])); });
-    for (const r of ['queues', 'extensions', 'schedules', 'flows', 'audio_files', 'wa_templates']) this.api.get('/lookup/' + r).then((l: Row[]) => this.names.update((x) => ({ ...x, [r]: new Map(l.map((y) => [y['id'], y['label']])) }))).catch(() => 0);
+    for (const r of ['queues', 'extensions', 'schedules', 'flows', 'audio_files', 'wa_templates']) if (this.api.has(r)) this.api.get('/lookup/' + r).then((l: Row[]) => this.names.update((x) => ({ ...x, [r]: new Map(l.map((y) => [y['id'], y['label']])) }))).catch(() => 0);
     live.on('flow_step', (e) => { if (e.flow_id === this.id()) { this.where.set(e.call_id, e.node); this.count(); } }, ref);
     live.on('floor', (f) => { const on = new Set(f.calls.map((c: Row) => c['id'])); let ch = false; for (const k of this.where.keys()) if (!on.has(k)) { this.where.delete(k); ch = true; } if (ch) this.count(); }, ref);
     ref.onDestroy(() => { if (this.timer) { clearTimeout(this.timer); this.save(); } });

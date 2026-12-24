@@ -7,10 +7,11 @@ import { Ui } from '../core/ui';
 import { PIPES, Row, ago, day, money, tone, words } from '../core/util';
 import { Pick } from './basic';
 import { Record_ } from './record';
+import { Tel } from './tel';
 
 /** A searchable, sortable list of one resource, with the add and edit form. */
 @Component({
-  selector: 'sy-table', imports: [Icon, Record_, Pick, NgTemplateOutlet, ...PIPES], changeDetection: ChangeDetectionStrategy.OnPush,
+  selector: 'sy-table', imports: [Icon, Record_, Pick, Tel, NgTemplateOutlet, ...PIPES], changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @let d = def();
     @if (d) {
@@ -40,6 +41,8 @@ import { Record_ } from './record';
                     @if (f.kind === 'bool') { <span class="tag" [class.free]="v">{{ v ? 'Yes' : 'No' }}</span> }
                     @else if (isState(f)) { @if (v) { <span [class]="'tag ' + tone(v)">{{ v.toString().toLowerCase() | words }}</span> } }
                     @else if (f.kind === 'tags') { @for (t of (v || []).slice(0, 3); track t) { <span class="tag">{{ t }}</span>&ngsp; } @if (v?.length > 3) { <span class="faint">+{{ v.length - 3 }}</span> } }
+                    @else if (v && f.name === 'phone' && res() !== 'dnc') { @if (first) { <b><sy-tel [n]="v" /></b> } @else { <sy-tel [n]="v" [who]="r['name'] || r['customer_name'] || ''" /> } }
+                    @else if (f.name === 'contact_id' && r['contact_phone']) { <span class="who">{{ cell(f, r) }}<sy-tel icon [n]="r['contact_phone']" [who]="cell(f, r)" /></span> }
                     @else if (first) { <b>{{ cell(f, r) }}</b> } @else { {{ cell(f, r) }} }
                   </div></td>
                 }
@@ -52,7 +55,7 @@ import { Record_ } from './record';
     </section>
     @if (form(); as f) { <sy-record [res]="res()" [id]="f.id" [preset]="fixed()" [hide]="hide()" (close)="form.set(null)" (saved)="load(); changed.emit($event)" /> }
     }`,
-  styles: `
+  styles: `.who{display:inline-flex;align-items:center;gap:4px}.who sy-tel{margin:-5px 0}
     .tbar { flex-wrap: wrap; } .tbar h2 { margin-right: 6px; } .find { position: relative; width: 250px; } .find sy-icon { position: absolute; left: 10px; top: 10px; color: var(--ink-3); } .find .in { padding-left: 33px; } .flt { width: 158px; }
     th button { font-weight: inherit; display: inline-flex; gap: 4px; align-items: center; color: inherit; } td { max-width: 260px; } b { font-weight: 580; } .act { white-space: nowrap; }
     footer { display: flex; gap: 8px; align-items: center; padding: 10px 14px; border-top: 1px solid var(--line); } footer span { margin-right: auto; }`,

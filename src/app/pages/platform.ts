@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked, viewChild } from '@angular/core';
-import { Routes } from '@angular/router';
+import { Router, Routes } from '@angular/router';
 import { Api } from '../core/api';
 import { Ui } from '../core/ui';
 import { Row } from '../core/util';
@@ -19,7 +19,7 @@ class PHome { d = signal<Row | null>(null); s = [{ key: 'calls', label: 'Calls',
 @Component({
   selector: 'sy-p-companies', imports: KIT, changeDetection: ChangeDetectionStrategy.OnPush,
   template: `<div class="page"><div class="head"><div><h1>Companies</h1><p>Your customers. Each sees only its own data.</p></div><button class="btn main" (click)="open()"><sy-icon name="plus" [size]="16" />New company</button></div>
-    <sy-table res="companies" [noAdd]="true"><ng-template #actions let-r><span class="faint num" style="margin-right:12px">{{ r['users'] }} {{ r['users'] === 1 ? 'user' : 'users' }}, {{ r['calls_30d'] | money }} calls</span> <button class="btn small" (click)="enter(r)">Open</button></ng-template></sy-table></div>
+    <sy-table res="companies" [noAdd]="true" [custom]="true" (opened)="router.navigate(['/platform/companies', $event['id']])"><ng-template #actions let-r><span class="faint num" style="margin-right:12px">{{ r['users'] }} {{ r['users'] === 1 ? 'user' : 'users' }}, {{ r['calls_30d'] | money }} calls</span> <button class="btn small" (click)="enter(r)">Sign in there</button></ng-template></sy-table></div>
     @if (n(); as f) { <sy-drawer [title]="made() ? 'The company is ready' : 'New company'" [width]="600" (close)="n.set(null)">
       @if (made(); as m) { <div class="stack"><p>Give these to the administrator. The password is shown only once, and must be changed at the first sign-in.</p>@for (x of [['Address', origin + '/login'], ['Email', m['admin_email']], ['Password', m['admin_password']]]; track x[0]) { <div><span class="label">{{ x[0] }}</span><div class="copy"><code>{{ x[1] }}</code><button class="btn small" (click)="ui.copy(x[1])">Copy</button></div></div> }</div> }
       @else { <form id="nc" class="stack" (ngSubmit)="create()"><div class="two"><label class="field"><span>Company name</span><input class="in" name="a" required [(ngModel)]="f['name']" (ngModelChange)="slug($event)"></label><label class="field"><span>Short name</span><input class="in mono" name="b" required pattern="[a-z][a-z0-9]{1,19}" title="2 to 20 small letters and digits, starting with a letter" [(ngModel)]="f['slug']"></label></div>
@@ -28,10 +28,11 @@ class PHome { d = signal<Row | null>(null); s = [{ key: 'calls', label: 'Calls',
         <div class="two"><label class="field"><span>Users</span><input class="in" type="number" min="1" name="e" [(ngModel)]="f['max_users']"></label><label class="field"><span>Calls at once</span><input class="in" type="number" min="1" name="g" [(ngModel)]="f['max_channels']"></label></div>
         <div><span class="label">Modules</span><div class="mods">@for (m of mods(); track m['key']) { <label class="row"><input type="checkbox" [checked]="f['modules'].includes(m['key'])" (change)="flip(m['key'])"><span>{{ m['label'] }}<small>{{ m['hint'] }}</small></span></label> }</div></div>
         <h3>First administrator</h3><div class="two"><label class="field"><span>Name</span><input class="in" name="h" required [(ngModel)]="f['admin_name']"></label><label class="field"><span>Email</span><input class="in" type="email" name="i" required [(ngModel)]="f['admin_email']"></label></div></form> }
-      <ng-container foot>@if (made()) { <button class="btn main" (click)="n.set(null)">Done</button> } @else { <button class="btn main" form="nc" [disabled]="busy()">Create company</button> }</ng-container></sy-drawer> }`,
-  styles: `.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}.plans{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}.plans button{border:1px solid var(--line);border-radius:10px;padding:10px 12px;text-align:left}.plans .on{outline:2px solid var(--accent)}small{display:block;color:var(--ink-3)}.mods{display:grid;grid-template-columns:1fr 1fr;gap:8px}.mods .row{align-items:flex-start}.copy{display:flex;gap:8px;align-items:center}.copy code{flex:1;background:var(--sunk);padding:8px 10px;border-radius:8px;overflow-wrap:anywhere}`,
+      <ng-container foot>@if (made()) { <button class="btn main" (click)="n.set(null); router.navigate(['/platform/companies', made()!['id']])">Open the company</button> } @else { <button class="btn main" form="nc" [disabled]="busy()">Create company</button> }</ng-container></sy-drawer> }`,
+  styles: `.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}.plans{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}.plans button{border:1px solid var(--line);border-radius:6px;padding:10px 12px;text-align:left}.plans .on{outline:2px solid var(--accent)}small{display:block;color:var(--ink-3)}.mods{display:grid;grid-template-columns:1fr 1fr;gap:8px}.mods .row{align-items:flex-start}.copy{display:flex;gap:8px;align-items:center}.copy code{flex:1;background:var(--sunk);padding:8px 10px;border-radius:8px;overflow-wrap:anywhere}`,
 })
 class PCompanies {
+  router = inject(Router);
   private api = inject(Api); ui = inject(Ui); table = viewChild(Table); origin = location.origin; zones: string[] = (Intl as any).supportedValuesOf?.('timeZone') ?? []; plans = signal<Row[]>([]); mods = signal<Row[]>([]); n = signal<Row | null>(null); made = signal<Row | null>(null); busy = signal(false);
   constructor() { this.api.get('/r/plans').then((r) => this.plans.set(r.rows)).catch(() => 0); this.api.get('/platform/catalog').then((c) => this.mods.set(c.modules.filter((m: Row) => m['key'] !== 'core'))).catch(() => 0); }
   open() { this.made.set(null); this.n.set({ name: '', slug: '', timezone: Intl.DateTimeFormat().resolvedOptions().timeZone, country_code: '', plan_id: null, max_users: 10, max_channels: 10, trial_days: 14, modules: this.mods().map((m) => m['key']), admin_name: '', admin_email: '' }); const p = this.plans()[0]; if (p) this.plan(p); }
@@ -44,9 +45,6 @@ class PCompanies {
 
 @Component({ selector: 'sy-p-plans', imports: KIT, changeDetection: ChangeDetectionStrategy.OnPush, template: `<div class="page"><div class="head"><div><h1>Plans</h1><p>What a company pays, and what it gets.</p></div></div><sy-table res="plans" /></div>` })
 class PPlans {}
-
-@Component({ selector: 'sy-p-trunks', imports: KIT, changeDetection: ChangeDetectionStrategy.OnPush, template: `<div class="page"><div class="head"><div><h1>Shared trunks</h1><p>Carrier lines that all companies may use. A company can also connect its own.</p></div></div><sy-table res="shared_trunks" /></div>` })
-class PTrunks {}
 
 @Component({
   selector: 'sy-p-numbers', imports: KIT, changeDetection: ChangeDetectionStrategy.OnPush,
@@ -92,5 +90,5 @@ class PAsterisk {
 }
 
 export const PLATFORM_ROUTES: Routes = [
-  { path: '', pathMatch: 'full', component: PHome, title: 'Platform' }, { path: 'companies', component: PCompanies, title: 'Companies' }, { path: 'plans', component: PPlans, title: 'Plans' }, { path: 'trunks', component: PTrunks, title: 'Shared trunks' }, { path: 'numbers', component: PNumbers, title: 'Numbers' }, { path: 'health', loadComponent: () => import('./health').then((m) => m.Health), title: 'Phone health' }, { path: 'asterisk', component: PAsterisk, title: 'Asterisk' }, ...MONEY_ROUTES,
+  { path: '', pathMatch: 'full', component: PHome, title: 'Platform' }, { path: 'companies', component: PCompanies, title: 'Companies' }, { path: 'companies/:id', loadComponent: () => import('./company').then((m) => m.Company), title: 'Company' }, { path: 'plans', component: PPlans, title: 'Plans' }, { path: 'trunks', loadComponent: () => import('./carriers').then((m) => m.Carriers), title: 'Carriers' }, { path: 'trunks/:id', loadComponent: () => import('./carriers').then((m) => m.Carrier), title: 'Carrier' }, { path: 'prefixes', loadComponent: () => import('./carriers').then((m) => m.Prefixes), title: 'Prefixes' }, { path: 'numbers', component: PNumbers, title: 'Numbers' }, { path: 'health', loadComponent: () => import('./health').then((m) => m.Health), title: 'Phone health' }, { path: 'asterisk', component: PAsterisk, title: 'Asterisk' }, ...MONEY_ROUTES,
 ];

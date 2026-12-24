@@ -19,10 +19,11 @@ import { CHARTS } from '../kit/charts';
           <ng-template #actions let-o>@if (edit && ['no_answer','failed','cancelled','change_requested','agent'].includes(o.status)) { <button class="btn small" (click)="retry(o)">Call again</button> }</ng-template></sy-table>
     </div>
     @if (open(); as o) { <sy-drawer [title]="'Order ' + o['number']" [width]="520" (close)="open.set(null)"><div class="stack">
-      <div class="row"><div class="grow"><h2>{{ o['customer_name'] }}</h2><span class="num muted">{{ o['phone'] }}</span></div><b class="num big">{{ o['amount'] | money: o['currency'] }}</b></div>
+      <div class="row"><div class="grow"><h2>{{ o['customer_name'] }}</h2><sy-tel [n]="o['phone']" [who]="o['customer_name']" /></div><b class="num big">{{ o['amount'] | money: o['currency'] }}</b></div>
       <section class="panel"><ul>@for (i of o['items'] ?? []; track $index) { <li><span class="grow">{{ i.name }}</span><span class="num">{{ i.qty }}</span></li> } @empty { <li class="faint">No items were sent.</li> }</ul></section>
       @if (o['address']) { <p><span class="label">Address</span>{{ o['address'] }}</p> }
       <div><span class="label">Status</span><select class="in" aria-label="Status" [ngModel]="o['status']" (ngModelChange)="set(o, $event)" [disabled]="!edit">@for (s of def('status'); track s) { <option [value]="s">{{ s | words }}</option> }</select><p class="help">Confirm and cancel are also written to the shop.</p></div>
+      @if (o['status'] === 'pending' && o['hold']) { <p class="note warn">{{ held[o['hold']] || 'This order is waiting.' }}</p> }
       <p class="muted">Received {{ o['created_at'] | when }}, called {{ o['attempts'] }} times{{ o['decided_at'] ? ', decided ' : '' }}{{ o['decided_at'] | when }}.</p>
       @if (o['last_call_id']) { <button class="btn" (click)="call.set(o['last_call_id'])"><sy-icon name="history" [size]="16" />Listen to the last call</button> }</div></sy-drawer> }
     @if (call(); as c) { <sy-call-detail [id]="c" [close]="shut" /> }
@@ -30,6 +31,7 @@ import { CHARTS } from '../kit/charts';
   styles: `.top{display:grid;grid-template-columns:320px 1fr 170px;gap:16px;margin-bottom:16px}.sum{display:flex;gap:20px;align-items:center;padding:18px}.sum b{display:block;font-size:22px;font-weight:640;line-height:1.2}.sum .low{margin-top:8px;font-size:17px}.sum span{color:var(--ink-2);font-size:13px}.wait{display:grid}.wait button{text-align:left;padding:10px 16px;border-bottom:1px solid var(--line)}.wait button:last-child{border:0}.wait button:hover{background:var(--sunk)}.wait b{font-size:20px;font-weight:640;margin-right:7px}.wait span{color:var(--ink-2);font-size:13px}.big{font-size:20px}li{display:flex;gap:12px;padding:9px 14px;border-bottom:1px solid var(--line)}li:last-child{border:0}@media(max-width:1100px){.top{grid-template-columns:1fr}}`,
 })
 export class Orders {
+  held: Row = { balance: 'Waiting: the balance is used up. The call goes out when it is filled up.', price: 'Waiting: there is no price for this destination yet.', barred: 'Not called: your provider does not allow calls to this destination.' };
   private api = inject(Api); private ui = inject(Ui); pct = pct; edit = this.api.can('orders.edit'); t = viewChild(Table);
   openId = input<string>(undefined, { alias: 'open' });
   status = signal(''); rep = signal<Row | null>(null); open = signal<Row | null>(null); call = signal<number | null>(null); test = signal(false); phone = ''; script: number | null = null; shut = () => this.call.set(null);

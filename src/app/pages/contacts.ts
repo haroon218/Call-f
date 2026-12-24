@@ -14,7 +14,6 @@ import { KIT, Table } from '../kit';
         <div class="row wrap">@if (edit) { <button class="btn" (click)="dup()"><sy-icon name="users" [size]="16" />Find duplicates</button><button class="btn" (click)="imp.set(true)"><sy-icon name="upload" [size]="16" />Import</button> }<button class="btn" (click)="api.save('/contacts/export', 'contacts.csv')"><sy-icon name="download" [size]="16" />Export</button></div></div>
       <sy-table res="contacts" [custom]="true" start="-created_at" [extra]="mine() ? { owner_id: 'me' } : {}" (opened)="router.navigate(['/contacts', $event['id']])" (changed)="$event['id'] && !$event['deleted'] && router.navigate(['/contacts', $event['id']])">
         <div tools class="seg"><button [class.on]="!mine()" (click)="mine.set(false)">Everyone</button><button [class.on]="mine()" (click)="mine.set(true)">Mine</button></div>
-        <ng-template #actions let-c>@if (desk.usesPhone() && c.phone) { <button class="icon" (click)="desk.dial(c.phone)" [attr.aria-label]="'Call ' + c.name"><sy-icon name="phone" [size]="16" /></button> }</ng-template>
       </sy-table>
     </div>
     @if (imp()) { <sy-import (close)="imp.set(false)" (imported)="t().load()" /> }

@@ -109,5 +109,7 @@ export class Api {
     if (save) { this.me.update((m) => m && { ...m, prefs: { ...m['prefs'], theme: t } }); this.put('/me/prefs', { theme: t }).catch(() => 0); }
   }
   def = (res: string) => this.schema()?.resources[res]?.def;
+  /** Is this list open to me? Users can always be looked up. */
+  has = (res: string) => res === 'users' || !!this.schema()?.resources[res];
   editable = (res: string) => !!this.schema()?.resources[res]?.can_edit;
 }

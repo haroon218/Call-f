@@ -36,7 +36,7 @@ const CHOICES: Record<string, string[]> = { 'api_keys.scopes': ['orders', 'calls
       <label class="label" [attr.for]="id()">{{ f.label }}@if (f.req) {<span class="faint"> (required)</span>}</label>
       @switch (kind()) {
         @case ('long') { <textarea class="in" [id]="id()" [rows]="f.name === 'script' ? 7 : 4" [ngModel]="value() ?? ''" (ngModelChange)="value.set($event)" [disabled]="ro"></textarea> }
-        @case ('enum') { <select class="in" [id]="id()" [ngModel]="value()" (ngModelChange)="value.set($event)" [disabled]="ro">@if (!f.req) { <option [ngValue]="null"></option> }@for (o of f.enum; track o) { <option [ngValue]="o">{{ o | words }}</option> }</select> }
+        @case ('enum') { <select class="in" [id]="id()" [ngModel]="value()" (ngModelChange)="value.set($event)" [disabled]="ro">@if (!f.req) { <option [ngValue]="null"></option> }@for (o of kinds(); track o) { <option [ngValue]="o">{{ o | words }}</option> }</select> }
         @case ('ref') { <sy-pick [ref]="f.ref!" [id]="id()" [(value)]="value" [(text)]="text" [disabled]="ro" /> }
         @case ('tags') { <sy-words [id]="id()" [value]="value()" (valueChange)="value.set($event)" [options]="choices()" [disabled]="ro" /> }
         @case ('ints') { <sy-days [value]="value()" (valueChange)="value.set($event)" /> }
@@ -64,6 +64,8 @@ export class FieldInput {
   kind = computed(() => (this.field().kind === 'json' ? this.spec()?.as === 'words' ? 'tags' : this.spec()?.as ?? 'json' : this.field().kind));
   choices = computed(() => { const k = this.res() + '.' + this.field().name; return k === 'webhooks.events' ? this.api.schema()?.events ?? [] : k.endsWith('.modules') ? ['crm', 'calls', 'telephony', 'flows', 'dialer', 'robocall', 'meta', 'reports'] : CHOICES[k] ?? []; });
   type = computed(() => ({ int: 'number', num: 'number', date: 'date', time: 'time', email: 'email', phone: 'tel', secret: 'password', virtual: 'password' } as Row)[this.field().kind] ?? 'text');
+  /** Where a call can go: only to what this company has. */
+  kinds = computed(() => { const f = this.field(), all = f.enum ?? []; return /^(dest|else)_type$/.test(f.name) ? all.filter((o) => o === this.value() || !GOES[o] || this.api.has(GOES[o])) : all; });
   badJson = signal(false);
   private typedText = signal<string | null>(null);
   raw = computed(() => this.typedText() ?? JSON.stringify(this.value() ?? null, null, 2));
@@ -72,6 +74,8 @@ export class FieldInput {
   toIso = (v: string) => new Date(v).toISOString();
   put(v: any) { this.value.set(this.type() === 'number' ? (v === '' || v === null ? null : Number(v)) : v); }
 }
+
+const GOES: Record<string, string> = { flow: 'flows', queue: 'queues', extension: 'extensions', group: 'ring_groups' };
 
 /** The form for one record, made from the schema. */
 @Component({

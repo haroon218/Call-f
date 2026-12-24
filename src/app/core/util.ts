@@ -55,7 +55,8 @@ export function short(n: number): string {
 }
 export const pct = (a: number, b: number) => (b ? Math.round((a / b) * 100) : 0);
 export const initials = (n?: string | null) => (/^[+\d]/.test(n || '') ? '#' : (n || '?').split(/\s+/).filter(Boolean).slice(0, 2).map((x) => x[0]).join('').toUpperCase());
-const NAMES: Record<string, string> = { whatsapp: 'WhatsApp', leadads: 'Lead ads', dnc: 'Do not call', webrtc: 'Browser', sip: 'Desk phone', ip: 'IP address', api: 'API', woocommerce: 'WooCommerce', sla: 'SLA', ivr: 'Left in the menu', no_balance: 'No balance', url: 'URL', no_answer: 'No answer', in: 'Incoming', out: 'Outgoing' };
+const NAMES: Record<string, string> = {
+  'transport-udp': 'UDP', 'transport-tcp': 'TCP', register: 'User name and password', as_dialed: 'As people dial them', plus: '+923001234567', digits: '923001234567', double_zero: '00923001234567', national: '03001234567', route: 'Use this carrier', block: 'Refuse the call', allow: 'Allow the call', whatsapp: 'WhatsApp', leadads: 'Lead ads', dnc: 'Do not call', webrtc: 'Browser', sip: 'Desk phone', ip: 'IP address', api: 'API', woocommerce: 'WooCommerce', sla: 'SLA', ivr: 'Left in the menu', no_balance: 'No balance', url: 'URL', no_answer: 'No answer', in: 'Incoming', out: 'Outgoing' };
 export const words = (s?: string | null) => (s ? NAMES[s] ?? s[0].toUpperCase() + s.slice(1).replace(/_/g, ' ') : '');
 
 export const STATE: Record<string, [string, string]> = {
