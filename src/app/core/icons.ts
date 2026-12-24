@@ -3,6 +3,14 @@ import { DomSanitizer } from '@angular/platform-browser';
 
 // 24 x 24 strokes, drawn for this app.
 const P: Record<string, string> = {
+  speaker: 'M4 9v6h4l5 4V5L8 9zM16.500 9a4 4 0 0 1 0 6M19 6.500a8 8 0 0 1 0 11',
+  hash: 'M9 4 7 20M17 4l-2 16M4 9h16M4 15h16',
+  branch: 'M12 21v-7M12 14C12 9 6 11 6 5M12 14c0-5 6-3 6-9M3 8l3-3 3 3M15 8l3-3 3 3',
+  minus: 'M5 12h14',
+  eye: 'M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z',
+  book: 'M5 4h13a1 1 0 0 1 1 1v15H7a2 2 0 0 1-2-2zM5 18a2 2 0 0 1 2-2h12',
+  lock: 'M6 11h12v9H6zM8.500 11V8a3.500 3.500 0 0 1 7 0v3',
+  code: 'm8 7-5 5 5 5M16 7l5 5-5 5',
   home: 'M4 11 12 4l8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z',
   headset: 'M4 14v-2a8 8 0 0 1 16 0v2M4 14a2 2 0 0 1 2-2h1v7H6a2 2 0 0 1-2-2zM20 14a2 2 0 0 0-2-2h-1v7h1a2 2 0 0 0 2-2zM17 19c0 1.5-2 2-4 2',
   inbox: 'M4 13 6.500 5h11L20 13v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1zM4 13h5l1 2h4l1-2h5',
