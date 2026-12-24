@@ -36,7 +36,7 @@ const GUESS: Record<string, RegExp> = { name: /^(full.?)?name|customer|contact$/
       }
       <ng-container foot>@if (done()) { <button class="btn main" (click)="close.emit()">Done</button> } @else if (head().length) { <button class="btn" (click)="head.set([])">Other file</button><button class="btn main" [disabled]="busy() || !ready()" (click)="go()">{{ busy() ? 'Importing' : 'Import' }}</button> }</ng-container>
     </sy-drawer>`,
-  styles: '.drop{display:grid;justify-items:center;gap:6px;text-align:center;padding:52px 20px;border:2px dashed var(--line);border-radius:14px;cursor:pointer}.drop:hover,.drop:focus-within{border-color:var(--accent)}.drop input{position:absolute;opacity:0;width:1px}.m{display:grid;grid-template-columns:140px 1fr 1fr;gap:12px;align-items:center}',
+  styles: '.drop{display:grid;justify-items:center;gap:6px;text-align:center;padding:52px 20px;border:2px dashed var(--line);border-radius:8px;cursor:pointer}.drop:hover,.drop:focus-within{border-color:var(--accent)}.drop input{position:absolute;opacity:0;width:1px}.m{display:grid;grid-template-columns:140px 1fr 1fr;gap:12px;align-items:center}',
 })
 export class Import {
   private api = inject(Api); private ui = inject(Ui); words = words;

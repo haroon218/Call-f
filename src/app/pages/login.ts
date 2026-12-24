@@ -7,40 +7,55 @@ import { BRAND } from '../core/brand';
 @Component({
   selector: 'sy-login', imports: [FormsModule], changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <section class="art" aria-hidden="true">
-      <svg viewBox="0 0 800 900" preserveAspectRatio="xMidYMid slice">
-        <g fill="none" stroke-width="13" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M-20 170H250l90 130H820" stroke="#1d5a59"/><path d="M-20 300H180l180 260H820" stroke="#2f8a83"/><path d="M-20 430H330l90-130" stroke="#1d5a59"/><path d="M-20 560H820" stroke="#1d5a59"/><path d="M-20 690H300l90-130" stroke="#f3b14b"/><path d="M-20 820H480l180-260" stroke="#1d5a59"/><path d="M560 300l90-130H820" stroke="#7fd6c8"/><path d="M600 690H820M510 820h310" stroke="#1d5a59"/>
-        </g>
-        <g fill="#0d2f30" stroke-width="8"><circle cx="340" cy="300" r="17" stroke="#2f8a83"/><circle cx="390" cy="560" r="17" stroke="#f3b14b"/><circle cx="560" cy="300" r="17" stroke="#7fd6c8"/><circle cx="660" cy="560" r="17" stroke="#2f8a83"/></g>
-        <g class="cars"><rect width="58" height="22" x="-29" y="-11" rx="11" fill="#7fd6c8"/><rect width="58" height="22" x="-29" y="-11" rx="11" fill="#f3b14b"/><rect width="58" height="22" x="-29" y="-11" rx="11" fill="#fff"/></g>
-      </svg>
-      <p>Every call, chat and order on the right track.</p>
+    <section class="side">
+      <header><svg viewBox="0 0 32 32" width="28" height="28" aria-hidden="true"><rect width="32" height="32" rx="7" fill="var(--accent)" /><path d="M6 11h7l6 10h7M6 21h5m10-10h5" fill="none" stroke="var(--accent-ink)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" /></svg><b>{{ brand }}</b></header>
+      <form (ngSubmit)="go()">
+        <h1>{{ forced() ? 'Choose your password' : code2() ? 'Enter your code' : 'Sign in' }}</h1><p class="muted">{{ forced() ? 'You signed in with a temporary password. Pick your own to continue.' : code2() ? 'Open your authenticator app and type the 6 digits.' : 'Use the email and password from your administrator.' }}</p>
+        @if (forced()) {
+          <label class="field"><span>New password</span><span class="pw"><input class="in" [type]="see() ? 'text' : 'password'" name="n" autocomplete="new-password" [(ngModel)]="fresh" required autofocus><button type="button" (click)="see.set(!see())">{{ see() ? 'Hide' : 'Show' }}</button></span></label><p class="help">At least 10 characters.</p>
+        } @else {
+          <div class="stack" [hidden]="code2()">
+            <label class="field"><span>Email</span><input class="in" type="email" name="e" autocomplete="username" [(ngModel)]="email" required autofocus></label>
+            <label class="field"><span>Password</span><span class="pw"><input class="in" [type]="see() ? 'text' : 'password'" name="p" autocomplete="current-password" [(ngModel)]="password" (keyup)="caps.set(!!$event.getModifierState?.('CapsLock'))" required><button type="button" (click)="see.set(!see())" [attr.aria-pressed]="see()">{{ see() ? 'Hide' : 'Show' }}</button></span></label>
+            @if (caps()) { <p class="help">Caps Lock is on.</p> }
+          </div>
+          @if (code2()) { <label class="field"><span>6-digit code</span><input class="in code num" name="c" inputmode="numeric" autocomplete="one-time-code" maxlength="6" [(ngModel)]="code" autofocus></label> }
+        }
+        @if (error()) { <p class="note bad" role="alert">{{ error() }}</p> }
+        <button class="btn main" [disabled]="busy()">{{ busy() ? 'One moment' : forced() ? 'Save password' : code2() ? 'Confirm' : 'Sign in' }}</button>
+        @if (code2() && !forced()) { <button type="button" class="btn quiet" (click)="code2.set(false); code = ''; error.set('')">Use another account</button> }
+        @else if (!forced()) { <p class="help">Forgot your password? Your administrator can set a new one under Team, People.</p> }
+      </form>
+      <footer>@if (up() !== null) { <i [class]="'dot ' + (up() ? 'free' : 'bad')"></i>{{ up() ? 'Phone system is running' : 'Phone system is not reachable' }} }</footer>
     </section>
-    <form (ngSubmit)="go()">
-      <h1>{{ brand }}</h1><p class="muted">{{ forced() ? 'Choose your own password to continue.' : 'Sign in to your workspace.' }}</p>
-      @if (forced()) {
-        <label class="field"><span>New password</span><input class="in" type="password" name="n" autocomplete="new-password" [(ngModel)]="fresh" required></label>
-      } @else {
-        <label class="field"><span>Email</span><input class="in" type="email" name="e" autocomplete="username" [(ngModel)]="email" required autofocus></label>
-        <label class="field"><span>Password</span><input class="in" type="password" name="p" autocomplete="current-password" [(ngModel)]="password" required></label>
-        @if (code2()) { <label class="field"><span>6-digit code</span><input class="in" name="c" inputmode="numeric" autocomplete="one-time-code" maxlength="6" [(ngModel)]="code"></label> }
-      }
-      @if (error()) { <p class="err" role="alert">{{ error() }}</p> }
-      <button class="btn main" [disabled]="busy()">{{ forced() ? 'Save password' : 'Sign in' }}</button>
-    </form>`,
+    <section class="board" aria-hidden="true">
+      <h2>Every call, message and order reaches the right person.</h2>
+      <svg viewBox="0 0 720 520">
+        @for (r of rows; track r) { <line x1="0" x2="720" [attr.y1]="r" [attr.y2]="r" /> }
+        @for (c of cords; track c.d) { <path class="cord" pathLength="1" [attr.d]="c.d" [attr.stroke]="c.c" [style.animation-delay]="c.t" /> }
+        @for (j of left; track j[0]) { <g [attr.transform]="'translate(0 ' + j[1] + ')'"><rect x="0" y="-21" width="186" height="42" rx="7" /><circle cx="186" r="8" /><circle class="hole" cx="186" r="3" /><text x="16" y="5">{{ j[0] }}</text></g> }
+        @for (j of right; track j[0]) { <g [attr.transform]="'translate(534 ' + j[1] + ')'"><rect x="0" y="-21" width="186" height="42" rx="7" /><circle r="8" /><circle class="hole" r="3" /><text x="24" y="5">{{ j[0] }}</text></g> }
+      </svg>
+    </section>`,
   styles: `
-    :host { display: grid; grid-template-columns: 1.25fr 1fr; min-height: 100dvh; background: var(--surface); }
-    .art { background: #0d2f30; position: relative; overflow: hidden; } svg { position: absolute; inset: 0; width: 100%; height: 100%; }
-    .art p { position: absolute; left: 48px; right: 48px; bottom: 44px; color: #fff; font-size: clamp(26px, 3vw, 40px); line-height: 1.12; font-weight: 640; letter-spacing: -.02em; max-width: 13ch; text-shadow: 0 0 24px #0d2f30, 0 0 8px #0d2f30; }
-    .cars rect { offset-rotate: auto; animation: ride 9s linear infinite; } .cars rect:nth-child(1) { offset-path: path('M-40 300H180l180 260H840'); } .cars rect:nth-child(2) { offset-path: path('M-40 690H300l90-130H840'); animation-duration: 12s; animation-delay: -5s; } .cars rect:nth-child(3) { offset-path: path('M-40 430H330l90-130H560l90-130H840'); animation-duration: 11s; animation-delay: -8s; }
-    @keyframes ride { from { offset-distance: 0%; } to { offset-distance: 100%; } }
-    form { align-self: center; justify-self: center; width: min(350px, calc(100vw - 40px)); display: grid; gap: 14px; } h1 { font-size: 30px; } h1 + p { margin: -10px 0 8px; } .in { height: 42px; } .btn { height: 42px; margin-top: 4px; }
-    @media (max-width: 820px) { :host { grid-template-columns: 1fr; grid-template-rows: 30vh 1fr; } .art p { font-size: 24px; left: 20px; bottom: 16px; } form { align-self: start; margin-top: 28px; } }`,
+    :host { display: grid; grid-template-columns: minmax(420px, 5fr) 7fr; min-height: 100dvh; background: var(--surface); }
+    .side { display: grid; grid-template-rows: auto 1fr auto; padding: 30px clamp(24px, 4vw, 56px); } header { display: flex; align-items: center; gap: 11px; font-size: 16px; } header b { font-weight: 600; }
+    form { align-self: center; justify-self: center; width: 100%; max-width: 360px; display: grid; gap: 15px; padding: 32px 0; } h1 { font-size: 29px; letter-spacing: -.02em; } h1 + p { margin: -9px 0 8px; font-size: 14.5px; }
+    .in, .btn { height: 42px; font-size: 14.5px; } .btn { margin-top: 3px; } .pw { position: relative; display: block; margin: 0; } .pw .in { padding-right: 62px; } .pw button { position: absolute; right: 4px; top: 4px; height: 34px; padding: 0 11px; border-radius: 5px; color: var(--accent); font-weight: 550; font-size: 13px; } .pw button:hover { background: var(--accent-soft); } .code { font-size: 21px; letter-spacing: .3em; text-align: center; } .help { margin: 0; } .stack[hidden] { display: none; }
+    footer { display: flex; align-items: center; gap: 9px; color: var(--ink-2); min-height: 20px; font-size: 13px; }
+    .board { background: light-dark(#111c35, #0a101d); color: #fff; padding: clamp(28px, 4.5vw, 72px); display: grid; align-content: center; gap: clamp(28px, 6vh, 64px); overflow: hidden; } h2 { font-size: clamp(26px, 2.7vw, 40px); line-height: 1.16; font-weight: 600; letter-spacing: -.022em; max-width: 17ch; text-wrap: balance; }
+    svg { display: block; } .board svg { width: 100%; max-width: 760px; } .board line { stroke: #1d2b4d; } .board rect { fill: #1a294b; stroke: #2f4170; } .board circle { fill: #c3cfeb; } .board .hole { fill: #111c35; } .board text { fill: #e3e9f7; font: 500 15.5px var(--font); }
+    .cord { fill: none; stroke-width: 6; stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: 1; animation: patch 14s cubic-bezier(.6, 0, .2, 1) infinite backwards; } @keyframes patch { 0% { stroke-dashoffset: 1; } 8%, 72% { stroke-dashoffset: 0; } 80%, 100% { stroke-dashoffset: -1; } }
+    @media (prefers-reduced-motion: reduce) { .cord { animation: none; stroke-dashoffset: 0; } }
+    @media (max-width: 900px) { :host { grid-template-columns: 1fr; } .board { display: none; } .side { padding: 22px 22px 18px; } form { align-self: start; margin-top: 6vh; } }`,
 })
 export class Login {
   private api = inject(Api); private router = inject(Router);
   brand = BRAND; email = ''; password = ''; code = ''; fresh = '';
+  see = signal(false); caps = signal(false); up = signal<boolean | null>(null);
+  left = [['Phone call', 60], ['WhatsApp message', 160], ['Shop order', 260], ['Web form', 360], ['Missed call', 460]]; right = [['Sales', 60], ['Support', 160], ['Order desk', 260], ['Ayesha, 102', 360], ['Callback list', 460]]; rows = [10, 110, 210, 310, 410, 510];
+  cords = [[60, 160, '#6f97ff', 0], [160, 60, '#f3b14b', 1.6], [260, 260, '#b39bfa', 3.1], [360, 460, '#ec92d2', 4.4], [460, 360, '#5bbcf5', 5.9]].map(([a, b, c, t]) => ({ d: `M192 ${a}C340 ${a} 380 ${b} 528 ${b}`, c, t: t + 's' }));
+  constructor() { fetch('/healthz').then((r) => r.json()).then((h) => this.up.set(!!h.asterisk)).catch(() => this.up.set(false)); }
   code2 = signal(false); error = signal(''); busy = signal(false);
   forced = signal(!!this.api.me()?.['must_change_password']);
   async go() {
@@ -50,7 +65,7 @@ export class Login {
       else await this.api.login(this.email, this.password, this.code);
       if (this.api.me()?.['must_change_password']) { this.forced.set(true); this.busy.set(false); return; }
       this.router.navigateByUrl(home(this.api));
-    } catch (e) { if (e instanceof ApiError && e.code === 'code_needed') this.code2.set(true); this.error.set((e as Error).message); }
+    } catch (e) { const ask = e instanceof ApiError && e.code === 'code_needed' && !this.code2(); if (ask) this.code2.set(true); this.error.set(ask ? '' : (e as Error).message); }
     this.busy.set(false);
   }
 }

@@ -32,7 +32,7 @@ const MODULE: Record<string, [string, string]> = {
       <label><sy-icon name="search" /><input #i placeholder="Search people, deals, tickets, pages, or type a number to call" aria-label="Search" (input)="find(i.value)" (keydown)="key($event)" autocomplete="off"></label>
       <ul>@for (r of rows(); track $index; let n = $index) { <li [class.on]="n === at()" (mouseenter)="at.set(n)" (click)="go(r)"><sy-icon [name]="icon(r['type'])" /><span class="cut grow">{{ r['label'] }}</span><small>{{ r['hint'] }}</small></li> } @empty { <li class="none">{{ q() ? 'Nothing found' : 'Type at least two letters' }}</li> }</ul>
     </dialog>`,
-  styles: `dialog{width:min(620px,calc(100vw - 24px));margin:12vh auto auto;border:0;border-radius:14px;padding:0;background:var(--raised);color:var(--ink);box-shadow:var(--pop)}dialog::backdrop{background:rgb(6 20 19/.45)}label{display:flex;gap:11px;align-items:center;padding:0 18px;border-bottom:1px solid var(--line);color:var(--ink-3)}input{flex:1;height:56px;border:0;background:none;outline:0;font-size:16px;color:var(--ink)}ul{padding:7px;max-height:50vh;overflow:auto}li{display:flex;gap:11px;align-items:center;padding:9px 11px;border-radius:8px;cursor:pointer}li.on{background:var(--accent-soft)}small{color:var(--ink-3)}.none{color:var(--ink-3);cursor:default}`,
+  styles: `dialog{width:min(620px,calc(100vw - 24px));margin:12vh auto auto;border:0;border-radius:8px;padding:0;background:var(--raised);color:var(--ink);box-shadow:var(--pop)}dialog::backdrop{background:rgb(10 18 38 /.45)}label{display:flex;gap:11px;align-items:center;padding:0 18px;border-bottom:1px solid var(--line);color:var(--ink-3)}input{flex:1;height:56px;border:0;background:none;outline:0;font-size:16px;color:var(--ink)}ul{padding:7px;max-height:50vh;overflow:auto}li{display:flex;gap:11px;align-items:center;padding:9px 11px;border-radius:8px;cursor:pointer}li.on{background:var(--accent-soft)}small{color:var(--ink-3)}.none{color:var(--ink-3);cursor:default}`,
 })
 export class Search {
   private api = inject(Api); private router = inject(Router); private desk = inject(Desk);
@@ -73,6 +73,7 @@ export class Search {
           <button (click)="set('available')"><i class="dot free"></i>Available</button>
           @for (b of desk.data()?.['breaks'] ?? []; track b.id) { <button (click)="set('break', b.name)"><i class="dot ring"></i>{{ b.name }}<small>{{ b.max_minutes ? b.max_minutes + ' min' : '' }}</small></button> }
           <button (click)="set('offline')"><i class="dot"></i>Offline</button>
+          @if (queues().length) { <hr><p class="qh">My queues</p>@for (q of queues(); track q['id']) { <div class="q"><span class="grow cut">{{ q['name'] }}</span><button role="switch" class="sw" [attr.aria-checked]="inQueue(q)" [attr.aria-label]="'Signed in to ' + q['name']" (click)="desk.sign(q['id'], !inQueue(q))"><i></i></button></div> } }
           <hr>
           <p class="ph"><sy-icon name="phone" [size]="15" /><span class="grow">Extension {{ a['extension'] }}<small>{{ phoneText() }}</small></span>@if (phone.status() === 'elsewhere') { <button class="btn small" (click)="phone.start(true)">Use here</button> }</p>
           @if (phone.status() !== 'desk') {
@@ -82,8 +83,8 @@ export class Search {
           }
         </div> }
     }`,
-  styles: `:host{position:relative}.pill{display:flex;align-items:center;gap:8px;height:36px;padding:0 12px;border-radius:18px;font-weight:600;background:var(--away-bg)}.pill span{font-weight:500;opacity:.8}.free{background:var(--free-bg)}.ring{background:var(--ring-bg)}.busy{background:var(--busy-bg)}.wrapup{background:var(--wrap-bg)}.dot.free{background:var(--free)}.dot.ring{background:var(--ring)}.dot.busy{background:var(--busy)}.dot.wrapup{background:var(--wrap)}
-    .menu{position:absolute;z-index:50;right:0;top:44px;width:270px;padding:7px;background:var(--raised);border:1px solid var(--line);border-radius:12px;box-shadow:var(--pop);display:grid}.menu>button{display:flex;gap:10px;align-items:center;padding:8px 10px;border-radius:7px;text-align:left;font-weight:540}.menu>button:hover{background:var(--sunk)}small{color:var(--ink-3);margin-left:auto}.ph{display:flex;gap:9px;align-items:center;padding:6px 10px}.ph small{display:block}hr{border:0;border-top:1px solid var(--line);margin:6px 0;width:100%}label{padding:5px 10px;font-size:12.500px;color:var(--ink-2);display:grid;gap:3px}`,
+  styles: `:host{position:relative}.pill{display:flex;align-items:center;gap:8px;height:34px;padding:0 11px;border-radius:6px;font-weight:600;background:var(--away-bg)}.pill span{font-weight:500;opacity:.8}.free{background:var(--free-bg)}.ring{background:var(--ring-bg)}.busy{background:var(--busy-bg)}.wrapup{background:var(--wrap-bg)}.dot.free{background:var(--free)}.dot.ring{background:var(--ring)}.dot.busy{background:var(--busy)}.dot.wrapup{background:var(--wrap)}
+    .menu{position:absolute;z-index:50;right:0;top:44px;width:270px;padding:7px;background:var(--raised);border:1px solid var(--line);border-radius:8px;box-shadow:var(--pop);display:grid}.menu>button{display:flex;gap:10px;align-items:center;padding:8px 10px;border-radius:7px;text-align:left;font-weight:540}.menu>button:hover{background:var(--sunk)}small{color:var(--ink-3);margin-left:auto}.ph{display:flex;gap:9px;align-items:center;padding:6px 10px}.ph small{display:block}.q{display:flex;align-items:center;gap:10px;padding:6px 10px}.qh{padding:4px 10px;font-size:12px;font-weight:550;color:var(--ink-3)}hr{border:0;border-top:1px solid var(--line);margin:6px 0;width:100%}label{padding:5px 10px;font-size:12.500px;color:var(--ink-2);display:grid;gap:3px}`,
 })
 export class MeState {
   desk = inject(Desk); phone = this.desk.phone; open = signal(false);
@@ -91,6 +92,7 @@ export class MeState {
   secs = computed(() => since(this.desk.agent()?.['since']));
   phoneText = computed(() => ({ ready: 'Ready in this browser', connecting: 'Connecting', elsewhere: 'Open in another tab', desk: 'Desk phone' + (this.desk.agent()?.['registered'] ? '' : ', not connected'), none: 'No extension', failed: 'Connecting again', off: 'Off' } as Row)[this.phone.status()]);
   words = (s: string) => STATE[s]?.[0] ?? s;
+  queues = computed<Row[]>(() => this.desk.data()?.['queues'] ?? []); inQueue = (q: Row) => (this.desk.agent()?.['signed_in'] ?? []).includes(q['id']);
   set(s: string, r = '') { this.open.set(false); this.desk.state(s, r); }
   out(e: FocusEvent) { if (e.relatedTarget && !(e.currentTarget as HTMLElement).contains(e.relatedTarget as Node)) this.open.set(false); }
   @HostListener('document:click', ['$event']) away(e: MouseEvent) { if (this.open() && !(e.target as HTMLElement).closest('sy-me-state')) this.open.set(false); }
@@ -101,7 +103,7 @@ export class MeState {
   template: `
     <a class="sr" href="#main">Skip to content</a>
     <nav [class.slim]="slim() && !solo()" [class.show]="drawer()" [class.peek]="peek()" [class.solo]="solo()" aria-label="Main" (mouseleave)="peek.set(false)">
-      <div class="mods"><a class="mark" routerLink="/" [title]="brand"><svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true"><path d="M5 10h8l6 12h8M5 22h6m10-12h6" fill="none" stroke="#7fd6c8" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" /></svg><span class="sr">{{ brand }}</span></a>
+      <div class="mods"><a class="mark" routerLink="/" [title]="brand"><svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true"><path d="M5 10h8l6 12h8M5 22h6m10-12h6" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" /></svg><span class="sr">{{ brand }}</span></a>
         @for (g of groups(); track g[0]) { <button [class.on]="here() === g[0]" [class.look]="shown() === g[0]" [attr.aria-pressed]="shown() === g[0]" [attr.aria-label]="g[0]" (click)="look(g[0])"><sy-icon [name]="mod[g[0]]?.[0] ?? 'grid'" [size]="21" /><span>{{ mod[g[0]]?.[1] ?? g[0] }}</span>@if (count(g[1]); as b) { <em class="num">{{ b > 99 ? '99+' : b }}</em> }</button> }
         <button class="fold" (click)="fold()" [attr.aria-label]="slim() ? 'Keep the menu open' : 'Narrow menu'"><sy-icon [name]="slim() ? 'right' : 'left'" [size]="18" /></button></div>
       <div class="menu"><h2>{{ solo() ? brand : shown() }}</h2>
@@ -113,7 +115,7 @@ export class MeState {
       @if (api.acting()) { <div class="acting">You are working inside {{ api.company()?.['name'] }} as platform administrator. <button (click)="back()">Back to the platform</button></div> }
       <header>
         <button class="icon burger" (click)="drawer.set(true)" aria-label="Menu"><sy-icon name="menu" /></button>
-        @if (api.company() && !api.me()?.['client']) { <button class="find" (click)="search.show()"><sy-icon name="search" [size]="16" /><span>Search or call</span><kbd>Ctrl K</kbd></button> }
+        @if (api.company() && !api.me()?.['client']) { <span class="where">{{ api.company()?.['name'] }}<i>/</i>{{ here() }}</span><button class="find" (click)="search.show()"><sy-icon name="search" [size]="16" /><span>Search or call</span><kbd>Ctrl K</kbd></button> }
         <div class="strip" aria-label="Live calls">
           @for (c of calls(); track c['id']) { <a [routerLink]="'/floor'" [class]="'cap ' + capTone(c)" [title]="(c['name'] || c['phone']) + (c['user'] ? ' with ' + c['user'] : '')"><i></i><span class="cut">{{ c['name'] || c['phone'] }}</span><b class="num">{{ secs(c) | clock }}</b></a> }
           @if (more()) { <a class="cap" routerLink="/floor">+{{ more() }}</a> }
@@ -139,26 +141,27 @@ export class MeState {
     <sy-search #search />`,
   styles: `
     :host { display: flex; height: 100dvh; overflow: hidden; }
-    nav { display: flex; flex: none; z-index: 40; position: relative; color: var(--rail-ink); }
-    .mods { width: 76px; background: var(--rail); display: flex; flex-direction: column; align-items: stretch; gap: 2px; padding: 0 6px; overflow-y: auto; scrollbar-width: none; } .mark { display: grid; place-items: center; height: 58px; flex: none; }
-    .mods button { position: relative; display: grid; justify-items: center; align-content: center; gap: 3px; min-height: 56px; flex: 0 1 60px; border-radius: 12px; font-size: 11.5px; font-weight: 560; color: #93b3ae; transition: background .12s; } .mods button:hover { background: #15393a; color: #fff; } .mods .look { background: #15393a; color: #fff; } .mods .on sy-icon { color: #7fd6c8; } .mods .on::before { content: ''; position: absolute; left: -6px; top: 14px; bottom: 14px; width: 3px; border-radius: 0 3px 3px 0; background: #7fd6c8; }
-    .mods .fold { margin-top: auto; flex: 0 0 40px; min-height: 40px; }
-    .menu { width: 208px; background: light-dark(#103838, #0d2222); padding: 0 10px 16px; overflow-y: auto; scrollbar-color: #24494a transparent; } .menu h2 { color: #fff; height: 58px; display: flex; align-items: center; padding: 0 10px; font-size: 16.5px; letter-spacing: -.01em; } h3 { font-size: 12.5px; font-weight: 580; color: #7fa09c; padding: 14px 10px 4px; }
-    .menu a { display: flex; align-items: center; gap: 11px; height: 36px; padding: 0 10px; border-radius: 8px; color: inherit; font-weight: 520; } .menu a:hover { background: #194747; text-decoration: none; color: #fff; } .menu a.on { background: #215452; color: #fff; } .menu a.on sy-icon { color: #7fd6c8; }
-    .menu span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; } em { margin-left: auto; font-style: normal; font-size: 12px; font-weight: 650; background: #f3b14b; color: #2a1a00; border-radius: 9px; padding: 0 7px; line-height: 18px; } .mods em { position: absolute; top: 6px; left: calc(50% + 6px); padding: 0 5px; line-height: 16px; font-size: 11px; }
-    .slim .menu { position: absolute; left: 76px; top: 0; bottom: 0; visibility: hidden; translate: -14px; opacity: 0; transition: .14s; box-shadow: var(--pop); } .slim.peek .menu { visibility: visible; translate: 0; opacity: 1; }
-    .solo .mods { display: none; } .solo .menu { background: var(--rail); }
+    nav { display: flex; flex: none; z-index: 40; position: relative; }
+    .mods { width: 72px; background: var(--rail); display: flex; flex-direction: column; align-items: stretch; gap: 2px; padding: 0 6px; overflow-y: auto; scrollbar-width: none; } .mark { display: grid; place-items: center; height: 52px; flex: none; }
+    .mods button { position: relative; display: grid; justify-items: center; align-content: center; gap: 3px; min-height: 52px; flex: 0 1 56px; border-radius: 6px; font-size: 11px; font-weight: 500; color: var(--rail-ink); transition: background .12s; } .mods button:hover { background: rgb(255 255 255 / .07); color: #fff; } .mods .look { background: var(--rail-on); color: #fff; } .mods .on::before { content: ''; position: absolute; left: -6px; top: 10px; bottom: 10px; width: 3px; border-radius: 0 2px 2px 0; background: #8fb0ff; }
+    .mods .fold { margin-top: auto; flex: 0 0 38px; min-height: 38px; }
+    .menu { width: 212px; background: var(--surface); border-right: 1px solid var(--line); padding: 0 8px 16px; overflow-y: auto; } .menu h2 { height: 52px; display: flex; align-items: center; padding: 0 10px; font-size: 14.5px; } h3 { font-size: 12px; font-weight: 550; color: var(--ink-3); padding: 14px 10px 4px; margin-top: 8px; border-top: 1px solid var(--line); }
+    .menu a { position: relative; display: flex; align-items: center; gap: 10px; height: 33px; padding: 0 10px; border-radius: 6px; color: var(--ink-2); font-weight: 480; } .menu a:hover { background: var(--sunk); text-decoration: none; color: var(--ink); } .menu a.on { background: var(--accent-soft); color: var(--accent); font-weight: 580; }
+    .menu span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; } em { margin-left: auto; font-style: normal; font-size: 11.5px; font-weight: 600; background: #f3b14b; color: #2a1a00; border-radius: 9px; padding: 0 7px; line-height: 18px; } .mods em { position: absolute; top: 5px; left: calc(50% + 6px); padding: 0 5px; line-height: 16px; font-size: 11px; }
+    .slim .menu { position: absolute; left: 72px; top: 0; bottom: 0; visibility: hidden; translate: -14px; opacity: 0; transition: .14s; box-shadow: var(--pop); } .slim.peek .menu { visibility: visible; translate: 0; opacity: 1; }
+    .solo .mods { display: none; }
     .main { flex: 1; display: flex; flex-direction: column; min-width: 0; }
-    header { display: flex; align-items: center; gap: 12px; height: 58px; flex: none; padding: 0 clamp(12px, 2vw, 24px); background: var(--surface); border-bottom: 1px solid var(--line); }
-    .find { display: flex; align-items: center; gap: 9px; height: 36px; padding: 0 9px 0 12px; border-radius: 9px; background: var(--sunk); color: var(--ink-3); width: 218px; flex: none; } .find kbd { margin-left: auto; font: 500 11.5px var(--font); border: 1px solid var(--line); background: var(--surface); border-radius: 5px; padding: 1px 5px; }
+    header { display: flex; align-items: center; gap: 12px; height: 52px; flex: none; padding: 0 clamp(12px, 1.8vw, 28px); background: var(--surface); border-bottom: 1px solid var(--line); }
+    .where { color: var(--ink-3); white-space: nowrap; flex: none; } .where b { color: var(--ink); font-weight: 550; } .where i { font-style: normal; margin: 0 7px; }
+    .find { display: flex; align-items: center; gap: 9px; height: 34px; padding: 0 8px 0 11px; border-radius: 6px; border: 1px solid var(--line); background: var(--ground); color: var(--ink-3); width: 250px; flex: none; } .find:hover { border-color: var(--edge); } .find kbd { margin-left: auto; font: 500 11px var(--font); border: 1px solid var(--line); background: var(--surface); border-radius: 4px; padding: 1px 5px; }
     .strip { flex: 1; display: flex; gap: 6px; overflow: hidden; } .cap { display: flex; align-items: center; gap: 7px; height: 30px; padding: 0 10px; border-radius: 15px; background: var(--away-bg); font-size: 12.5px; font-weight: 560; color: var(--ink); max-width: 190px; flex: none; animation: rise .2s; } .cap:hover { text-decoration: none; filter: brightness(.97); } .cap i { width: 7px; height: 7px; border-radius: 50%; background: var(--away); flex: none; } .cap b { font-weight: 500; color: var(--ink-2); }
     .cap.busy { background: var(--busy-bg); } .cap.busy i { background: var(--busy); } .cap.ring { background: var(--ring-bg); } .cap.ring i { background: var(--ring); animation: pulse 1.1s infinite; } .cap.free { background: var(--free-bg); } .cap.free i { background: var(--free); }
     .user { position: relative; } .pop { position: absolute; z-index: 50; right: 0; top: 44px; width: 236px; padding: 8px; background: var(--raised); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--pop); display: grid; gap: 4px; } .pop p { padding: 6px 10px; } .pop small { display: block; color: var(--ink-3); } .pop .seg { display: flex; } .pop .seg button { flex: 1; } .pop > a, .pop > button { display: flex; gap: 10px; align-items: center; padding: 8px 10px; border-radius: 7px; color: var(--ink); } .pop > a:hover, .pop > button:hover { background: var(--sunk); text-decoration: none; }
     main { flex: 1; overflow-y: auto; outline: 0; } .acting { background: #f3b14b; color: #2a1a00; padding: 7px 24px; font-weight: 560; font-size: 13.5px; } .acting button { text-decoration: underline; font-weight: 650; }
-    .dock { position: fixed; right: 20px; bottom: 20px; z-index: 35; width: 352px; max-width: calc(100vw - 24px); display: grid; justify-items: end; } .dock sy-call, .dock sy-dialer { width: 100%; border-radius: 20px; box-shadow: var(--pop); animation: rise .18s; } .fab { width: 54px; height: 54px; border-radius: 50%; background: var(--accent); color: var(--accent-ink); display: grid; place-items: center; box-shadow: var(--pop); } .fab:hover { filter: brightness(1.1); }
+    .dock { position: fixed; right: 20px; bottom: 20px; z-index: 35; width: 352px; max-width: calc(100vw - 24px); display: grid; justify-items: end; } .dock sy-call, .dock sy-dialer { width: 100%; border-radius: 12px; box-shadow: var(--pop); animation: rise .18s; } .fab { width: 52px; height: 52px; border-radius: 14px; background: var(--accent); color: var(--accent-ink); display: grid; place-items: center; box-shadow: var(--pop); } .fab:hover { filter: brightness(1.1); }
     .min { background: var(--raised); margin-bottom: 6px; box-shadow: var(--shadow); } .mini { display: flex; gap: 9px; align-items: center; height: 42px; padding: 0 16px; border-radius: 21px; background: var(--raised); box-shadow: var(--pop); font-weight: 600; }
-    .burger { display: none; } .veil { position: fixed; inset: 0; background: rgb(6 20 19 / .5); z-index: 39; }
-    @media (max-width: 900px) { nav { position: fixed; inset: 0 auto 0 0; translate: -101%; transition: translate .18s; } nav.show { translate: 0; } .burger { display: grid; } .find span, .find kbd { display: none; } .find { width: 36px; } .strip { visibility: hidden; } .mods .fold { display: none; } .slim .menu { position: static; visibility: visible; translate: 0; opacity: 1; box-shadow: none; } }`,
+    .burger { display: none; } .veil { position: fixed; inset: 0; background: rgb(10 18 38 / .5); z-index: 39; }
+    @media (max-width: 900px) { nav { position: fixed; inset: 0 auto 0 0; translate: -101%; transition: translate .18s; } nav.show { translate: 0; } .burger { display: grid; } .find span, .find kbd { display: none; } .find { width: 36px; } .where { display: none; } .strip { visibility: hidden; } .mods .fold { display: none; } .slim .menu { position: static; visibility: visible; translate: 0; opacity: 1; box-shadow: none; } }`,
 })
 export class Shell {
   api = inject(Api); desk = inject(Desk); live = inject(Live); private router = inject(Router); private ui = inject(Ui);
@@ -192,7 +195,7 @@ export class Shell {
     this.live.on('inbox', () => { clearTimeout(t); t = setTimeout(count, 600); });
     effect(() => { if (this.live.up()) count(); });
   }
-  badge(k: string): number { return k === 'inbox' ? this.unread() : k === 'callbacks' ? (this.desk.data()?.['callbacks'] ?? []).filter((c: Row) => c['due']).length : k === 'floor' ? (this.desk.floor()?.['queues'] ?? []).reduce((a: number, q: Row) => a + q['waiting'].length, 0) : 0; }
+  badge(k: string): number { return k === 'inbox' ? this.unread() : k === 'callbacks' ? (this.desk.data()?.['callbacks'] ?? []).filter((c: Row) => c['due']).length : k === 'control' ? (this.desk.floor()?.['queues'] ?? []).reduce((a: number, q: Row) => a + q['waiting'].length, 0) : 0; }
   fold() { this.slim.set(!this.slim()); localStorage.setItem('sy.slim', this.slim() ? '1' : '0'); }
   back() { this.api.leave(); location.assign('/platform'); }
   @HostListener('document:keydown', ['$event']) hot(e: KeyboardEvent) { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k' && this.api.company()) { e.preventDefault(); this.search().show(); } }

@@ -70,6 +70,8 @@ export class Desk {
     if (s === 'available') this.phone.wake();
     return this.ui.run(this.api.post('/desk/state', { state: s, reason }));
   }
+  /** Sign in to or out of one of my queues, or all of them with 0. */
+  sign(queue_id: number, signed_in: boolean) { return this.ui.run(this.api.put('/desk/queues', { queue_id, signed_in }).then(() => true)); }
   async dial(number: string) {
     if (!number?.trim() || this.dialing()) return;
     this.phone.wake();

@@ -13,12 +13,7 @@ import { CHARTS } from '../kit/charts';
       <div class="head"><div><h1>{{ hello }}, {{ (api.me()?.['name'] || '').split(' ')[0] }}</h1><p>{{ today }}</p></div></div>
       @if (d(); as d) {
         @if (d['team']; as t) {
-          <section class="day">
-            @if (t.answered + t.abandoned) { <sy-ring [value]="pct(t.answered, t.answered + t.abandoned)" label="answered" color="#7fd6c8" /> }
-            <div class="n"><b class="num">{{ t.calls | money }}</b><span>calls today</span></div>
-            <div class="n"><b class="num">{{ t.avg_wait | span }}</b><span>average wait</span></div>
-            <div class="n"><b class="num">{{ t.abandoned }}</b><span>hung up while waiting</span></div>
-            @if (desk.floor(); as f) { <a class="n live" routerLink="/floor"><b class="num">{{ f['calls'].length }}</b><span>on the line now</span></a> }
+          <section class="kpis"><div><b>{{ t.calls | money }}</b><span>Calls today</span></div><div><b>{{ t.answered + t.abandoned ? pct(t.answered, t.answered + t.abandoned) + '%' : 'n/a' }}</b><span>Answered</span></div><div><b>{{ t.avg_wait | span }}</b><span>Average wait</span></div><div [class.late]="t.abandoned"><b>{{ t.abandoned }}</b><span>Hung up while waiting</span></div>@if (desk.floor(); as f) { <a routerLink="/floor"><b>{{ f['calls'].length }}</b><span>On the line now</span></a> }
           </section> }
         <div class="g">
           @if (d['hours']) { <section class="panel w2"><header><h2>Calls by hour</h2></header><div class="pad">@if (!d['team']?.calls) { <p class="faint">The first call of the day starts this chart.</p> } @else { <sy-chart [rows]="hours()" x="hour" [series]="inout" label="Calls by hour today" [height]="230" /> }</div></section> }
@@ -30,13 +25,12 @@ import { CHARTS } from '../kit/charts';
           @if (d['orders']; as o) { <section class="panel"><header><h2>Orders today</h2><a routerLink="/orders">Open</a></header><div class="pad"><b class="huge num">{{ o.today }}</b><div class="split" role="img" [attr.aria-label]="o.confirmed + ' confirmed, ' + o.cancelled + ' cancelled'">@if (o.confirmed) { <i style="background:var(--s1)" [style.flex]="o.confirmed"></i> }@if (o.cancelled) { <i style="background:var(--s4)" [style.flex]="o.cancelled"></i> }@if (o.today - o.confirmed - o.cancelled > 0) { <i style="background:var(--line)" [style.flex]="o.today - o.confirmed - o.cancelled"></i> }</div><p class="key"><span><i style="background:var(--s1)"></i>{{ o.confirmed }} confirmed</span><span><i style="background:var(--s4)"></i>{{ o.cancelled }} cancelled</span></p>@if (o.waiting) { <p class="note warn">{{ o.waiting }} customers wait for a person.</p> }</div></section> }
           @if (d['deals']; as o) { <section class="panel"><header><h2>Pipeline</h2><a routerLink="/deals">Open</a></header><div class="pad"><b class="huge num">{{ sh(o.open) }}</b><p class="muted">in {{ o.n }} open deals</p><p class="won">{{ o.won | money }} won this month</p></div></section> }
         </div>
-      } @else { <div class="skeleton" style="height:150px;border-radius:14px"></div> }
+      } @else { <div class="skeleton" style="height:150px;border-radius:8px"></div> }
     </div>`,
   styles: `
-    .day{display:flex;align-items:center;gap:clamp(18px,4vw,60px);padding:20px 28px;border-radius:14px;background:var(--rail);color:#fff;margin-bottom:16px;flex-wrap:wrap}.day sy-ring{--sunk:#1f4a49;--ink-2:#a9c7c2}.n b{display:block;font-size:34px;font-weight:640;line-height:1.1;letter-spacing:-.02em}.n span{color:#a9c7c2}.live{margin-left:auto;color:#fff;background:#1a4a49;padding:14px 22px;border-radius:12px}.live:hover{text-decoration:none;background:#215856}.live b{color:#f3b14b}
     .g{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;align-items:stretch}.w2{grid-column:span 2}.tasks{padding:4px 16px}.tasks li{display:flex;gap:11px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}.tasks li:last-child{border:0}.tasks b{display:block;font-weight:560}small{font-size:12.500px;color:var(--ink-3)}.late{color:var(--bad)}.tick{width:20px;height:20px;border-radius:50%;border:2px solid var(--ink-3);flex:none}.tick:hover{background:var(--accent);border-color:var(--accent)}
     .bar{margin:6px 0 3px}.trio{display:grid;grid-template-columns:repeat(3,1fr);padding:18px 16px;gap:10px}.trio b{font-size:20px;font-weight:640;display:block}.trio span{color:var(--ink-2)}.me .btn{margin:0 16px 16px;display:flex}.huge{font-size:32px;font-weight:640;line-height:1.1}.split{display:flex;gap:2px;height:12px;margin:12px 0 8px}.split i{border-radius:3px}.key{display:flex;gap:14px;font-size:13px;color:var(--ink-2);margin-bottom:8px}.key span{display:flex;gap:6px;align-items:center}.key i{width:9px;height:9px;border-radius:3px}.won{margin-top:10px;font-weight:580;color:var(--free)}
-    @media(max-width:1100px){.g{grid-template-columns:1fr 1fr}}@media(max-width:720px){.g{grid-template-columns:1fr}.w2{grid-column:auto}.live{margin:0}}`,
+    @media(max-width:1100px){.g{grid-template-columns:1fr 1fr}}@media(max-width:720px){.g{grid-template-columns:1fr}.w2{grid-column:auto}}`,
 })
 export class Home {
   api = inject(Api); desk = inject(Desk); private ui = inject(Ui);

@@ -19,7 +19,7 @@ import { PIPES, Row } from '../core/util';
   styles: `
     dialog { position: fixed; inset: 0 0 0 auto; margin: 0; height: 100dvh; max-height: none; max-width: 100vw; border: 0; padding: 0; background: var(--ground); color: var(--ink); box-shadow: var(--pop); animation: slide .2s ease-out; }
     dialog.mid { inset: 0; margin: auto; height: fit-content; max-height: 90dvh; border-radius: 14px; animation: rise .16s ease-out; max-width: calc(100vw - 24px); overflow: hidden; }
-    dialog::backdrop { background: rgb(6 20 19 / .45); }
+    dialog::backdrop { background: rgb(10 18 38 / .45); }
     .in-box { display: flex; flex-direction: column; height: 100%; max-height: inherit; }
     .mid .in-box { max-height: 90dvh; }
     header { display: flex; align-items: center; gap: 8px; padding: 14px 14px 14px 20px; background: var(--surface); border-bottom: 1px solid var(--line); }
@@ -253,7 +253,7 @@ export class Player implements OnDestroy {
   template: `
     <div #pop popover="manual" class="toasts" role="status">@for (t of ui.toasts(); track t.id) { <div [class]="t.kind"><sy-icon [name]="t.kind === 'error' ? 'warn' : t.kind === 'info' ? 'info' : 'check'" /><span>{{ t.text }}</span><button class="icon" (click)="ui.drop(t.id)" aria-label="Dismiss"><sy-icon name="x" [size]="14" /></button></div> }</div>
     @if (ui.ask(); as a) { <sy-drawer [mid]="true" [width]="420" [title]="a.title" (close)="a.done(false)"><p class="muted">{{ a.text }}</p><ng-container foot><button class="btn" (click)="a.done(false)">Cancel</button><button class="btn" [class.solid-bad]="a.bad" [class.main]="!a.bad" (click)="a.done(true)">{{ a.yes }}</button></ng-container></sy-drawer> }`,
-  styles: `.toasts{position:fixed;inset:auto auto 20px 50%;translate:-50% 0;margin:0;border:0;padding:0;background:none;display:none;gap:8px;width:max-content;max-width:min(520px,calc(100vw - 24px));overflow:visible}.toasts:popover-open{display:grid}.toasts>div{display:flex;align-items:center;gap:10px;background:light-dark(#14211f,#e9efec);color:light-dark(#fff,#14211f);padding:7px 7px 7px 14px;border-radius:10px;box-shadow:var(--pop);animation:rise .18s;font-weight:520}.toasts .error{background:light-dark(#8f261f,#f6b9b2)}.icon{color:inherit;background:none!important;margin-left:auto}`,
+  styles: `.toasts{position:fixed;inset:auto auto 20px 50%;translate:-50% 0;margin:0;border:0;padding:0;background:none;display:none;gap:8px;width:max-content;max-width:min(520px,calc(100vw - 24px));overflow:visible}.toasts:popover-open{display:grid}.toasts>div{display:flex;align-items:center;gap:10px;background:light-dark(#191e28,#e9edf6);color:light-dark(#fff,#191e28);padding:7px 7px 7px 14px;border-radius:10px;box-shadow:var(--pop);animation:rise .18s;font-weight:520}.toasts .error{background:light-dark(#8f261f,#f6b9b2)}.icon{color:inherit;background:none!important;margin-left:auto}`,
 })
 export class Messages {
   ui = inject(Ui);
