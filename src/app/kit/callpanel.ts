@@ -59,7 +59,7 @@ export class Transfer {
           @if (phone.status() === 'desk') { <p class="note warn">Answer on your desk phone.</p> } @else {
           <div class="two"><button class="btn solid-good" (click)="phone.answer()"><sy-icon name="phone" />Answer</button><button class="btn solid-bad" (click)="phone.decline()"><sy-icon name="hangup" />Decline</button></div> }
         } @else {
-          @if (c['consult']) {
+          @if (c['consult'] === 'guest') { <p class="note">{{ c['consult_to'] }} asked you into this call.</p> } @else if (guest()) {} @else if (c['consult']) {
             <div class="consult"><p><b>{{ c['consult_to'] }}</b> {{ c['consult'] === 'talking' ? 'is on the line. The caller waits.' : 'is ringing.' }}</p>
               <div class="row wrap"><button class="btn small main" [disabled]="c['consult'] !== 'talking'" (click)="desk.act('consult_done')">Hand over</button><button class="btn small" [disabled]="c['consult'] !== 'talking'" (click)="desk.act('conference')">Join all</button><button class="btn small danger" (click)="desk.act('consult_cancel')">Back to caller</button></div></div>
           } @else if (c['members']) { <div class="consult"><p>Conference with {{ c['members'] + 2 }} people</p><button class="btn small" (click)="desk.act('consult_done')">Leave the call to them</button></div> }
@@ -112,7 +112,8 @@ export class CallPanel {
   pad = signal(false);
   call = this.desk.call;
   held = computed(() => this.call()?.['status'] === 'held');
-  talking = computed(() => ['talking', 'held'].includes(this.call()?.['status']));
+  guest = computed(() => ['guest', 'peer'].includes(this.call()?.['consult']));
+  talking = computed(() => !this.guest() && ['talking', 'held'].includes(this.call()?.['status']));
   secs = computed(() => { const c = this.call(); return since(c?.['connected'] ?? c?.['queued'] ?? c?.['started']); });
   label = computed(() => ({ ringing: 'Ringing', dialing: 'Calling', talking: 'Talking', held: 'On hold' } as Row)[this.call()?.['status']] ?? 'Connecting');
   inWrap = computed(() => this.desk.agent()?.['state'] === 'wrapup');

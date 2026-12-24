@@ -1,0 +1,29 @@
+// Browser tests against the running development server (call-b/scripts/dev-up.sh --seed) and the "world" Asterisk (call-b/tests/world/up.sh).
+const { chromium } = require('playwright'); const fs = require('fs'), path = require('path'); const { execFileSync } = require('child_process');
+const B = path.resolve(__dirname, '../../call-b'), URL_ = process.env.APP || 'http://localhost:8080';
+const pw = fs.readFileSync(B + '/run/dev.env', 'utf8').match(/^SEED_PASSWORD=(.*)$/m)[1].replace(/^['"]|['"]$/g, '');
+const shots = process.env.SHOTS || path.join(__dirname, '../shots'); fs.mkdirSync(shots, { recursive: true });
+let browser; const errors = [];
+exports.pw = pw; exports.errors = errors; exports.URL = URL_;
+exports.open = async (who, o = {}) => {
+  browser ??= await chromium.launch({ args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', '--autoplay-policy=no-user-gesture-required'] });
+  const c = await browser.newContext({ viewport: { width: o.w ?? 1440, height: o.h ?? 900 }, deviceScaleFactor: o.scale ?? 1, colorScheme: o.theme ?? 'light', permissions: ['microphone'] });
+  const p = await c.newPage(); p.setDefaultTimeout(9000);
+  p.on('console', (m) => m.type() === 'error' && !/401/.test(m.text()) && errors.push(who + ': ' + m.text().slice(0, 300)));
+  p.on('pageerror', (e) => errors.push(who + ' PAGE: ' + String(e.stack).slice(0, 500)));
+  p.on('dialog', (d) => d.accept().catch(() => 0));
+  p.go = async (u) => { await p.evaluate((x) => { history.pushState({}, '', x); dispatchEvent(new PopStateEvent('popstate', { state: {} })); }, u); };
+  p.shot = (n) => p.screenshot({ path: `${shots}/${n}.png` });
+  await p.goto(URL_ + '/login');
+  if (who) { await p.fill('input[type=email]', who.includes('@') ? who : who + '@northwind.test'); await p.fill('input[type=password]', pw); await p.click('button.main'); await p.waitForURL((u) => !u.pathname.startsWith('/login')); }
+  return p;
+};
+exports.api = (p, method, url, body) => p.evaluate(async ([m, u, b]) => {
+  const t = window.__t ?? (window.__t = (await (await fetch('/api/auth/refresh', { method: 'POST', headers: { 'X-Requested-With': 'x' } })).json()).access);
+  const r = await fetch('/api' + u, { method: m, headers: { Authorization: 'Bearer ' + t }, body: b ? JSON.stringify(b) : undefined }); const j = await r.json().catch(() => null); if (!r.ok) throw new Error(u + ' ' + r.status + ' ' + JSON.stringify(j)); return j;
+}, [method, url, body]);
+exports.callIn = (number, does, from) => execFileSync(B + '/tests/world/call.sh', [number, does, from]);
+exports.sql = (q) => execFileSync('psql', [fs.readFileSync(B + '/run/dev.env', 'utf8').match(/^DB_SYS_URL=(.*)$/m)[1].replace(/^['"]|['"]$/g, '').split('?')[0], '-Atc', q]).toString().trim();
+exports.pbx = (c) => execFileSync('asterisk', ['-C', B + '/run/etc/asterisk.conf', '-rx', c]).toString();
+exports.done = async () => { if (errors.length) { console.log('BROWSER ERRORS\n' + [...new Set(errors)].join('\n')); process.exitCode = 1; } await Promise.race([browser?.close(), new Promise((r) => setTimeout(r, 2500))]); process.exit(); };
+exports.ok = (c, m) => { console.log((c ? 'ok    ' : 'FAIL  ') + m); if (!c) process.exitCode = 1; };
