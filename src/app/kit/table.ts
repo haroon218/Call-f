@@ -49,6 +49,7 @@ import { BULK, Bulk } from './bulk';
                     @let v = val(f, r);
                     @if (f.kind === 'bool') { <span class="tag" [class.free]="v">{{ v ? 'Yes' : 'No' }}</span> }
                     @else if (isState(f)) { @if (v) { <span [class]="'tag ' + tone(v)">{{ says(f, v) }}</span> } }
+                    @else if (f.kind === 'ints' && f.ref) { {{ (r[f.name + '_names'] ?? []).slice(0, 3).join(', ') }}@if (v?.length > 3) { <span class="faint"> +{{ v.length - 3 }}</span> } }
                     @else if (f.kind === 'tags') { @for (t of (v || []).slice(0, 3); track t) { <span class="tag">{{ t }}</span>&ngsp; } @if (v?.length > 3) { <span class="faint">+{{ v.length - 3 }}</span> } }
                     @else if (v && (f.own === 'link' || f.name === 'website')) { <a [href]="v.includes('://') ? v : 'https://' + v" target="_blank" rel="noopener noreferrer" (click)="$event.stopPropagation()">{{ v.replace('https://', '') }}</a> }
                     @else if (v && f.name === 'phone' && res() !== 'dnc') { @if (first) { <b><sy-tel [n]="v" /></b> } @else { <sy-tel [n]="v" [who]="r['name'] || r['customer_name'] || ''" /> } }

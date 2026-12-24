@@ -190,13 +190,16 @@ export class Shell {
   capTone = (c: Row) => ({ talking: 'busy', held: 'ring', queued: 'ring', ringing: 'ring', parked: 'ring', dialing: 'free' } as Row)[c['status']] ?? '';
   constructor() {
     this.router.events.subscribe((e) => { if (e instanceof NavigationEnd) { this.url.set(e.urlAfterRedirects); this.menu.set(false); this.picked.set(''); } });
-    this.live.on('notice', (n) => (n.kind !== 'error' && n.conversation_id && +n.conversation_id === this.ui.chat) || this.ui.say(n.text, n.kind === 'error' ? 'error' : 'info', n.ticket_id ? ['/tickets', n.ticket_id] : n.call_id ? ['/calls', n.call_id] : undefined));
+    this.live.on('notice', (n) => (n.kind !== 'error' && n.conversation_id && +n.conversation_id === this.ui.chat) || this.ui.say(n.text, n.kind === 'error' ? 'error' : 'info', n.ticket_id ? ['/tickets', n.ticket_id] : n.call_id ? ['/calls', n.call_id] : n.path ? [n.path] : undefined));
     const count = () => this.api.can('inbox.view') && this.api.get('/inbox?size=1').then((r) => this.unread.set(r.unread.reduce((a: number, x: Row) => a + x['unread'], 0))).catch(() => 0);
     let t: any;
     this.live.on('inbox', () => { clearTimeout(t); t = setTimeout(count, 600); });
-    effect(() => { if (this.live.up()) count(); });
+    const todo = () => this.api.me()?.['company'] && !this.api.me()?.['client'] && this.api.get('/badges').then((r) => this.todo.set(r)).catch(() => 0); let t2: any; const soon = () => { clearTimeout(t2); t2 = setTimeout(todo, 700); };
+    this.live.on('alert', soon); this.live.on('changed', (e) => e['res'] === 'plan' && soon());
+    effect(() => { if (this.live.up()) { count(); todo(); } });
   }
-  badge(k: string): number { return k === 'inbox' ? this.unread() : k === 'callbacks' ? (this.desk.data()?.['callbacks'] ?? []).filter((c: Row) => c['due']).length : k === 'control' ? (this.desk.floor()?.['queues'] ?? []).reduce((a: number, q: Row) => a + q['waiting'].length, 0) : 0; }
+  private todo = signal<Row>({});
+  badge(k: string): number { return this.todo()[k] ? this.todo()[k] : k === 'inbox' ? this.unread() : k === 'callbacks' ? (this.desk.data()?.['callbacks'] ?? []).filter((c: Row) => c['due']).length : k === 'control' ? (this.desk.floor()?.['queues'] ?? []).reduce((a: number, q: Row) => a + q['waiting'].length, 0) : 0; }
   fold() { this.slim.set(!this.slim()); localStorage.setItem('sy.slim', this.slim() ? '1' : '0'); }
   back() { this.api.leave(); location.assign('/platform'); }
   @HostListener('document:keydown', ['$event']) hot(e: KeyboardEvent) { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k' && this.api.company()) { e.preventDefault(); this.search().show(); } }

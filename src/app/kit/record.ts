@@ -23,6 +23,9 @@ const JSONS: Record<string, { as: 'rows' | 'pairs' | 'words' | 'week' | 'conds';
   'ticket_targets.steps': { as: 'rows', add: 'Add step', blank: { at: 'late', minutes: 0, do: 'tell_lead', user_id: null }, cols: [{ key: 'minutes', label: 'Minutes', kind: 'num', width: '90px' }, { key: 'at', label: 'When', kind: 'enum', width: '120px', options: [['before', 'before'], ['late', 'too late']] }, { key: 'do', label: 'Do', kind: 'enum', options: [['tell_person', 'Tell the person'], ['tell_team', 'Tell the team'], ['tell_lead', 'Tell the lead of the team'], ['tell_user', 'Tell somebody else'], ['give_lead', 'Give it to the lead of the team'], ['give_user', 'Give it to somebody'], ['raise', 'Raise the priority']] }, { key: 'user_id', label: 'Person', kind: 'ref', ref: 'users', if: (r) => /_user$/.test(r['do']) }] },
   'lead_rules.conds': { as: 'conds' }, 'lead_rules.people': { as: 'rows', add: 'Add person', blank: { user_id: null, weight: 1 }, cols: [{ key: 'user_id', label: 'Person', kind: 'ref', ref: 'users' }, { key: 'weight', label: 'Share', kind: 'num', width: '84px' }] },
   'booking_pages.questions': { as: 'rows', add: 'Add question', blank: { name: '', need: false }, cols: [{ key: 'name', label: 'Question' }, { key: 'need', label: 'Answer', kind: 'enum', width: '150px', options: [[true as any, 'Must be answered'], [false as any, 'If they like']] }] },
+  'shift_kinds.parts': { as: 'rows', add: 'Add a break', blank: { name: 'Break', after: 120, minutes: 15 }, cols: [{ key: 'name', label: 'Name' }, { key: 'after', label: 'Minutes after the start', kind: 'num', width: '150px' }, { key: 'minutes', label: 'Length (minutes)', kind: 'num', width: '120px' }] },
+  'shifts.parts': { as: 'rows', add: 'Add a break', blank: { name: 'Break', after: 120, minutes: 15 }, cols: [{ key: 'name', label: 'Name' }, { key: 'after', label: 'Minutes after the start', kind: 'num', width: '150px' }, { key: 'minutes', label: 'Length (minutes)', kind: 'num', width: '120px' }] },
+  'boards.points': { as: 'rows', add: 'Add', blank: { what: null, points: 1 }, cols: [{ key: 'what', label: 'For each', kind: 'enum', options: [['calls_answered', 'Calls answered'], ['calls_made', 'Calls made and answered'], ['talk_minutes', 'Minutes on the phone'], ['callbacks_done', 'Callbacks done'], ['good_scores', 'Calls with a good score'], ['low_scores', 'Calls with a low score'], ['happy_calls', 'Calls with a happy customer'], ['shifts_in_time', 'Shifts begun in time'], ['chats_answered', 'Chats answered'], ['chat_stars', 'Chats with 4 or 5 stars'], ['tickets_solved', 'Tickets solved'], ['ticket_stars', 'Tickets with 4 or 5 stars'], ['deals_won', 'Deals won'], ['won_amount', 'Sales in thousands'], ['meetings_held', 'Meetings held'], ['tasks_done', 'Tasks done']] }, { key: 'points', label: 'Points', kind: 'num', width: '100px' }] },
   'qa_forms.criteria': { as: 'rows', add: 'Add question', blank: { label: '', max: 10, help: '', fatal: false }, cols: [{ key: 'label', label: 'Question', hint: 'Question, for example: Greets with the name of the company' }, { key: 'max', label: 'Points', kind: 'num', width: '84px' }, { key: 'fatal', label: 'No points', kind: 'enum', width: '150px', options: [[false as any, 'costs points'], [true as any, 'fails the call']] }, { key: 'help', label: 'How to judge', hint: 'How to judge it, for people and for the AI', below: true }] },
   'web_forms.fields': { as: 'words' },
   'wa_broadcasts.variables': { as: 'words' },
@@ -38,12 +41,15 @@ const JSONS: Record<string, { as: 'rows' | 'pairs' | 'words' | 'week' | 'conds';
 export const SAYS: Record<string, Record<string, string>> = {
   'ticket_teams.how': { none: 'Wait until somebody takes them', turns: 'Go to one person after the other', free: 'Go to the person with the fewest' }, 'ticket_boxes.how': { imap: 'We read the mailbox (IMAP)', forward: 'Your mail service forwards them' }, 'ticket_boxes.security': { tls: 'TLS (usually port 993)', starttls: 'STARTTLS (usually port 143)' }, 'tickets.status': { waiting: 'Waiting for the customer', hold: 'On hold', resolved: 'Solved' },
   'ticket_rules.sources': { person: 'Written by your team', email: 'Email', page: 'Support page', chat: 'Chat', call: 'Phone call', flow: 'Call flow', ai: 'AI', automation: 'Automation', api: 'Other system' },
+  'boards.period': { day: 'Day', week: 'Week', month: 'Month', dates: 'Never, it runs from day to day' }, 'boards.show': { all: 'All names and points', top: 'The first three, and themselves', own: 'Only themselves' }, 'leaves.state': { asked: 'Waits for an answer', denied: 'Refused', cancelled: 'Taken back' },
+  'alert_rules.what': { waiting: 'more callers wait than … people', wait: 'somebody waits longer than … seconds', in_time: 'fewer calls of today are answered in time than … %', lost: 'more callers of today hang up than … %', ready: 'fewer agents take calls than … people', away: 'more people with a shift are not signed in than … people', break: 'a break is longer than … minutes', wrapup: 'the work after a call is longer than … minutes', call: 'a call is longer than … minutes', busy: 'more calls come than … % of a usual half hour', chats: 'a chat waits for an answer longer than … minutes', phone: 'the phone system has a problem' },
   'qa_reviews.state': { open: 'Not checked', done: 'Checked', disputed: 'Not agreed' }, 'call_words.mode': { said: 'one of the words is said', missing: 'none of the words is said' }, 'call_words.side': { any: 'Anybody', customer: 'The customer', agent: 'We' }, 'call_words.directions': { inbound: 'Calls that come in', outbound: 'Calls that you make', internal: 'Calls between colleagues' }, 'qa_forms.directions': { inbound: 'Calls that come in', outbound: 'Calls that you make', internal: 'Calls between colleagues' },
   'lead_rules.how': { turns: 'In turns, by share', free: 'To the person with the fewest open leads' }, 'lead_rules.late': { next: 'Give it to the next person', tell: 'Only tell somebody' }, 'booking_pages.how': { turns: 'The person with the fewest bookings', guest: 'The person that the guest chooses' },
   'lead_rules.sources': { call: 'Phone call', whatsapp: 'WhatsApp', messenger: 'Messenger', instagram: 'Instagram', leadads: 'Lead ads', order: 'Order', email: 'Email to support', api: 'Website, booking page, API', manual: 'Added by hand', import: 'Import' }, 'meetings.kind': { phone: 'Phone call', busy: 'Not free (no guest)' }, 'booking_pages.place': { phone: 'Phone call: we call the guest' },
 };
 /** Headings inside long forms, above the field that they stand for. */
 const HEADS: Record<string, string> = {
+  'boards.people': 'Who', 'alert_rules.tell': 'Then', 'alert_rules.schedule_id': 'When',
   'qa_forms.auto': 'The AI', 'qa_forms.people': 'Then', 'call_words.queues': 'Which calls', 'call_words.tag': 'Then',
   'ticket_rules.sources': 'When', 'ticket_rules.kind_id': 'Then', 'ticket_targets.times': 'Times in hours, 0 means no limit', 'ticket_targets.steps': 'Before it is late, and after', 'ticket_targets.conds': 'Which tickets', 'ticket_boxes.host': 'The mailbox', 'ticket_boxes.mail_account_id': 'Tickets and answers',
   'lead_rules.sources': 'Which leads', 'lead_rules.people': 'Who gets them', 'lead_rules.minutes': 'Fast answers', 'booking_pages.people': 'Who', 'booking_pages.minutes': 'Times', 'booking_pages.place': 'Place', 'booking_pages.need_phone': 'What the guest fills in', 'booking_pages.remind': 'Before and after',
@@ -66,6 +72,7 @@ const REMIND: [number, string][] = [[10, '10 minutes'], [30, '30 minutes'], [60,
         @case ('tags') { <sy-words [id]="id()" [value]="value()" (valueChange)="value.set($event)" [options]="choices()" [names]="says()" [disabled]="ro" /> }
         @case ('many') { <sy-many [ref]="f.ref!" [id]="id()" [value]="value()" (valueChange)="value.set($event)" [disabled]="ro" /> }
         @case ('conds') { <sy-filters [res]="res().startsWith('ticket') ? 'tickets' : 'contacts'" [conds]="value() ?? []" (condsChange)="value.set($event)" /> }
+        @case ('weekdays') { <div class="row wrap">@for (n of names7; track n; let i = $index) { <label class="row"><input type="checkbox" [checked]="(value() ?? []).includes(i + 1)" [disabled]="ro" (change)="flip(i + 1)"><span>{{ n }}</span></label> }</div> }
         @case ('remind') { <div class="opts">@for (m of remind; track m[0]) { <label class="row"><input type="checkbox" [checked]="(value() ?? []).includes(m[0])" [disabled]="ro" (change)="flip(m[0])"><span>{{ m[1] }}</span></label> }</div> }
         @case ('ints') { <sy-days [value]="value()" (valueChange)="value.set($event)" /> }
         @case ('rows') { <sy-rows [value]="value()" (valueChange)="value.set($event)" [cols]="spec()!.cols!" [blank]="spec()!.blank!" [addLabel]="spec()!.add!" /> }
@@ -89,12 +96,12 @@ export class FieldInput {
   set = input(false);
   says = computed(() => SAYS[this.res() + '.' + this.field().name] ?? {}); remind = REMIND; flip(n: number) { const l: number[] = this.value() ?? []; this.value.set(l.includes(n) ? l.filter((x) => x !== n) : [...l, n]); }
   id = computed(() => 'f-' + this.res() + '-' + this.field().name);
-  spec = computed(() => JSONS[this.res() + '.' + this.field().name]);
-  kind = computed(() => (this.field().kind === 'json' ? this.spec()?.as === 'words' ? 'tags' : this.spec()?.as ?? 'json' : this.field().kind === 'ints' && this.field().ref ? 'many' : this.field().name === 'remind' ? 'remind' : this.field().kind));
+  spec = computed(() => { const s = JSONS[this.res() + '.' + this.field().name]; return this.res() + '.' + this.field().name !== 'boards.points' ? s : { ...s, cols: s.cols!.map((c) => (c.options ? { ...c, options: c.options.filter((o) => this.api.mod(POINTS[o[0]] ?? 'calls|dialer')) } : c)) }; });
+  kind = computed(() => (this.field().kind === 'json' ? this.spec()?.as === 'words' ? 'tags' : this.spec()?.as ?? 'json' : this.field().kind === 'ints' && this.field().ref ? 'many' : this.field().name === 'remind' ? 'remind' : this.res() === 'shift_kinds' && this.field().name === 'days' ? 'weekdays' : this.field().kind)); names7 = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
   choices = computed(() => { const k = this.res() + '.' + this.field().name; return this.field().own ? this.field().enum ?? [] : k === 'lead_rules.sources' || k === 'ticket_rules.sources' || k.endsWith('s.directions') ? Object.keys(SAYS[k]) : k === 'webhooks.events' ? this.api.schema()?.events ?? [] : k === 'api_keys.scopes' ? this.api.schema()?.scopes ?? [] : k.endsWith('.modules') ? ['crm', 'calls', 'telephony', 'flows', 'dialer', 'robocall', 'meta', 'ai', 'reports'] : []; });
   type = computed(() => ({ int: 'number', num: 'number', date: 'date', time: 'time', email: 'email', phone: 'tel', secret: 'password', virtual: 'password' } as Row)[this.field().kind] ?? 'text');
   /** Where a call can go: only to what this company has. */
-  kinds = computed(() => { const f = this.field(), all = f.enum ?? []; return /^(dest|else)_type$/.test(f.name) ? all.filter((o) => o === this.value() || !GOES[o] || this.api.has(GOES[o])) : all; });
+  kinds = computed(() => { const f = this.field(), all = f.enum ?? []; return /^(dest|else)_type$/.test(f.name) ? all.filter((o) => o === this.value() || !GOES[o] || this.api.has(GOES[o])) : this.res() === 'alert_rules' && f.name === 'what' ? all.filter((o) => o === this.value() || this.api.mod(ALERTS[o] ?? 'calls')) : all; });
   badJson = signal(false);
   private typedText = signal<string | null>(null);
   raw = computed(() => this.typedText() ?? JSON.stringify(this.value() ?? null, null, 2));
@@ -104,13 +111,16 @@ export class FieldInput {
   put(v: any) { this.value.set(this.type() === 'number' ? (v === '' || v === null ? null : Number(v)) : v); }
 }
 
+/** The modules that things to count and to watch belong to. */
+const POINTS: Record<string, string> = { good_scores: 'reports', low_scores: 'reports', happy_calls: 'ai+reports', chats_answered: 'meta', chat_stars: 'meta', tickets_solved: 'crm', ticket_stars: 'crm', deals_won: 'crm', won_amount: 'crm', meetings_held: 'crm', tasks_done: 'crm' };
+const ALERTS: Record<string, string> = { chats: 'meta', phone: 'telephony|calls|dialer', ready: 'calls|dialer', away: 'calls|dialer', break: 'calls|dialer', wrapup: 'calls|dialer', call: 'calls|dialer' };
 const GOES: Record<string, string> = { flow: 'flows', queue: 'queues', extension: 'extensions', group: 'ring_groups', room: 'conference_rooms', ai: 'phone_agents' };
 
 /** The form for one record, made from the schema. */
 @Component({
   selector: 'sy-record', imports: [Drawer, FieldInput, Icon, Pick, FormsModule, ...PIPES], changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <sy-drawer [title]="title() || (id() ? row()?.[head()] || def().one : 'Add ' + def().one)" [width]="width()" (close)="leave()">
+    <sy-drawer [title]="title() || (id() ? row()?.[head()] || def().one[0].toUpperCase() + def().one.slice(1) : 'Add ' + def().one)" [width]="width()" (close)="leave()">
       <form id="rec" class="stack" (ngSubmit)="save()">
         <ng-content />
         @if (made(); as m) {

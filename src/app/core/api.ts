@@ -118,5 +118,7 @@ export class Api {
   def = (res: string) => this.schema()?.resources[res]?.def;
   /** Is this list open to me? Users can always be looked up. */
   has = (res: string) => res === 'users' || !!this.schema()?.resources[res];
+  /** Does the company have this module? "a|b" is one of them, "a+b" is both. */
+  mod = (m: string) => m.split('|').some((x) => x.split('+').every((y) => (this.company()?.modules ?? []).includes(y)));
   editable = (res: string) => !!this.schema()?.resources[res]?.can_edit;
 }
