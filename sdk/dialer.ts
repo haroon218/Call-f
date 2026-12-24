@@ -100,7 +100,8 @@ export class Dialer {
     try { await this.load(); this.events(); this.lock(); } catch (e: any) { this.phone = 'failed'; this.fail(e.code ?? 'error', e.message); if (!this.dead && e.code === 'offline') this.timers.push(setTimeout(() => this.start(), 8000)); }
     if (this.o.ui !== false) this.timers.push(setInterval(() => this.tick(), 1000));
   }
-  private async load() { const d = await this.api('GET', '/desk'); this.desk = d; this.agent(d.agent); this.take(d.call); }
+  private heard = 0; // live events so far. One that comes while we ask is newer than the answer.
+  private async load(tries = 3): Promise<void> { const n = this.heard, d = await this.api('GET', '/desk'); if (n !== this.heard) { if (tries > 1) return this.load(tries - 1); return; } this.desk = d; this.agent(d.agent); this.take(d.call); }
   private agent(a: Any | null) { if (!a) return; const old = this.state; this.desk = { ...this.desk, agent: a }; this.state = a['state']; if (this.state !== old) { if (old === 'wrapup') { this.last = null; } this.wrapping = this.state === 'wrapup'; this.emit('state', { state: this.state, reason: a['reason'] ?? '' }); } this.draw(); }
   private shape = (c: Any): Call => ({ id: c['id'], direction: c['direction'], number: c['phone'], name: c['name'], contactId: c['contact_id'], status: c['status'], queue: c['queue'], startedAt: c['started'], connectedAt: c['connected'], recording: c['recording'], consult: c['consult'], consultTo: c['consult_to'], orderNumber: c['vars']?.order_number, variables: c['vars'] ?? {} });
   private take(c: Any | null) {
@@ -115,7 +116,7 @@ export class Dialer {
   private events() {
     if (this.dead) return; const w = (this.ws = new WebSocket(this.base.replace(/^http/, 'ws') + '/api/ws'));
     w.onopen = async () => { try { w.send(JSON.stringify({ token: await this.token() })); } catch { w.close(); } };
-    w.onmessage = (m) => { const e = JSON.parse(m.data); if (e.type === 'hello') { this.wsWait = 1000; this.load().catch(() => 0); } else if (e.type === 'agent') this.agent(e.data); else if (e.type === 'call') this.take(e.data); else if (e.type === 'call_end') { if (this.raw?.['id'] === e.data.id) { const c = this.call!; this.take(null); this.emit('ended', { ...c, status: 'ended' }); } this.load().catch(() => 0); } };
+    w.onmessage = (m) => { const e = JSON.parse(m.data); if (['agent', 'call', 'call_end'].includes(e.type)) this.heard++; if (e.type === 'hello') { this.wsWait = 1000; this.load().catch(() => 0); } else if (e.type === 'agent') this.agent(e.data); else if (e.type === 'call') this.take(e.data); else if (e.type === 'call_end') { if (this.raw?.['id'] === e.data.id) { const c = this.call!; this.take(null); this.emit('ended', { ...c, status: 'ended' }); } this.load().catch(() => 0); } };
     w.onclose = () => { if (!this.dead) this.timers.push(setTimeout(() => this.events(), (this.wsWait = Math.min(this.wsWait * 2, 20000)))); };
   }
 

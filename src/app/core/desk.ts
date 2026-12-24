@@ -24,6 +24,8 @@ export class Desk {
   usesPhone = computed(() => this.api.can('agent.use') && !!this.api.me()?.['extension'] && !this.api.acting());
   wrapLeft = computed(() => { const u = this.agent()?.['wrap_until']; return u ? Math.max(0, Math.ceil((Date.parse(u) - now()) / 1000)) : 0; });
 
+  private heard = 0; // live events so far
+
   constructor() {
     effect(() => {
       if (!this.live.up()) return;
@@ -33,6 +35,7 @@ export class Desk {
     effect(() => { if (this.usesPhone()) this.phone.start(); else this.phone.stop(); });
     effect(() => { if (this.phone.status() === 'ready') this.refresh(); });
     this.live.on('floor', (f) => this.floor.set(f));
+    for (const t of ['agent', 'call', 'call_end']) this.live.on(t, () => { this.heard++; });
     this.live.on('agent', (a) => this.agent.set(a));
     this.live.on('monitor', (m) => this.monitor.set(m.mode ? m : null));
     this.live.on('call', (c) => {
@@ -47,10 +50,12 @@ export class Desk {
     });
     addEventListener('beforeunload', (e) => { if (this.phone.active()) e.preventDefault(); });
   }
-  async refresh() {
+  /** Loads my state. An event that comes in meanwhile is newer than the answer, so then ask again. */
+  async refresh(tries = 3): Promise<void> {
     if (!this.api.can('agent.use')) return;
     try {
-      const d = await this.api.get('/desk');
+      const before = this.heard, d = await this.api.get('/desk');
+      if (before !== this.heard) { this.data.set(d); return tries > 1 ? this.refresh(tries - 1) : undefined; }
       this.data.set(d); this.agent.set(d.agent); this.call.set(d.call);
       if (d.call && d.call.status !== 'ringing') this.last.set(d.call);
       else if (d.agent?.state === 'wrapup' && this.last()?.['id'] !== d.agent.last_call_id) {
