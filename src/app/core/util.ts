@@ -55,9 +55,9 @@ export function short(n: number): string {
 }
 export const pct = (a: number, b: number) => (b ? Math.round((a / b) * 100) : 0);
 export const initials = (n?: string | null) => (/^[+\d]/.test(n || '') ? '#' : (n || '?').split(/\s+/).filter(Boolean).slice(0, 2).map((x) => x[0]).join('').toUpperCase());
-const NAMES: Record<string, string> = { ai: 'AI agent', 'ai_call.ended': 'AI call ended', person: 'Went to a person', left: 'Hung up', fail: 'AI had a problem', hear: 'Listening', speak: 'Speaking',
+const NAMES: Record<string, string> = { starttls: 'STARTTLS (usually port 587)', tls: 'TLS (usually port 465)', none: 'None', invite: 'Invitation', reset: 'New password', task: 'Reminder', ai: 'AI agent', 'ai_call.ended': 'AI call ended', person: 'Went to a person', left: 'Hung up', fail: 'AI had a problem', hear: 'Listening', speak: 'Speaking',
   'transport-udp': 'UDP', 'transport-tcp': 'TCP', register: 'User name and password', as_dialed: 'As people dial them', plus: '+923001234567', digits: '923001234567', double_zero: '00923001234567', national: '03001234567', route: 'Use this carrier', block: 'Refuse the call', allow: 'Allow the call', whatsapp: 'WhatsApp', leadads: 'Lead ads', dnc: 'Do not call', webrtc: 'Browser', sip: 'Desk phone', ip: 'IP address', api: 'API', woocommerce: 'WooCommerce', sla: 'SLA', ivr: 'Left in the menu', no_balance: 'No balance', url: 'URL', no_answer: 'No answer', not_reached: 'Did not reach you', not_allowed: 'Not allowed', temporary: 'Allowed for some days', permanent: 'Always allowed', refused: 'Refused', in: 'Incoming', out: 'Outgoing' };
-export const words = (s?: string | null) => (s ? NAMES[s] ?? s[0].toUpperCase() + s.slice(1).replace(/_/g, ' ') : '');
+export const words = (s?: string | null) => (s ? NAMES[s] ?? s[0].toUpperCase() + (/^[a-z_]+\.[a-z_]+$/.test(s) ? s.replace('.', ' ') : s).slice(1).replace(/_/g, ' ') : '');
 
 export const STATE: Record<string, [string, string]> = {
   available: ['Available', 'free'], ringing: ['Ringing', 'ring'], on_call: ['On a call', 'busy'], wrapup: ['Wrap-up', 'wrapup'], break: ['On a break', 'ring'], offline: ['Offline', ''], busy: ['Busy', 'busy'], outbound: ['Outbound', 'busy'],

@@ -161,7 +161,7 @@ export class Record_ {
       this.touched.clear();
       this.saved.emit({ ...r, ...out, id: out?.id ?? this.id() });
       const once = out?.once ?? {};
-      if (Object.keys(once).length) this.made.set(once); else { this.ui.say('Saved.'); this.close.emit(); }
+      if (once['invited']) { this.ui.say(`${once['invited']} gets an email with a link to choose a password.`); this.close.emit(); } else if (Object.keys(once).length) this.made.set(once); else { this.ui.say('Saved.'); this.close.emit(); }
     } catch (e) { if (e instanceof ApiError) this.bad.set(e); else this.ui.err(e); }
     this.busy.set(false);
   }

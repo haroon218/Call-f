@@ -9,7 +9,11 @@ import { BRAND } from '../core/brand';
   template: `
     <section class="side">
       <header><svg viewBox="0 0 32 32" width="28" height="28" aria-hidden="true"><rect width="32" height="32" rx="7" fill="var(--accent)" /><path d="M6 11h7l6 10h7M6 21h5m10-10h5" fill="none" stroke="var(--accent-ink)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" /></svg><b>{{ brand }}</b></header>
-      <form (ngSubmit)="go()">
+      @if (forgot()) { <form (ngSubmit)="ask()"><h1>{{ asked() ? 'Look into your inbox' : 'New password' }}</h1>
+        @if (asked()) { <p class="muted">If {{ email }} belongs to an account, a link is on its way. It works for one hour. Look into the spam folder too.</p> }
+        @else { <p class="muted">We send you a link with which you choose a new one.</p><label class="field"><span>Email</span><input class="in" type="email" name="fe" autocomplete="username" [(ngModel)]="email" required autofocus></label>@if (error()) { <p class="note bad" role="alert">{{ error() }}</p> }<button class="btn main" [disabled]="busy()">{{ busy() ? 'One moment' : 'Send the link' }}</button> }
+        <button type="button" class="btn quiet" (click)="forgot.set(false); asked.set(false); error.set('')">Back to sign-in</button></form> }
+      @else { <form (ngSubmit)="go()">
         <h1>{{ forced() ? 'Choose your password' : code2() ? 'Enter your code' : 'Sign in' }}</h1><p class="muted">{{ forced() ? 'You signed in with a temporary password. Pick your own to continue.' : code2() ? 'Open your authenticator app and type the 6 digits.' : 'Use the email and password from your administrator.' }}</p>
         @if (forced()) {
           <label class="field"><span>New password</span><span class="pw"><input class="in" [type]="see() ? 'text' : 'password'" name="n" autocomplete="new-password" [(ngModel)]="fresh" required autofocus><button type="button" (click)="see.set(!see())">{{ see() ? 'Hide' : 'Show' }}</button></span></label><p class="help">At least 10 characters.</p>
@@ -24,8 +28,8 @@ import { BRAND } from '../core/brand';
         @if (error()) { <p class="note bad" role="alert">{{ error() }}</p> }
         <button class="btn main" [disabled]="busy()">{{ busy() ? 'One moment' : forced() ? 'Save password' : code2() ? 'Confirm' : 'Sign in' }}</button>
         @if (code2() && !forced()) { <button type="button" class="btn quiet" (click)="code2.set(false); code = ''; error.set('')">Use another account</button> }
-        @else if (!forced()) { <p class="help">Forgot your password? Your administrator can set a new one under Team, People.</p> }
-      </form>
+        @else if (!forced()) { @if (mail()) { <button type="button" class="btn quiet" (click)="forgot.set(true); error.set('')">Forgot your password?</button> } @else { <p class="help">Forgot your password? Your administrator can set a new one under Team, People.</p> } }
+      </form> }
       <footer>@if (up() !== null) { <i [class]="'dot ' + (up() ? 'free' : 'bad')"></i>{{ up() ? 'Phone system is running' : 'Phone system is not reachable' }} }</footer>
     </section>
     <section class="board" aria-hidden="true">
@@ -55,7 +59,9 @@ export class Login {
   see = signal(false); caps = signal(false); up = signal<boolean | null>(null);
   left = [['Phone call', 60], ['WhatsApp message', 160], ['Shop order', 260], ['Web form', 360], ['Missed call', 460]]; right = [['Sales', 60], ['Support', 160], ['Order desk', 260], ['Ayesha, 102', 360], ['Callback list', 460]]; rows = [10, 110, 210, 310, 410, 510];
   cords = [[60, 160, '#6f97ff', 0], [160, 60, '#f3b14b', 1.6], [260, 260, '#b39bfa', 3.1], [360, 460, '#ec92d2', 4.4], [460, 360, '#5bbcf5', 5.9]].map(([a, b, c, t]) => ({ d: `M192 ${a}C340 ${a} 380 ${b} 528 ${b}`, c, t: t + 's' }));
-  constructor() { fetch('/healthz').then((r) => r.json()).then((h) => this.up.set(!!h.asterisk)).catch(() => this.up.set(false)); }
+  constructor() { fetch('/healthz').then((r) => r.json()).then((h) => this.up.set(!!h.asterisk)).catch(() => this.up.set(false)); this.email = this.q.get('email') ?? ''; fetch('/api/auth/options').then((r) => r.json()).then((o) => { this.mail.set(!!o.reset); if (o.reset && this.q.get('forgot')) this.forgot.set(true); }).catch(() => 0); }
+  mail = signal(false); forgot = signal(false); asked = signal(false); private q = new URLSearchParams(location.search);
+  async ask() { this.busy.set(true); this.error.set(''); try { const r = await fetch('/api/auth/forgot', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: this.email }) }); if (!r.ok) throw new Error((await r.json()).error?.message); this.asked.set(true); } catch (e) { this.error.set((e as Error).message || 'The server cannot be reached. Try again.'); } this.busy.set(false); }
   code2 = signal(false); error = signal(''); busy = signal(false);
   forced = signal(!!this.api.me()?.['must_change_password']);
   async go() {

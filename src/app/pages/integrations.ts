@@ -9,7 +9,7 @@ const META: [string, string, string][] = [
 ];
 const NEED: Row = { whatsapp: 'the phone number ID and the WhatsApp Business account ID', facebook: 'the page ID and a page access token', instagram: 'the Instagram account ID and a page access token', ads: 'the ad account ID (digits only)' };
 const FIELD: Row = { whatsapp: 'messages, message_template_status_update', facebook: 'messages, messaging_postbacks, feed, leadgen', instagram: 'messages, comments', ads: '' };
-const DOES: [string, string][] = [['add_tag', 'Add a tag'], ['set_stage', 'Change the stage'], ['add_score', 'Add points to the lead score'], ['create_task', 'Create a task'], ['create_deal', 'Create a deal'], ['create_ticket', 'Open a ticket'], ['add_to_campaign', 'Add to a dialer campaign'], ['send_template', 'Send a WhatsApp template'], ['start_sequence', 'Start a message series'], ['notify', 'Notify someone']];
+const DOES: [string, string][] = [['add_tag', 'Add a tag'], ['set_stage', 'Change the stage'], ['add_score', 'Add points to the lead score'], ['create_task', 'Create a task'], ['create_deal', 'Create a deal'], ['create_ticket', 'Open a ticket'], ['add_to_campaign', 'Add to a dialer campaign'], ['send_template', 'Send a WhatsApp template'], ['start_sequence', 'Start a message series'], ['notify', 'Notify someone'], ['send_email', 'Send an email']];
 
 @Component({
   selector: 'sy-integrations', imports: KIT, changeDetection: ChangeDetectionStrategy.OnPush,
@@ -43,6 +43,7 @@ const DOES: [string, string][] = [['add_tag', 'Add a tag'], ['set_stage', 'Chang
           @if (x.type === 'create_deal') { <div class="two"><sy-pick ref="stages" placeholder="First stage" label="Stage" [(value)]="x.stage_id" /><input class="in" type="number" placeholder="Amount" aria-label="Amount" [(ngModel)]="x.amount"></div> }
           @if (x.type === 'create_task') { <label class="row"><span>Due after</span><input class="in" style="width:90px" type="number" min="0" aria-label="Minutes" [(ngModel)]="x.minutes"><span>minutes</span></label> }
           @if (['create_task','create_deal','create_ticket','notify'].includes(x.type)) { <sy-pick ref="users" [placeholder]="x.type === 'notify' ? 'Everyone who supervises' : 'For: nobody yet'" label="Person" [(value)]="x.user_id" /> }
+          @if (x.type === 'send_email') { <sy-mail-step [x]="x" /> }
           @if (x.type === 'add_to_campaign') { <sy-pick ref="campaigns" placeholder="Campaign" label="Campaign" [(value)]="x.campaign_id" /> }
           @if (x.type === 'start_sequence') { <sy-pick ref="sequences" placeholder="Message series" label="Message series" [(value)]="x.sequence_id" /> }
           @if (x.type === 'send_template') { <sy-pick ref="wa_templates" placeholder="Template" label="Template" [(value)]="x.template_id" /><sy-words [value]="x.vars" (valueChange)="x.vars = $event" placeholder="Values, in order" /> }</div> }<button class="btn small" (click)="a['actions'].push({ type: 'create_task', text: '' })"><sy-icon name="plus" [size]="14" />Add action</button></div></div>

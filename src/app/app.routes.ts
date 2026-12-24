@@ -20,6 +20,7 @@ const portal = (path: string, view: string, title: string): Route => ({ path, ca
 
 export const routes: Routes = [
   { path: 'login', component: Login, title: 'Sign in' },
+  { path: 'set-password', loadComponent: () => import('./pages/setpassword').then((m) => m.SetPassword), title: 'Choose a password' },
   { path: 'wallboard', canActivate: [signedIn, page('floor')], loadComponent: () => import('./pages/wallboard').then((m) => m.Wallboard), title: 'Wallboard' },
   { path: '', component: Shell, canActivate: [signedIn], children: [
     { path: '', pathMatch: 'full', canActivate: [() => { const a = inject(Api); return inject(Router).parseUrl(home(a)); }], children: [] },
@@ -65,12 +66,13 @@ export const routes: Routes = [
     p('flows', 'flows', 'Call flows', () => import('./pages/flows').then((m) => m.Flows)), p('flows/:id', 'flows', 'Call flow', () => import('./pages/builder').then((m) => m.Builder)), phone('numbers', 'numbers', 'Numbers'), phone('extensions', 'extensions', 'Extensions'), phone('trunks', 'trunks', 'Trunks'),
     list('outbound-routes', 'routes', 'Outbound routes', 'outbound_routes', 'Which trunk an outgoing call uses, by the first digits of the number.', { start: 'priority' }), list('opening-hours', 'hours', 'Opening hours', 'schedules', 'When you are open. Call flows use them.'), phone('audio', 'audio', 'Audio'), p('phone-health', 'health', 'Phone health', () => import('./pages/health').then((m) => m.Health)), report('lines', 'Line report'),
     // Team
-    list('people', 'people', 'People', 'users', 'Everyone who can sign in.', { start: 'name' }), p('roles', 'roles', 'Roles', () => import('./pages/roles').then((m) => m.Roles)), list('shifts', 'shifts', 'Shifts', 'shifts', 'Who works when.', { start: '-starts_at' }),
+    p('people', 'people', 'People', () => import('./pages/people').then((m) => m.People)), p('roles', 'roles', 'Roles', () => import('./pages/roles').then((m) => m.Roles)), list('shifts', 'shifts', 'Shifts', 'shifts', 'Who works when.', { start: '-starts_at' }),
     list('breaks', 'breaks', 'Breaks', 'break_reasons', 'Reasons for a break, and how long it may last.'), report('attendance', 'Attendance report'),
     // Integrations
     connect('automations', 'automations', 'auto', 'Automations'), connect('website-forms', 'forms', 'forms', 'Website forms'), connect('dialer-sdk', 'sdk', 'sdk', 'Dialer for your site'), p('connect', 'connect', 'Connect other tools', () => import('./pages/open').then((m) => m.Connect)), p('live-data', 'feeds', 'Live data', () => import('./pages/open').then((m) => m.LiveData)), p('api-guide', 'api-guide', 'API guide', () => import('./pages/open').then((m) => m.ApiGuide)),
     connect('api-keys', 'keys', 'keys', 'API keys'), connect('webhooks', 'webhooks', 'hooks', 'Webhooks'),
     // Company
+    p('mail-server', 'mail', 'Mail server', () => import('./pages/mail').then((m) => m.MailServers)), p('sent-emails', 'emails', 'Sent emails', () => import('./pages/mail').then((m) => m.SentEmails)),
     p('settings', 'settings', 'Company settings', () => import('./pages/settings').then((m) => m.Settings)), p('billing', 'billing', 'Balance and usage', () => import('./pages/billing').then((m) => m.Billing)), list('audit', 'audit', 'Audit log', 'audit_logs', 'Who changed what, and when. Nobody can edit this list.', { start: '-created_at' }),
     { path: 'account', loadComponent: () => import('./pages/account').then((m) => m.Account), title: 'Account' },
     portal('portal', 'orders', 'Orders'), portal('portal/connect', 'connect', 'Connect'), portal('portal/balance', 'balance', 'Balance'),
