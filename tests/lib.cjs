@@ -10,6 +10,7 @@ exports.open = async (who, o = {}) => {
   const c = await browser.newContext({ viewport: { width: o.w ?? 1440, height: o.h ?? 900 }, deviceScaleFactor: o.scale ?? (+process.env.SCALE || 1), colorScheme: o.theme ?? 'light', permissions: ['microphone'] });
   const p = await c.newPage(); p.setDefaultTimeout(9000); exports.pages.push(p);
   p.on('console', (m) => m.type() === 'error' && !/401/.test(m.text()) && errors.push(who + ': ' + m.text().slice(0, 300)));
+  p.on('response', async (r) => { if (r.status() >= 400 && r.status() !== 401) (exports.refused ??= []).push(who + ' ' + r.status() + ' ' + new URL(r.url()).pathname + ' ' + (await r.text().catch(() => '')).slice(0, 200)); });
   p.on('pageerror', (e) => errors.push(who + ' PAGE: ' + String(e.stack).slice(0, 500)));
   p.on('dialog', (d) => d.accept().catch(() => 0));
   p.go = async (u) => { await p.evaluate((x) => { history.pushState({}, '', x); dispatchEvent(new PopStateEvent('popstate', { state: {} })); }, u); };
@@ -25,5 +26,5 @@ exports.api = (p, method, url, body) => p.evaluate(async ([m, u, b]) => {
 exports.callIn = (number, does, from) => execFileSync(B + '/tests/world/call.sh', [number, does, from]);
 exports.sql = (q) => execFileSync('psql', [fs.readFileSync(B + '/run/dev.env', 'utf8').match(/^DB_SYS_URL=(.*)$/m)[1].replace(/^['"]|['"]$/g, '').split('?')[0], '-Atc', q]).toString().trim();
 exports.pbx = (c) => execFileSync('asterisk', ['-C', B + '/run/etc/asterisk.conf', '-rx', c]).toString();
-exports.done = async () => { if (errors.length) { console.log('BROWSER ERRORS\n' + [...new Set(errors)].join('\n')); process.exitCode = 1; } await Promise.race([browser?.close(), new Promise((r) => setTimeout(r, 2500))]); process.exit(); };
+exports.done = async () => { if (errors.length) { console.log('BROWSER ERRORS\n' + (exports.refused ?? []).slice(-3).join('\n') + '\n' + [...new Set(errors)].join('\n')); process.exitCode = 1; } await Promise.race([browser?.close(), new Promise((r) => setTimeout(r, 2500))]); process.exit(); };
 exports.ok = (c, m) => { console.log((c ? 'ok    ' : 'FAIL  ') + m); if (!c) process.exitCode = 1; };

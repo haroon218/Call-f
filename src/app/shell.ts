@@ -122,7 +122,7 @@ export class MeState {
           @for (p of parked(); track p['id']) { <button class="cap ring" (click)="desk.act('pickup', {}, p['id'])" title="Pick up this parked call"><i></i><span class="cut">Parked {{ p['slot'] }}, {{ p['name'] || p['phone'] }}</span></button> }
         </div>
         @if (api.company() && !api.me()?.['client'] && !live.up()) { <span class="tag ring">Reconnecting</span> }
-        @if (desk.usesPhone()) { <sy-me-state /> }
+        @if (desk.usesPhone()) { @if (!onDesk()) { <button class="call" [class.on]="pad()" (click)="pad.set(!pad())" [disabled]="busy()" aria-label="Call a number" title="Call a number"><sy-icon name="phone" [size]="17" /></button> }<sy-me-state /> }
         <div class="user" (focusout)="$event.relatedTarget && !u.contains($any($event.relatedTarget)) && menu.set(false)" #u>
           <button class="face" (click)="menu.set(!menu())" [attr.aria-expanded]="menu()" [attr.aria-label]="'Account of ' + api.me()?.['name']">{{ api.me()?.['name'] | initials }}</button>
           @if (menu()) { <div class="pop"><p><b>{{ api.me()?.['name'] }}</b><small class="cut">{{ api.me()?.['email'] }}</small></p>
@@ -136,7 +136,6 @@ export class MeState {
       <aside class="dock" aria-label="Phone">
         @if (busy()) { @if (small()) { <button class="mini" (click)="small.set(false)"><i class="dot busy"></i>{{ desk.call()?.['name'] || desk.call()?.['phone'] || desk.phone.ringing()?.from || 'Wrap up' }}<sy-icon name="up" [size]="15" /></button> } @else { <button class="icon min" (click)="small.set(true)" aria-label="Make smaller"><sy-icon name="down" [size]="16" /></button><sy-call /> } }
         @else if (pad()) { <sy-dialer [closable]="true" (close)="pad.set(false)" (keydown.escape)="pad.set(false)" /> }
-        @else { <button class="fab" (click)="pad.set(true)" aria-label="Call a number"><sy-icon name="phone" [size]="22" /></button> }
       </aside> }
     <sy-search #search />`,
   styles: `
@@ -158,7 +157,7 @@ export class MeState {
     .cap.busy { background: var(--busy-bg); } .cap.busy i { background: var(--busy); } .cap.ring { background: var(--ring-bg); } .cap.ring i { background: var(--ring); animation: pulse 1.1s infinite; } .cap.free { background: var(--free-bg); } .cap.free i { background: var(--free); }
     .user { position: relative; } .pop { position: absolute; z-index: 50; right: 0; top: 44px; width: 236px; padding: 8px; background: var(--raised); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--pop); display: grid; gap: 4px; } .pop p { padding: 6px 10px; } .pop small { display: block; color: var(--ink-3); } .pop .seg { display: flex; } .pop .seg button { flex: 1; } .pop > a, .pop > button { display: flex; gap: 10px; align-items: center; padding: 8px 10px; border-radius: 7px; color: var(--ink); } .pop > a:hover, .pop > button:hover { background: var(--sunk); text-decoration: none; }
     main { flex: 1; overflow-y: auto; outline: 0; } .acting { background: #f3b14b; color: #2a1a00; padding: 7px 24px; font-weight: 560; font-size: 13.5px; } .acting button { text-decoration: underline; font-weight: 650; }
-    .dock { position: fixed; right: 20px; bottom: 20px; z-index: 35; width: 352px; max-width: calc(100vw - 24px); display: grid; justify-items: end; } .dock sy-call, .dock sy-dialer { width: 100%; border-radius: 12px; box-shadow: var(--pop); animation: rise .18s; } .fab { width: 52px; height: 52px; border-radius: 14px; background: var(--accent); color: var(--accent-ink); display: grid; place-items: center; box-shadow: var(--pop); } .fab:hover { filter: brightness(1.1); }
+    .dock { position: fixed; right: 20px; bottom: 20px; z-index: 35; width: 352px; max-width: calc(100vw - 24px); display: grid; justify-items: end; } .dock sy-call, .dock sy-dialer { width: 100%; border-radius: 12px; box-shadow: var(--pop); animation: rise .18s; } .call { width: 36px; height: 36px; flex: none; border-radius: 6px; background: var(--accent); color: var(--accent-ink); display: grid; place-items: center; } .call:hover { filter: brightness(1.1); } .call:disabled { opacity: .4; } .call.on { background: var(--accent-soft); color: var(--accent); }
     .min { background: var(--raised); margin-bottom: 6px; box-shadow: var(--shadow); } .mini { display: flex; gap: 9px; align-items: center; height: 42px; padding: 0 16px; border-radius: 21px; background: var(--raised); box-shadow: var(--pop); font-weight: 600; }
     .burger { display: none; } .veil { position: fixed; inset: 0; background: rgb(10 18 38 / .5); z-index: 39; }
     @media (max-width: 900px) { nav { position: fixed; inset: 0 auto 0 0; translate: -101%; transition: translate .18s; } nav.show { translate: 0; } .burger { display: grid; } .find span, .find kbd { display: none; } .find { width: 36px; } .where { display: none; } .strip { visibility: hidden; } .mods .fold { display: none; } .slim .menu { position: static; visibility: visible; translate: 0; opacity: 1; box-shadow: none; } }`,

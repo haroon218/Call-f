@@ -51,7 +51,7 @@ export class Transfer {
       <div class="card mon"><p class="who"><span class="face"><sy-icon name="ear" /></span><span><b>{{ m.mode === 'listen' ? 'You are listening' : m.mode === 'whisper' ? 'Only the agent hears you' : 'Everyone hears you' }}</b><small>Call {{ m.call_id }}</small></span></p>
         <div class="seg">@for (x of modes; track x[0]) { <button [class.on]="m.mode === x[0]" (click)="desk.listen(m.call_id, x[0])">{{ x[1] }}</button> }</div><button class="btn solid-bad" (click)="desk.listen(m.call_id, '')">Stop</button></div>
     }
-    @if (!call() && phone.ringing(); as i) {
+    @if (!call() && !phone.ringing()?.id && phone.ringing(); as i) {
       <div class="card live ringing"><div class="who"><span class="face big">{{ i.from | initials }}</span><div class="grow"><b class="cut">{{ i.from }}</b><small>Invites you</small></div></div>
         <div class="two"><button class="btn solid-good" (click)="phone.answer()"><sy-icon name="phone" />Answer</button><button class="btn solid-bad" (click)="phone.decline()"><sy-icon name="hangup" />Decline</button></div></div>
     }

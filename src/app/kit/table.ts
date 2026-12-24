@@ -29,7 +29,7 @@ import { Tel } from './tel';
       </header>
       @if (rows(); as rs) {
         @if (!rs.length) {
-          <div class="empty"><h3>{{ filtered() ? 'Nothing matches' : 'No ' + low(d.label) + ' yet' }}</h3><p>{{ filtered() ? 'Change the search or the filters.' : d.empty }}</p>@if (canAdd() && !filtered()) { <button class="btn main" (click)="add()">Add {{ d.one }}</button> }</div>
+          <div class="empty"><h3>{{ filtered() ? 'Nothing matches' : 'No ' + d.one + ' yet' }}</h3><p>{{ filtered() ? 'Change the search or the filters.' : d.empty }}</p>@if (canAdd() && !filtered()) { <button class="btn main" (click)="add()">Add {{ d.one }}</button> }</div>
         } @else {
           <div class="grid-table"><table>
             <thead><tr>@for (f of cols(); track f.name) { <th [class.r]="isNum(f)" [attr.aria-sort]="sort() === f.name ? 'ascending' : sort() === '-' + f.name ? 'descending' : null"><button (click)="order(f.name)">{{ f.label }}@if (sort().replace('-', '') === f.name) { <sy-icon [name]="sort()[0] === '-' ? 'down' : 'up'" [size]="13" /> }</button></th> }@if (actions()) { <th></th> }</tr></thead>
@@ -100,6 +100,7 @@ export class Table {
   cell(f: Field, r: Row): string {
     const v = r[f.name];
     if (v === null || v === undefined || v === '') return '';
+    if (f.name === 'action' || f.name === 'entity') return words(v);
     switch (f.kind) { case 'ref': return r[f.name + '_label'] ?? ''; case 'ts': return ago(v); case 'date': return day(v); case 'num': return money(v, r['currency'] && ['amount', 'price', 'daily_budget', 'price_month'].includes(f.name) ? r['currency'] : ''); case 'json': return Array.isArray(v) ? v.join(', ') : typeof v === 'object' ? Object.entries(v).map(([k, x]) => words(k) + ': ' + (Array.isArray(x) ? x.join(', ') : typeof x === 'object' ? JSON.stringify(x) : x)).join(', ') : String(v); case 'time': return String(v).slice(0, 5); }
     return String(v);
   }

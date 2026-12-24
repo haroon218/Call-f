@@ -49,7 +49,7 @@ const TRUNK: Record<string, [string, string]> = { online: ['Reachable', 'free'],
     .use{display:flex;gap:9px;align-items:center;white-space:nowrap}.use .bar{width:48px;height:5px}td b{font-weight:560}.badtxt{color:var(--bad)}.why{min-width:240px;color:var(--ink-2)}td .dot{display:inline-block;margin-right:6px}
     aside h2{margin-bottom:2px}
     details{border-bottom:1px solid var(--line)}details:last-child{border:0}summary{display:flex;gap:8px;align-items:center;padding:10px 16px;cursor:pointer;font-weight:550;list-style:none}summary::-webkit-details-marker{display:none}summary:hover{background:var(--sunk)}.okay{color:var(--free)}details li{display:flex;gap:10px;padding:4px 16px 8px}details .dot{margin-top:6px}details b{font-weight:500}
-    @media(max-width:1180px){.cols{grid-template-columns:1fr}}@media(max-width:700px){.state{flex-wrap:wrap}.find>li{flex-wrap:wrap}}`,
+    @media(max-width:1180px){.cols{grid-template-columns:1fr}}@media(max-width:700px){.state{flex-wrap:wrap}.state .grow{flex:1 1 calc(100% - 60px)}.state .count{margin-left:0}.find>li{flex-wrap:wrap}}`,
 })
 export class Health {
   private api = inject(Api); private ui = inject(Ui); private router = inject(Router);
