@@ -20,7 +20,7 @@ export class Api {
   perms = computed(() => new Set<string>(this.me()?.['perms'] ?? []));
   private renewing?: Promise<boolean>;
 
-  can = (p: string) => !p || this.perms().has(p);
+  can = (p: string) => !p || p.split('|').some((x) => this.perms().has(x));
 
   private headers(): Record<string, string> {
     const h: Record<string, string> = { 'X-Requested-With': 'switchyard' };

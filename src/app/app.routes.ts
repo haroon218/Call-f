@@ -46,6 +46,9 @@ export const routes: Routes = [
     // Messages and ads
     p('inbox', 'inbox', 'Inbox', () => import('./pages/inbox').then((m) => m.Inbox)), meta('broadcasts', 'broadcasts', 'b', 'WhatsApp broadcasts'), meta('templates', 'templates', 't', 'WhatsApp templates'), meta('posts', 'posts', 'p', 'Posts'),
     p('ads', 'ads', 'Ad campaigns', () => import('./pages/ads').then((m) => m.Ads)), connect('accounts', 'accounts', 'meta', 'Connected accounts'), report('messages', 'Message report'),
+    // AI assistant
+    p('ai/agents', 'ai-agents', 'AI agents', () => import('./pages/ai').then((m) => m.AiAgents)), p('ai/test', 'ai-try', 'Test chat', () => import('./pages/ai').then((m) => m.AiTest)), p('ai/knowledge', 'ai-knowledge', 'Knowledge base', () => import('./pages/ai').then((m) => m.AiKnowledge)), p('ai/questions', 'ai-questions', 'Open questions', () => import('./pages/ai').then((m) => m.AiQuestions)),
+    list('ai/actions', 'ai-actions', 'AI actions', 'ai_actions', 'Let the AI ask your own systems, for example where a parcel is. It decides by the description when to use an action.'), report('ai', 'AI report'),
     // Phone system
     p('flows', 'flows', 'Call flows', () => import('./pages/flows').then((m) => m.Flows)), p('flows/:id', 'flows', 'Call flow', () => import('./pages/builder').then((m) => m.Builder)), phone('numbers', 'numbers', 'Numbers'), phone('extensions', 'extensions', 'Extensions'), phone('trunks', 'trunks', 'Trunks'),
     list('outbound-routes', 'routes', 'Outbound routes', 'outbound_routes', 'Which trunk an outgoing call uses, by the first digits of the number.', { start: 'priority' }), list('opening-hours', 'hours', 'Opening hours', 'schedules', 'When you are open. Call flows use them.'), phone('audio', 'audio', 'Audio'), p('phone-health', 'health', 'Phone health', () => import('./pages/health').then((m) => m.Health)), report('lines', 'Line report'),

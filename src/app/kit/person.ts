@@ -36,7 +36,7 @@ import { Record_ } from './record';
       } @else { <div class="skeleton" style="height:300px"></div> }
       <ng-container foot>@if (d(); as d) { @if (desk.usesPhone()) { <button class="btn main" (click)="desk.dial(d['call'].direction === 'inbound' ? d['call'].from_number : d['call'].to_number); close()()"><sy-icon name="phone" [size]="16" />Call back</button> } }</ng-container>
     </sy-drawer>`,
-  styles: `small{display:block;color:var(--ink-2)}dl{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}dt{font-size:12.500px;color:var(--ink-3)}dd{font-weight:560}.rec{padding:8px 14px}ol{list-style:none;padding:12px 16px}li{display:grid;grid-template-columns:66px 12px 1fr;gap:10px;padding-bottom:12px;position:relative}time{color:var(--ink-3);font-size:12.500px;line-height:21px}li i{width:10px;height:10px;border-radius:50%;background:var(--accent);margin-top:6px}li:not(:last-child)::before{content:'';position:absolute;left:80px;top:18px;bottom:-6px;width:2px;background:var(--line)}.q{display:grid;grid-template-columns:1fr 140px 54px;gap:12px;align-items:center}.q b{text-align:right}.big{font-size:22px}@media(max-width:600px){dl{grid-template-columns:1fr 1fr}}`,
+  styles: `.seg{overflow-x:auto;max-width:100%;scrollbar-width:none}.seg button{flex:none}.top.slim{flex-wrap:wrap}.top.slim .acts{flex-basis:100%}.top.slim .acts .btn{flex:1}.top.slim .st{width:auto;min-width:110px}small{display:block;color:var(--ink-2)}dl{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}dt{font-size:12.500px;color:var(--ink-3)}dd{font-weight:560}.rec{padding:8px 14px}ol{list-style:none;padding:12px 16px}li{display:grid;grid-template-columns:66px 12px 1fr;gap:10px;padding-bottom:12px;position:relative}time{color:var(--ink-3);font-size:12.500px;line-height:21px}li i{width:10px;height:10px;border-radius:50%;background:var(--accent);margin-top:6px}li:not(:last-child)::before{content:'';position:absolute;left:80px;top:18px;bottom:-6px;width:2px;background:var(--line)}.q{display:grid;grid-template-columns:1fr 140px 54px;gap:12px;align-items:center}.q b{text-align:right}.big{font-size:22px}@media(max-width:600px){dl{grid-template-columns:1fr 1fr}}`,
 })
 export class CallDetail {
   api = inject(Api); desk = inject(Desk); private ui = inject(Ui);
@@ -60,7 +60,7 @@ const ICON: Row = { call: 'phone', note: 'edit', ticket: 'ticket', deal: 'column
   selector: 'sy-person', imports: [Icon, RouterLink, FormsModule, Record_, CallDetail, ...PIPES], changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (d(); as d) { @let c = d['contact'];
-      <div class="panel top">
+      <div class="panel top" [class.slim]="compact()">
         <span class="face big">{{ c.name | initials }}</span>
         <div class="grow"><h1>@if (compact()) { <a [routerLink]="['/contacts', c.id]">{{ c.name }}</a> } @else { {{ c.name }} }</h1><p class="muted">{{ sub(c) || 'No company or city yet' }}</p>
           <div class="row wrap chips"><select class="in st" aria-label="Stage" [ngModel]="c.status" (ngModelChange)="patch({ status: $event })" [disabled]="!edit">@for (s of stages; track s) { <option [value]="s">{{ s | words }}</option> }</select><span class="tag accent">Score {{ c.score }}</span>@for (t of c.tags; track t) { <span class="tag">{{ t }}</span> }</div></div>
@@ -82,7 +82,7 @@ const ICON: Row = { call: 'phone', note: 'edit', ticket: 'ticket', deal: 'column
       @if (form(); as f) { <sy-record [res]="f['res']" [id]="f['id'] ?? null" [preset]="f['pre'] ?? {}" (close)="form.set(null)" (saved)="$event['deleted'] && f['res'] === 'contacts' ? router.navigateByUrl('/contacts') : load()" /> }
       @if (callId(); as k) { <sy-call-detail [id]="k" [close]="shut" /> }
     } @else { <div class="skeleton" style="height:110px"></div> }`,
-  styles: `
+  styles: `.seg{overflow-x:auto;max-width:100%;scrollbar-width:none}.seg button{flex:none}.top.slim{flex-wrap:wrap}.top.slim .acts{flex-basis:100%}.top.slim .acts .btn{flex:1}.top.slim .st{width:auto;min-width:110px}
     :host{display:grid;gap:14px}.top{display:flex;gap:16px;padding:18px;align-items:flex-start;flex-wrap:wrap}.big{width:54px;height:54px;font-size:18px}h1{font-size:21px}h1 a{color:inherit}.chips{margin-top:9px;gap:6px}.st{width:auto;height:28px;padding:0 6px;font-size:13px;font-weight:560}.acts{display:flex;gap:7px;flex-wrap:wrap}
     .cols{display:grid;grid-template-columns:minmax(0,1fr) 270px;gap:14px;align-items:start}ul{padding:6px 16px}li{display:flex;gap:12px;padding:11px 0;border-bottom:1px solid var(--line)}li:last-child{border:0}li.go{cursor:pointer}li.go:hover b{color:var(--accent)}li p{display:flex;gap:8px;align-items:center;flex-wrap:wrap}b{font-weight:580}.tx{white-space:pre-wrap;color:var(--ink-2);overflow-wrap:anywhere}small{color:var(--ink-3);font-size:12.500px}
     .ic{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--sunk);color:var(--ink-2);flex:none}[data-t=call]{background:var(--busy-bg);color:var(--busy)}[data-t=order]{background:var(--ring-bg);color:var(--ring)}[data-t=message]{background:var(--free-bg);color:var(--free)}[data-t=deal]{background:var(--accent-soft);color:var(--accent)}[data-t=ticket]{background:var(--wrap-bg);color:var(--wrap)}
