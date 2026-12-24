@@ -14,6 +14,7 @@ const JSONS: Record<string, { as: 'rows' | 'pairs' | 'words' | 'week'; cols?: Co
   'schedules.weekly': { as: 'week' },
   'schedules.holidays': { as: 'words' },
   'robocall_templates.keys': { as: 'rows', add: 'Add key', blank: { key: '1', action: 'confirm', say: '' }, cols: [{ key: 'key', label: 'Key', width: '60px' }, { key: 'action', label: 'Does', kind: 'enum', width: '170px', options: [['confirm', 'Confirms the order'], ['cancel', 'Cancels the order'], ['change', 'Asks for a change'], ['agent', 'Talks to an agent'], ['repeat', 'Hears it again']] }, { key: 'say', label: 'Then say (empty: standard text)', if: (r) => r['action'] !== 'repeat' }] },
+  'shop_items.variants': { as: 'rows', add: 'Add option', blank: { id: '', name: '', price: 0, available: true, stock: null }, cols: [{ key: 'name', label: 'Option', hint: 'Large' }, { key: 'price', label: 'Price', kind: 'num', width: '110px' }, { key: 'stock', label: 'Stock', kind: 'num', width: '90px' }] },
   'quotes.items': { as: 'rows', add: 'Add item', blank: { name: '', qty: 1, price: 0 }, cols: [{ key: 'name', label: 'Item' }, { key: 'qty', label: 'Quantity', kind: 'num', width: '80px' }, { key: 'price', label: 'Price', kind: 'num', width: '110px' }] },
   'qa_forms.criteria': { as: 'rows', add: 'Add question', blank: { label: '', max: 10 }, cols: [{ key: 'label', label: 'Question' }, { key: 'max', label: 'Points', kind: 'num', width: '90px' }] },
   'web_forms.fields': { as: 'words' },

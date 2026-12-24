@@ -136,7 +136,7 @@ export interface Col { key: string; label: string; kind?: 'text' | 'num' | 'enum
           @if (c.if && !c.if(r)) { <span></span> }
           @else if (c.kind === 'enum') { <select class="in" [attr.aria-label]="c.label" [ngModel]="r[c.key]" (ngModelChange)="set(n, c.key, $event)">@for (o of c.options; track o[0]) { <option [ngValue]="o[0]">{{ o[1] }}</option> }</select> }
           @else if (c.kind === 'ref') { <sy-pick [ref]="c.ref!" [label]="c.label" [placeholder]="c.label" [value]="r[c.key]" (valueChange)="set(n, c.key, $event)" /> }
-          @else { <input class="in" [attr.aria-label]="c.label" [placeholder]="c.hint ?? c.label" [type]="c.kind === 'num' ? 'number' : 'text'" step="any" [ngModel]="r[c.key]" (ngModelChange)="set(n, c.key, c.kind === 'num' ? +$event : $event)"> }
+          @else { <input class="in" [attr.aria-label]="c.label" [placeholder]="c.hint ?? c.label" [type]="c.kind === 'num' ? 'number' : 'text'" step="any" [ngModel]="r[c.key]" (ngModelChange)="set(n, c.key, c.kind === 'num' ? ($event === null || $event === '' ? null : +$event) : $event)"> }
         }
         <button type="button" class="icon" (click)="drop(n)" aria-label="Remove"><sy-icon name="x" [size]="15" /></button>
       </div>
