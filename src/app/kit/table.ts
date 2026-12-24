@@ -5,7 +5,7 @@ import { Api, Field } from '../core/api';
 import { Icon } from '../core/icons';
 import { Live } from '../core/live';
 import { Ui } from '../core/ui';
-import { clock, PIPES, Row, ago, day, money, tone, words } from '../core/util';
+import { clock, PIPES, Row, ago, day, money, since, tone, words } from '../core/util';
 import { Drawer, Pick } from './basic';
 import { Record_ } from './record';
 import { Cond, Filters } from './filters';
@@ -52,6 +52,8 @@ import { BULK, Bulk } from './bulk';
                     @else if (f.kind === 'tags') { @for (t of (v || []).slice(0, 3); track t) { <span class="tag">{{ t }}</span>&ngsp; } @if (v?.length > 3) { <span class="faint">+{{ v.length - 3 }}</span> } }
                     @else if (v && (f.own === 'link' || f.name === 'website')) { <a [href]="v.includes('://') ? v : 'https://' + v" target="_blank" rel="noopener noreferrer" (click)="$event.stopPropagation()">{{ v.replace('https://', '') }}</a> }
                     @else if (v && f.name === 'phone' && res() !== 'dnc') { @if (first) { <b><sy-tel [n]="v" /></b> } @else { <sy-tel [n]="v" [who]="r['name'] || r['customer_name'] || ''" /> } }
+                    @else if (f.name === 'due_at' && v) { <span class="tag" [class.bad]="since(v) > 0" [class.ring]="since(v) <= 0 && since(v) > -3600">{{ since(v) > 0 ? 'Late' : ago(v) }}</span> }
+                    @else if (f.name === 'subject' && r['unread']) { <b><i class="new" title="Not read yet"></i>{{ v }}</b> }
                     @else if (f.name === 'contact_id' && r['contact_phone']) { <span class="who">{{ cell(f, r) }}<sy-tel icon [n]="r['contact_phone']" [who]="cell(f, r)" /></span> }
                     @else if (first) { <b>{{ cell(f, r) }}</b> } @else { {{ cell(f, r) }} }
                   </div></td>
@@ -69,13 +71,14 @@ import { BULK, Bulk } from './bulk';
     @if (saving()) { <sy-drawer title="Save as a view" [mid]="true" [width]="420" (close)="saving.set(false)"><form id="vw" class="stack" (ngSubmit)="keep(null)"><div><label class="label" for="vname">Name</label><input class="in" id="vname" name="n" maxlength="60" [ngModel]="name()" (ngModelChange)="name.set($event)"></div><label class="row"><input type="checkbox" name="t" [ngModel]="team()" (ngModelChange)="team.set($event)"><span>Everyone in the company can use it</span></label></form><ng-container foot><button class="btn" (click)="saving.set(false)">Cancel</button><button class="btn main" form="vw" [disabled]="!name().trim()">Save view</button></ng-container></sy-drawer> }
     @if (form(); as f) { <sy-record [res]="res()" [id]="f.id" [preset]="fixed()" [hide]="hide()" (close)="form.set(null)" (saved)="load(); changed.emit($event)" /> }
     }`,
-  styles: `.ck{width:38px;padding-right:0!important}.ck input{display:block}.who{display:inline-flex;align-items:center;gap:4px}.who sy-tel{margin:-5px 0}
+  styles: `.new{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--accent);margin-right:7px}.ck{width:38px;padding-right:0!important}.ck input{display:block}.who{display:inline-flex;align-items:center;gap:4px}.who sy-tel{margin:-5px 0}
     .fbar { display: grid; gap: 12px; padding: 12px 14px; background: var(--sunk); border-bottom: 1px solid var(--line); } .lit { color: var(--accent); border-color: var(--accent); } .vw { font-weight: 580; } .pc { padding: 7px 0; border-bottom: 1px solid var(--line); }
     .tbar { flex-wrap: wrap; } .tbar h2 { margin-right: 6px; } .find { position: relative; width: 220px; } .find sy-icon { position: absolute; left: 10px; top: 10px; color: var(--ink-3); } .find .in { padding-left: 33px; } .flt { width: 146px; }
     th button { font-weight: inherit; display: inline-flex; gap: 4px; align-items: center; color: inherit; } td { max-width: 260px; } b { font-weight: 580; } .act { white-space: nowrap; }
     footer { display: flex; gap: 8px; align-items: center; padding: 10px 14px; border-top: 1px solid var(--line); } footer span { margin-right: auto; }`,
 })
 export class Table {
+  since = since; ago = ago;
   private api = inject(Api); private ui = inject(Ui);
   res = input.required<string>();
   fixed = input<Row>({});

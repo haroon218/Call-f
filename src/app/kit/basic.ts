@@ -131,6 +131,7 @@ export interface Col { key: string; label: string; kind?: 'text' | 'num' | 'enum
 @Component({
   selector: 'sy-rows', imports: [Icon, FormsModule, Pick], changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
+    @if (heads() && list().length) { <div class="r h" aria-hidden="true" [style.grid-template-columns]="grid()">@for (c of cols(); track c.key) { <span>{{ c.if ? '' : c.label }}</span> }</div> }
     @for (r of list(); track $index; let n = $index) {
       <div class="r" [style.grid-template-columns]="grid()">
         @for (c of cols(); track c.key) {
@@ -143,7 +144,7 @@ export interface Col { key: string; label: string; kind?: 'text' | 'num' | 'enum
       </div>
     }
     <button type="button" class="btn small" (click)="add()"><sy-icon name="plus" [size]="15" />{{ addLabel() }}</button>`,
-  styles: ':host{display:grid;gap:7px;justify-items:start}.r{display:grid;gap:6px;width:100%;align-items:center}',
+  styles: ':host{display:grid;gap:7px;justify-items:start}.r{display:grid;gap:6px;width:100%;align-items:center}.h{color:var(--ink-3);font-size:12.5px;margin-bottom:-3px}',
 })
 export class Rows {
   value = model<any>([]);
@@ -151,6 +152,7 @@ export class Rows {
   blank = input<Row>({});
   addLabel = input('Add');
   list = computed<Row[]>(() => this.value() ?? []);
+  heads = computed(() => this.cols().some((c) => c.kind === 'num'));
   grid = computed(() => this.cols().map((c) => c.width ?? 'minmax(0,1fr)').join(' ') + ' 34px');
   set(n: number, k: string, v: any) { this.value.set(this.list().map((r, i) => (i === n ? { ...r, [k]: v } : r))); }
   add() { this.value.set([...this.list(), { ...this.blank() }]); }

@@ -18,6 +18,9 @@ const JSONS: Record<string, { as: 'rows' | 'pairs' | 'words' | 'week' | 'conds';
   'robocall_templates.keys': { as: 'rows', add: 'Add key', blank: { key: '1', action: 'confirm', say: '' }, cols: [{ key: 'key', label: 'Key', width: '60px' }, { key: 'action', label: 'Does', kind: 'enum', width: '170px', options: [['confirm', 'Confirms the order'], ['cancel', 'Cancels the order'], ['change', 'Asks for a change'], ['agent', 'Talks to an agent'], ['repeat', 'Hears it again']] }, { key: 'say', label: 'Then say (empty: standard text)', if: (r) => r['action'] !== 'repeat' }] },
   'shop_items.variants': { as: 'rows', add: 'Add option', blank: { id: '', name: '', price: 0, available: true, stock: null }, cols: [{ key: 'name', label: 'Option', hint: 'Large' }, { key: 'price', label: 'Price', kind: 'num', width: '110px' }, { key: 'stock', label: 'Stock', kind: 'num', width: '90px' }] },
   'quotes.items': { as: 'rows', add: 'Add item', blank: { name: '', qty: 1, price: 0 }, cols: [{ key: 'name', label: 'Item' }, { key: 'qty', label: 'Quantity', kind: 'num', width: '80px' }, { key: 'price', label: 'Price', kind: 'num', width: '110px' }] },
+  'ticket_rules.conds': { as: 'conds' }, 'ticket_targets.conds': { as: 'conds' },
+  'ticket_targets.times': { as: 'rows', add: 'Add priority', blank: { priority: '', first: 8, next: 8, solve: 48 }, cols: [{ key: 'priority', label: 'Priority', kind: 'enum', width: '140px', options: [['urgent', 'Urgent'], ['high', 'High'], ['normal', 'Normal'], ['low', 'Low'], ['', 'All others']] }, { key: 'first', label: 'First answer', kind: 'num' }, { key: 'next', label: 'Next answers', kind: 'num' }, { key: 'solve', label: 'Solution', kind: 'num' }] },
+  'ticket_targets.steps': { as: 'rows', add: 'Add step', blank: { at: 'late', minutes: 0, do: 'tell_lead', user_id: null }, cols: [{ key: 'minutes', label: 'Minutes', kind: 'num', width: '90px' }, { key: 'at', label: 'When', kind: 'enum', width: '120px', options: [['before', 'before'], ['late', 'too late']] }, { key: 'do', label: 'Do', kind: 'enum', options: [['tell_person', 'Tell the person'], ['tell_team', 'Tell the team'], ['tell_lead', 'Tell the lead of the team'], ['tell_user', 'Tell somebody else'], ['give_lead', 'Give it to the lead of the team'], ['give_user', 'Give it to somebody'], ['raise', 'Raise the priority']] }, { key: 'user_id', label: 'Person', kind: 'ref', ref: 'users', if: (r) => /_user$/.test(r['do']) }] },
   'lead_rules.conds': { as: 'conds' }, 'lead_rules.people': { as: 'rows', add: 'Add person', blank: { user_id: null, weight: 1 }, cols: [{ key: 'user_id', label: 'Person', kind: 'ref', ref: 'users' }, { key: 'weight', label: 'Share', kind: 'num', width: '84px' }] },
   'booking_pages.questions': { as: 'rows', add: 'Add question', blank: { name: '', need: false }, cols: [{ key: 'name', label: 'Question' }, { key: 'need', label: 'Answer', kind: 'enum', width: '150px', options: [[true as any, 'Must be answered'], [false as any, 'If they like']] }] },
   'qa_forms.criteria': { as: 'rows', add: 'Add question', blank: { label: '', max: 10 }, cols: [{ key: 'label', label: 'Question' }, { key: 'max', label: 'Points', kind: 'num', width: '90px' }] },
@@ -33,11 +36,14 @@ const JSONS: Record<string, { as: 'rows' | 'pairs' | 'words' | 'week' | 'conds';
 
 /** Better words for the choices of one field. */
 const SAYS: Record<string, Record<string, string>> = {
+  'ticket_teams.how': { none: 'Wait until somebody takes them', turns: 'Go to one person after the other', free: 'Go to the person with the fewest' }, 'ticket_boxes.how': { imap: 'We read the mailbox (IMAP)', forward: 'Your mail service forwards them' }, 'ticket_boxes.security': { tls: 'TLS (usually port 993)', starttls: 'STARTTLS (usually port 143)' }, 'tickets.status': { waiting: 'Waiting for the customer', hold: 'On hold', resolved: 'Solved' },
+  'ticket_rules.sources': { person: 'Written by your team', email: 'Email', page: 'Support page', chat: 'Chat', call: 'Phone call', flow: 'Call flow', ai: 'AI', automation: 'Automation', api: 'Other system' },
   'lead_rules.how': { turns: 'In turns, by share', free: 'To the person with the fewest open leads' }, 'lead_rules.late': { next: 'Give it to the next person', tell: 'Only tell somebody' }, 'booking_pages.how': { turns: 'The person with the fewest bookings', guest: 'The person that the guest chooses' },
-  'lead_rules.sources': { call: 'Phone call', whatsapp: 'WhatsApp', messenger: 'Messenger', instagram: 'Instagram', leadads: 'Lead ads', order: 'Order', api: 'Website, booking page, API', manual: 'Added by hand', import: 'Import' }, 'meetings.kind': { phone: 'Phone call', busy: 'Not free (no guest)' }, 'booking_pages.place': { phone: 'Phone call: we call the guest' },
+  'lead_rules.sources': { call: 'Phone call', whatsapp: 'WhatsApp', messenger: 'Messenger', instagram: 'Instagram', leadads: 'Lead ads', order: 'Order', email: 'Email to support', api: 'Website, booking page, API', manual: 'Added by hand', import: 'Import' }, 'meetings.kind': { phone: 'Phone call', busy: 'Not free (no guest)' }, 'booking_pages.place': { phone: 'Phone call: we call the guest' },
 };
 /** Headings inside long forms, above the field that they stand for. */
 const HEADS: Record<string, string> = {
+  'ticket_rules.sources': 'When', 'ticket_rules.kind_id': 'Then', 'ticket_targets.times': 'Times in hours, 0 means no limit', 'ticket_targets.steps': 'Before it is late, and after', 'ticket_targets.conds': 'Which tickets', 'ticket_boxes.host': 'The mailbox', 'ticket_boxes.mail_account_id': 'Tickets and answers',
   'lead_rules.sources': 'Which leads', 'lead_rules.people': 'Who gets them', 'lead_rules.minutes': 'Fast answers', 'booking_pages.people': 'Who', 'booking_pages.minutes': 'Times', 'booking_pages.place': 'Place', 'booking_pages.need_phone': 'What the guest fills in', 'booking_pages.remind': 'Before and after',
 };
 const REMIND: [number, string][] = [[10, '10 minutes'], [30, '30 minutes'], [60, '1 hour'], [180, '3 hours'], [1440, '1 day'], [2880, '2 days'], [10080, '1 week']];
@@ -57,7 +63,7 @@ const REMIND: [number, string][] = [[10, '10 minutes'], [30, '30 minutes'], [60,
         @case ('ref') { <sy-pick [ref]="f.ref!" [id]="id()" [(value)]="value" [(text)]="text" [disabled]="ro" /> }
         @case ('tags') { <sy-words [id]="id()" [value]="value()" (valueChange)="value.set($event)" [options]="choices()" [names]="says()" [disabled]="ro" /> }
         @case ('many') { <sy-many [ref]="f.ref!" [id]="id()" [value]="value()" (valueChange)="value.set($event)" [disabled]="ro" /> }
-        @case ('conds') { <sy-filters res="contacts" [conds]="value() ?? []" (condsChange)="value.set($event)" /> }
+        @case ('conds') { <sy-filters [res]="res().startsWith('ticket') ? 'tickets' : 'contacts'" [conds]="value() ?? []" (condsChange)="value.set($event)" /> }
         @case ('remind') { <div class="opts">@for (m of remind; track m[0]) { <label class="row"><input type="checkbox" [checked]="(value() ?? []).includes(m[0])" [disabled]="ro" (change)="flip(m[0])"><span>{{ m[1] }}</span></label> }</div> }
         @case ('ints') { <sy-days [value]="value()" (valueChange)="value.set($event)" /> }
         @case ('rows') { <sy-rows [value]="value()" (valueChange)="value.set($event)" [cols]="spec()!.cols!" [blank]="spec()!.blank!" [addLabel]="spec()!.add!" /> }
@@ -83,7 +89,7 @@ export class FieldInput {
   id = computed(() => 'f-' + this.res() + '-' + this.field().name);
   spec = computed(() => JSONS[this.res() + '.' + this.field().name]);
   kind = computed(() => (this.field().kind === 'json' ? this.spec()?.as === 'words' ? 'tags' : this.spec()?.as ?? 'json' : this.field().kind === 'ints' && this.field().ref ? 'many' : this.field().name === 'remind' ? 'remind' : this.field().kind));
-  choices = computed(() => { const k = this.res() + '.' + this.field().name; return this.field().own ? this.field().enum ?? [] : k === 'lead_rules.sources' ? Object.keys(SAYS[k]) : k === 'webhooks.events' ? this.api.schema()?.events ?? [] : k === 'api_keys.scopes' ? this.api.schema()?.scopes ?? [] : k.endsWith('.modules') ? ['crm', 'calls', 'telephony', 'flows', 'dialer', 'robocall', 'meta', 'ai', 'reports'] : []; });
+  choices = computed(() => { const k = this.res() + '.' + this.field().name; return this.field().own ? this.field().enum ?? [] : k === 'lead_rules.sources' || k === 'ticket_rules.sources' ? Object.keys(SAYS[k]) : k === 'webhooks.events' ? this.api.schema()?.events ?? [] : k === 'api_keys.scopes' ? this.api.schema()?.scopes ?? [] : k.endsWith('.modules') ? ['crm', 'calls', 'telephony', 'flows', 'dialer', 'robocall', 'meta', 'ai', 'reports'] : []; });
   type = computed(() => ({ int: 'number', num: 'number', date: 'date', time: 'time', email: 'email', phone: 'tel', secret: 'password', virtual: 'password' } as Row)[this.field().kind] ?? 'text');
   /** Where a call can go: only to what this company has. */
   kinds = computed(() => { const f = this.field(), all = f.enum ?? []; return /^(dest|else)_type$/.test(f.name) ? all.filter((o) => o === this.value() || !GOES[o] || this.api.has(GOES[o])) : all; });
@@ -112,9 +118,9 @@ const GOES: Record<string, string> = { flow: 'flows', queue: 'queues', extension
           @for (f of fields(); track f.name) {
             @if (heads[res() + '.' + f.name]; as h) { <h3 class="sec">{{ h }}</h3> }
             @if (f.name === 'dest_id') {
-              <div><label class="label" for="dest">Sends calls to</label><sy-pick id="dest" [ref]="destRef()" [value]="row()![f.name]" (valueChange)="set(f.name, $event)" /></div>
+              <div><label class="label" for="dest">Sends calls to</label><sy-pick [id]="'dest'" [ref]="destRef()" [value]="row()![f.name]" (valueChange)="set(f.name, $event)" /></div>
             } @else if (f.name === 'else_id') {
-              <div><label class="label" for="dest">Go to</label><sy-pick id="dest" [ref]="destRef()" [value]="row()![f.name]" (valueChange)="set(f.name, $event)" /></div>
+              <div><label class="label" for="dest">Go to</label><sy-pick [id]="'dest'" [ref]="destRef()" [value]="row()![f.name]" (valueChange)="set(f.name, $event)" /></div>
             } @else if (f.name === 'custom' && own().length) {
               @for (o of own(); track o.name) { <sy-field [field]="o" [res]="res()" [value]="row()!['custom']?.[key(o)] ?? null" (valueChange)="setOwn(o, $event)" [error]="bad()?.field === o.name ? bad()!.message : ''" [readonly]="!editable()" /> }
               @if (rest(); as r) { <sy-field [field]="f" [res]="res()" [value]="r" (valueChange)="setRest($event)" [readonly]="!editable()" /> }

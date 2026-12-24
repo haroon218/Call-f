@@ -10,6 +10,7 @@ import { PIPES, Row, day, money, span, tone, words } from '../core/util';
 import { Drawer, Pick, Player, Words } from './basic';
 import { Meeting, Slots } from './meeting';
 import { Record_ } from './record';
+import { NewTicket } from './newticket';
 import { Write } from './write';
 
 /** One call with its path, recordings, notes and score. */
@@ -66,7 +67,7 @@ const ICON: Row = { call: 'phone', note: 'edit', ticket: 'ticket', deal: 'column
 
 /** Everything about one contact. Used on the contact page and beside a live call. */
 @Component({
-  selector: 'sy-person', imports: [Drawer, Icon, Meeting, RouterLink, FormsModule, Record_, CallDetail, Slots, Write, ...PIPES], changeDetection: ChangeDetectionStrategy.OnPush,
+  selector: 'sy-person', imports: [Drawer, Icon, Meeting, RouterLink, FormsModule, Record_, CallDetail, Slots, Write, NewTicket, ...PIPES], changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (d(); as d) { @let c = d['contact'];
       <div class="panel top" [class.slim]="compact()">
@@ -85,10 +86,10 @@ const ICON: Row = { call: 'phone', note: 'edit', ticket: 'ticket', deal: 'column
         </section>
         <aside class="stack">
           <section class="panel pad"><h2>Details</h2><dl>@for (f of facts(c); track f[0]) { <dt>{{ f[0] }}</dt><dd>{{ f[1] }}</dd> }</dl>@if (crm && c.email && (c.email_off_at || edit)) { <p class="off">{{ c.email_off_at ? 'Gets no automatic emails since ' + day(c.email_off_at) + '.' : 'Gets automatic emails.' }}@if (edit) { <button class="lnk" (click)="emails(!!c.email_off_at)">{{ c.email_off_at ? 'Allow again' : 'Stop' }}</button> }</p> }</section>
-          @if (edit) { <section class="panel pad"><h2>Add next step</h2><div class="next"><button class="btn small" (click)="form.set({ res: 'tasks', pre: { contact_id: c.id, title: 'Call ' + c.name, kind: 'call' } })"><sy-icon name="check" [size]="15" />Task</button>@if (crm) { <button class="btn small" (click)="meet(c)"><sy-icon name="calendar" [size]="15" />Meeting</button><button class="btn small" (click)="slots.set(true)"><sy-icon name="clock" [size]="15" />Free time</button> }@if (api.can('deals.edit')) { <button class="btn small" (click)="form.set({ res: 'deals', pre: { contact_id: c.id, title: c.name, ...(c.org_id ? { org_id: c.org_id, org_id_label: c.organization } : {}) } })"><sy-icon name="columns" [size]="15" />Deal</button><button class="btn small" (click)="form.set({ res: 'quotes', pre: { contact_id: c.id } })"><sy-icon name="file" [size]="15" />Quote</button> }@if (api.can('tickets.edit')) { <button class="btn small" (click)="form.set({ res: 'tickets', pre: { contact_id: c.id } })"><sy-icon name="ticket" [size]="15" />Ticket</button> }</div></section> }
+          @if (edit) { <section class="panel pad"><h2>Add next step</h2><div class="next"><button class="btn small" (click)="form.set({ res: 'tasks', pre: { contact_id: c.id, title: 'Call ' + c.name, kind: 'call' } })"><sy-icon name="check" [size]="15" />Task</button>@if (crm) { <button class="btn small" (click)="meet(c)"><sy-icon name="calendar" [size]="15" />Meeting</button><button class="btn small" (click)="slots.set(true)"><sy-icon name="clock" [size]="15" />Free time</button> }@if (api.can('deals.edit')) { <button class="btn small" (click)="form.set({ res: 'deals', pre: { contact_id: c.id, title: c.name, ...(c.org_id ? { org_id: c.org_id, org_id_label: c.organization } : {}) } })"><sy-icon name="columns" [size]="15" />Deal</button><button class="btn small" (click)="form.set({ res: 'quotes', pre: { contact_id: c.id } })"><sy-icon name="file" [size]="15" />Quote</button> }@if (api.can('tickets.edit')) { <button class="btn small" (click)="ticket.set(true)"><sy-icon name="ticket" [size]="15" />Ticket</button> }</div></section> }
         </aside>
       </div>
-      @if (form(); as f) { <sy-record [res]="f['res']" [id]="f['id'] ?? null" [preset]="f['pre'] ?? {}" (close)="form.set(null)" (saved)="$event['deleted'] && f['res'] === 'contacts' ? router.navigateByUrl('/contacts') : load()" /> }
+      @if (ticket()) { <sy-new-ticket [contact]="c" (close)="ticket.set(false)" (made)="load()" /> }@if (form(); as f) { <sy-record [res]="f['res']" [id]="f['id'] ?? null" [preset]="f['pre'] ?? {}" (close)="form.set(null)" (saved)="$event['deleted'] && f['res'] === 'contacts' ? router.navigateByUrl('/contacts') : load()" /> }
       @if (write()) { <sy-write [to]="c" (close)="write.set(false); $event && load()" /> }@if (slots()) { <sy-slots [contact]="c.id" (close)="slots.set(false)" (booked)="load()" /> }@if (meeting(); as k) { <sy-meeting [id]="k" (close)="meeting.set(null)" (changed)="load()" /> }
       @if (mail(); as m) { <sy-drawer [title]="m['subject']" [width]="620" (close)="mail.set(null)"><div class="stack"><p class="muted">{{ m['by'] || 'Sent by itself' }} to {{ m['to_email'] }}{{ m['cc']?.length ? ', copy to ' + m['cc'].join(', ') : '' }}, {{ (m['sent_at'] || m['next_attempt_at'] || m['created_at']) | when }}</p>@if (m['error']) { <p class="note bad">{{ m['error'] }}</p> }<pre class="panel pad">{{ m['body'] }}</pre>@if (m['files']?.length) { <div class="row wrap">@for (f of m['files']; track $index) { <span class="tag"><sy-icon name="clip" [size]="12" />{{ f }}</span> }</div> }</div><ng-container foot>@if (m['status'] === 'pending' && !m['attempts'] && edit) { <button class="btn danger" (click)="unsend(m)">Do not send it</button> }<button class="btn" (click)="mail.set(null)">Close</button></ng-container></sy-drawer> }
       @if (callId(); as k) { <sy-call-detail [id]="k" [close]="shut" /> }
@@ -103,7 +104,7 @@ const ICON: Row = { call: 'phone', note: 'edit', ticket: 'ticket', deal: 'column
 export class Person {
   api = inject(Api); desk = inject(Desk); router = inject(Router); private ui = inject(Ui);
   id = input.required<number>(); compact = input(false);
-  d = signal<Row | null>(null); kind = signal(''); text = signal(''); form = signal<Row | null>(null); callId = signal<number | null>(null);
+  d = signal<Row | null>(null); kind = signal(''); text = signal(''); form = signal<Row | null>(null); ticket = signal(false); callId = signal<number | null>(null);
   crm = !!this.api.def('meetings'); writes = this.api.can('contacts.edit') && !!this.api.def('email_texts'); write = signal(false); mail = signal<Row | null>(null); slots = signal(false); meeting = signal<number | null>(null); day = day;
   meet(c: Row) { const t = Math.ceil((Date.now() + 36e5) / 18e5) * 18e5; this.form.set({ res: 'meetings', pre: { title: c['name'], contact_id: c['id'], contact_id_label: c['name'], user_id: this.api.me()?.['id'], starts_at: new Date(t).toISOString(), ends_at: new Date(t + 18e5).toISOString() } }); }
   async emails(on: boolean) { if (await this.ui.run(this.api.put(`/contacts/${this.id()}/emails`, { on }).then(() => true), on ? 'Automatic emails are allowed again.' : 'No more automatic emails.')) this.load(); }
@@ -123,7 +124,7 @@ export class Person {
   head(i: Row) { switch (i['type']) { case 'call': return words(i['a']) + ' call' + (i['n'] ? ', ' + span(i['n']) : ''); case 'note': return 'Note'; case 'message': return (i['a'] === 'in' ? 'Message on ' : 'Sent on ') + words(i['b']); case 'email': return i['b']; case 'deal': case 'order': return i['text'] + ', ' + money(i['n'], i['b']); default: return i['text']; } }
   state(i: Row) { return ({ email: i['a'] === 'pending' ? 'sending' : i['a'], meeting: i['b'], call: i['b'], ticket: i['a'], deal: i['a'], task: i['b'], order: i['a'] } as Row)[i['type']]; }
   open = (i: Row) => ['call', 'ticket', 'deal', 'task', 'message', 'email', 'meeting'].includes(i['type']);
-  async go(i: Row) { if (i['type'] === 'email') this.mail.set((await this.ui.run(this.api.get('/email/' + i['id']))) ?? null); else if (i['type'] === 'meeting') this.meeting.set(i['id']); else if (i['type'] === 'call') this.callId.set(i['id']); else if (i['type'] === 'message') this.router.navigate(['/inbox'], { queryParams: { open: i['n'] } }); else this.form.set({ res: i['type'] + 's', id: i['id'] }); }
+  async go(i: Row) { if (i['type'] === 'email') this.mail.set((await this.ui.run(this.api.get('/email/' + i['id']))) ?? null); else if (i['type'] === 'meeting') this.meeting.set(i['id']); else if (i['type'] === 'call') this.callId.set(i['id']); else if (i['type'] === 'message') this.router.navigate(['/inbox'], { queryParams: { open: i['n'] } }); else if (i['type'] === 'ticket') this.router.navigate(['/tickets', i['id']]); else this.form.set({ res: i['type'] + 's', id: i['id'] }); }
   async patch(b: Row) { await this.ui.run(this.api.patch('/r/contacts/' + this.id(), b)); this.load(); }
   async note() { const t = this.text().trim(); if (!t) return; if (await this.ui.run(this.api.post('/r/notes', { contact_id: this.id(), body: t }).then(() => true))) { this.text.set(''); this.load(); } }
 }

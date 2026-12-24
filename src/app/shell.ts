@@ -22,7 +22,7 @@ const PLATFORM: MenuItem[] = [
 const PORTAL: MenuItem[] = m('Order confirmation', [['c-orders', 'Orders', 'bag', '/portal'], ['c-connect', 'Connect', 'plug', '/portal/connect'], ['c-balance', 'Balance', 'card', '/portal/balance']]);
 /** The icon and the short word of each module in the first column. */
 const MODULE: Record<string, [string, string]> = {
-  Work: ['home', 'Work'], 'AI and chat sales': ['store', 'AI sales'], 'AI calls': ['aicall', 'AI calls'], Payments: ['card', 'Payments'], Parcels: ['truck', 'Parcels'], 'Call centre': ['headset', 'Calls'], 'Auto dialer': ['broadcast', 'Dialer'], 'Order confirmation': ['bag', 'Orders'], Sales: ['columns', 'Sales'], Messages: ['chat', 'Messages'], 'AI assistant': ['star', 'AI'], WhatsApp: ['whatsapp', 'WhatsApp'], 'WhatsApp calls': ['phonechat', 'WA calls'], Marketing: ['send', 'Marketing'], 'Social media': ['image', 'Social'], Ads: ['target', 'Ads'], 'Phone system': ['phone', 'Phones'], Team: ['users', 'Team'], Integrations: ['plug', 'Connect'], Company: ['building', 'Company'], Email: ['mail', 'Email'],
+  Work: ['home', 'Work'], 'AI and chat sales': ['store', 'AI sales'], 'AI calls': ['aicall', 'AI calls'], Support: ['ticket', 'Support'], Payments: ['card', 'Payments'], Parcels: ['truck', 'Parcels'], 'Call centre': ['headset', 'Calls'], 'Auto dialer': ['broadcast', 'Dialer'], 'Order confirmation': ['bag', 'Orders'], Sales: ['columns', 'Sales'], Messages: ['chat', 'Messages'], 'AI assistant': ['star', 'AI'], WhatsApp: ['whatsapp', 'WhatsApp'], 'WhatsApp calls': ['phonechat', 'WA calls'], Marketing: ['send', 'Marketing'], 'Social media': ['image', 'Social'], Ads: ['target', 'Ads'], 'Phone system': ['phone', 'Phones'], Team: ['users', 'Team'], Integrations: ['plug', 'Connect'], Company: ['building', 'Company'], Email: ['mail', 'Email'],
   Companies: ['building', 'Companies'], Money: ['card', 'Money'], 'Phone network': ['phone', 'Network'], AI: ['star', 'AI'],
 };
 
@@ -57,8 +57,8 @@ export class Search {
     this.hide();
     if (r['type'] === 'dial') this.desk.dial(r['number']);
     else if (r['type'] === 'page') this.router.navigateByUrl(r['path']);
-    else if (r['type'] === 'contact') this.router.navigate(['/contacts', r['id']]);
-    else this.router.navigate(['/' + ({ deal: 'deals', ticket: 'tickets', call: 'calls', order: 'orders' } as Row)[r['type']]], { queryParams: { open: r['id'] } });
+    else if (r['type'] === 'contact' || r['type'] === 'ticket') this.router.navigate(['/' + r['type'] + 's', r['id']]);
+    else this.router.navigate(['/' + ({ deal: 'deals', call: 'calls', order: 'orders' } as Row)[r['type']]], { queryParams: { open: r['id'] } });
   }
 }
 
@@ -190,7 +190,7 @@ export class Shell {
   capTone = (c: Row) => ({ talking: 'busy', held: 'ring', queued: 'ring', ringing: 'ring', parked: 'ring', dialing: 'free' } as Row)[c['status']] ?? '';
   constructor() {
     this.router.events.subscribe((e) => { if (e instanceof NavigationEnd) { this.url.set(e.urlAfterRedirects); this.menu.set(false); this.picked.set(''); } });
-    this.live.on('notice', (n) => (n.kind !== 'error' && n.conversation_id && +n.conversation_id === this.ui.chat) || this.ui.say(n.text, n.kind === 'error' ? 'error' : 'info'));
+    this.live.on('notice', (n) => (n.kind !== 'error' && n.conversation_id && +n.conversation_id === this.ui.chat) || this.ui.say(n.text, n.kind === 'error' ? 'error' : 'info', n.ticket_id ? ['/tickets', n.ticket_id] : undefined));
     const count = () => this.api.can('inbox.view') && this.api.get('/inbox?size=1').then((r) => this.unread.set(r.unread.reduce((a: number, x: Row) => a + x['unread'], 0))).catch(() => 0);
     let t: any;
     this.live.on('inbox', () => { clearTimeout(t); t = setTimeout(count, 600); });

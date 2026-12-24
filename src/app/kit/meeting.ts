@@ -39,7 +39,7 @@ export class Meeting {
 /** Finds a free time on a booking page and books it for a contact. */
 @Component({
   selector: 'sy-slots', imports: [Drawer, Pick, ...PIPES], changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `<sy-drawer title="Find a free time" [width]="520" (close)="close.emit()"><div class="stack">@if (!contact()) { <div><label class="label" for="sc">Contact</label><sy-pick ref="contacts" id="sc" (chosen)="who.set($event?.['id'] ?? null)" /></div> }
+  template: `<sy-drawer title="Find a free time" [width]="520" (close)="close.emit()"><div class="stack">@if (!contact()) { <div><label class="label" for="sc">Contact</label><sy-pick ref="contacts" [id]="'sc'" (chosen)="who.set($event?.['id'] ?? null)" /></div> }
       @if (pages(); as l) { @if (!l.length) { <div class="empty"><h3>No booking page yet</h3><p>A booking page says who can be booked and when. An administrator adds it under Sales.</p></div> } @else { <label class="field"><span>What for</span><select class="in" (change)="load(+$any($event.target).value)">@for (p of l; track p['id']) { <option [value]="p['id']">{{ p['name'] }}, {{ p['minutes'] }} min</option> }</select></label>
         @if (days(); as d) { @for (x of d; track x[0]) { <section><h3>{{ name(x[0]) }}</h3><div class="t">@for (t of x[1]; track t.at) { <button class="btn small num" [disabled]="busy()" (click)="book(t)">{{ t.label }}</button> }</div></section> } @empty { <p class="faint">There is no free time.</p> } } @else { <div class="skeleton" style="height:220px"></div> } } }</div></sy-drawer>`,
   styles: 'h3{font-size:14px;margin-bottom:8px}.t{display:grid;grid-template-columns:repeat(auto-fill,minmax(72px,1fr));gap:7px}',

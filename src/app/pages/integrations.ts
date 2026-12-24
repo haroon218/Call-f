@@ -42,6 +42,7 @@ const DOES: [string, string][] = [['add_tag', 'Add a tag'], ['set_stage', 'Chang
           @if (x.type === 'add_score') { <input class="in" type="number" placeholder="Points" aria-label="Points" [(ngModel)]="x.points"> }
           @if (x.type === 'create_deal') { <div class="two"><sy-pick ref="stages" placeholder="First stage" label="Stage" [(value)]="x.stage_id" /><input class="in" type="number" placeholder="Amount" aria-label="Amount" [(ngModel)]="x.amount"></div> }
           @if (x.type === 'create_task') { <label class="row"><span>Due after</span><input class="in" style="width:90px" type="number" min="0" aria-label="Minutes" [(ngModel)]="x.minutes"><span>minutes</span></label> }
+          @if (x.type === 'create_ticket') { <sy-pick ref="ticket_kinds" placeholder="Category" label="Category" [(value)]="x.kind_id" /> }
           @if (['create_task','create_deal','create_ticket','notify'].includes(x.type)) { <sy-pick ref="users" [placeholder]="x.type === 'notify' ? 'Everyone who supervises' : 'For: nobody yet'" label="Person" [(value)]="x.user_id" /> }
           @if (x.type === 'send_email') { <sy-mail-step [x]="x" /> }
           @if (x.type === 'add_to_campaign') { <sy-pick ref="campaigns" placeholder="Campaign" label="Campaign" [(value)]="x.campaign_id" /> }
