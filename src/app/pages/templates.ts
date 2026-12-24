@@ -6,7 +6,7 @@ import { KIT } from '../kit';
 
 type Kind = 'plain' | 'offer' | 'cards';
 const HEAD: [string, string][] = [['', 'None'], ['text', 'Text'], ['image', 'Picture'], ['video', 'Video'], ['document', 'Document']];
-const BTN: [string, string][] = [['QUICK_REPLY', 'Quick answer'], ['URL', 'Website'], ['PHONE_NUMBER', 'Call'], ['COPY_CODE', 'Coupon code'], ['FLOW', 'Customer form'], ['CATALOG', 'Open catalogue']];
+const BTN: [string, string][] = [['QUICK_REPLY', 'Quick answer'], ['URL', 'Website'], ['PHONE_NUMBER', 'Call'], ['COPY_CODE', 'Coupon code'], ['FLOW', 'Customer form'], ['CATALOG', 'Open catalogue'], ['VOICE_CALL', 'Call on WhatsApp'], ['CALL_PERMISSION', 'Ask permission to call']];
 const STATE: Row = { APPROVED: ['Approved', 'accent'], PENDING: ['In review', 'ring'], REJECTED: ['Refused', 'bad'], PAUSED: ['Paused by Meta', 'bad'], DISABLED: ['Switched off by Meta', 'bad'], DRAFT: ['Draft', ''] };
 const NEW: Row = { name: '', language: 'en_US', category: 'MARKETING', header: '', header_kind: 'text', header_file: null, body: '', footer: '', buttons: [], examples: [], offer: {}, cards: [] };
 

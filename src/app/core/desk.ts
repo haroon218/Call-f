@@ -80,6 +80,14 @@ export class Desk {
     await this.ui.run(this.api.post('/desk/dial', { number }));
     setTimeout(() => this.dialing.set(false), 1500);
   }
+  /** Calls the person of a WhatsApp chat. */
+  async chat(conversation_id: number) {
+    if (this.dialing()) return; this.phone.wake();
+    if (!this.phone.usable()) { this.ui.say(this.phone.status() === 'elsewhere' ? 'Your phone is open in another tab.' : this.phone.problem() || 'Your phone is not connected yet.', 'error'); return; }
+    this.dialing.set(true); await this.ui.run(this.api.post('/desk/dial', { conversation_id })); setTimeout(() => this.dialing.set(false), 1500);
+  }
+  /** Calls back the way the call came. */
+  again(c: Row) { return c['via'] === 'whatsapp' && c['conversation_id'] ? this.chat(c['conversation_id']) : this.dial(c['direction'] === 'inbound' ? c['from_number'] : c['to_number']); }
   /** Something about a call is on the screen: talking, ringing, listening or wrapping up. */
   busy = computed(() => !!this.call() || !!this.monitor() || this.agent()?.['state'] === 'wrapup' || !!this.phone.ringing());
   act(op: string, dest: Row = {}, id = this.call()?.['id']) { return this.ui.run(this.api.post(`/calls/${id}/act`, { op, dest }).then(() => true)); }

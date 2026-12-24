@@ -61,7 +61,7 @@ export class Transfer {
         <div class="who">
           <span class="face big">{{ c['name'] || c['phone'] | initials }}</span>
           <div class="grow"><b class="cut">@if (c['contact_id'] && api.can('contacts.view')) { <a [routerLink]="['/contacts', c['contact_id']]">{{ c['name'] || c['phone'] }}</a> } @else { {{ c['name'] || c['phone'] }} }</b>
-            <small class="num">{{ c['phone'] }}@if (c['queue']) {, {{ c['queue'] }}}</small></div>
+            <small class="num">{{ c['phone'] }}@if (c['queue']) {, {{ c['queue'] }}}</small>@if (c['via'] === 'whatsapp') { <span class="wa"><sy-icon name="whatsapp" [size]="14" />WhatsApp call@if (c['conversation_id'] && api.can('inbox.view')) { <a routerLink="/inbox" [queryParams]="{ open: c['conversation_id'] }">Open chat</a> }</span> }</div>
           <div class="time"><strong class="num">{{ secs() | clock }}</strong><small>{{ label() }}</small></div>
         </div>
         @if (c['vars']?.order_number) { <p class="note">Order {{ c['vars'].order_number }}, {{ c['vars'].currency }} {{ c['vars'].amount }}</p> }
@@ -104,6 +104,7 @@ export class Transfer {
     :host { display: grid; gap: 12px; }
     .card { display: grid; gap: 12px; padding: 16px; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; }
     .who { display: flex; gap: 11px; align-items: center; } .who b { display: block; font-size: 15.5px; font-weight: 620; } .who small { color: var(--ink-2); display: block; } .face.wrapup { background: var(--wrap-bg); color: var(--wrap); }
+    .wa { display: flex; gap: 6px; align-items: center; font-size: 12.5px; color: var(--ink-2); margin-top: 3px; } .wa a { margin-left: 4px; }
     .card { border-radius: 12px; } .live { padding: 0; gap: 14px; overflow: hidden; border-color: var(--busy); } .live > :not(.who) { margin-inline: 16px; } .live > :last-child { margin-bottom: 16px; }
     .live .who { padding: 14px 16px; background: var(--busy-bg); display: grid; grid-template-columns: auto 1fr auto; } .live .who b { font-size: 16px; line-height: 1.3; } .live .who b a { color: inherit; }
     .live .big { width: 44px; height: 44px; font-size: 15px; background: var(--busy); color: light-dark(#fff, #171033); }

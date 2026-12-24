@@ -13,7 +13,7 @@ import { KIT } from '../kit';
     <div class="name"><b class="cut">{{ q['name'] }}</b><small>{{ q['ready'] }} free, {{ q['busy'] }} busy{{ q['paused'] ? ', ' + q['paused'] + ' away' : '' }}</small></div>
     <div class="track" [style.--p.%]="PROMISE">
       <span class="late"></span><i class="line"><em>{{ q['sla_seconds'] }} s</em></i>
-      @for (w of dots(); track w['call_id']) { <a [style.left.%]="w['x']" [style.top.px]="w['y']" [class.red]="w['sec'] > q['sla_seconds']" [class.rings]="w['ringing']" [title]="(w['name'] || w['from']) + ' waits ' + w['sec'] + ' s'"><span class="cut">{{ w['name'] || w['from'] }}</span><b class="num">{{ w['sec'] | clock }}</b></a> }
+      @for (w of dots(); track w['call_id']) { <a [style.left.%]="w['x']" [style.top.px]="w['y']" [class.red]="w['sec'] > q['sla_seconds']" [class.rings]="w['ringing']" [title]="(w['name'] || w['from']) + (w['via'] === 'whatsapp' ? ' (WhatsApp)' : '') + ' waits ' + w['sec'] + ' s'"><span class="cut">{{ w['name'] || w['from'] }}</span><b class="num">{{ w['sec'] | clock }}</b></a> }
       @if (!q['waiting'].length) { <p>{{ q['ready'] ? 'No one is waiting' : 'No one is waiting, and no agent is free' }}</p> }
     </div>
     <div class="stat"><b class="num" [class.badtxt]="sla() < 80 && q['answered']">{{ q['offered'] ? sla() + '%' : 'n/a' }}</b><small>in {{ q['sla_seconds'] }} s</small></div>
@@ -41,7 +41,7 @@ export class Runway {
           <section class="panel"><header><h2>Agents</h2><div class="seg">@for (s of ['', 'available', 'on_call', 'break']; track s) { <button [class.on]="flt() === s" (click)="flt.set(s)">{{ s ? st(s)[0] : 'All' }}</button> }</div></header>
             <div class="agents">@for (a of agents(); track a['user_id']) {
               <article [class]="st(a['state'])[1]"><span class="face">{{ a['name'] | initials }}</span><div class="grow"><b class="cut">{{ a['name'] }}</b><small>{{ a['state'] === 'break' && a['reason'] ? a['reason'] : st(a['state'])[0] }}@if (!a['registered']) {, no phone}</small></div><strong class="num">{{ sec(a) | clock }}</strong>
-                <p class="cut">@if (callOf(a); as c) { {{ c['name'] || c['phone'] }} } @else { {{ a['handled'] }} calls, {{ a['talk_seconds'] | span }} }</p>
+                <p class="cut">@if (callOf(a); as c) { @if (c['via'] === 'whatsapp') { <sy-icon name="whatsapp" [size]="13" title="WhatsApp call" /> }{{ c['name'] || c['phone'] }} } @else { {{ a['handled'] }} calls, {{ a['talk_seconds'] | span }} }</p>
                 <div class="ops">@if (callOf(a); as c) { @if (mon && c['status'] === 'talking') { <button title="Listen" (click)="desk.listen(c['id'], 'listen')"><sy-icon name="ear" [size]="15" />Listen</button><button title="Whisper to the agent" (click)="desk.listen(c['id'], 'whisper')"><sy-icon name="whisper" [size]="15" />Whisper</button><button title="Join the call" (click)="desk.listen(c['id'], 'barge')"><sy-icon name="barge" [size]="15" />Join</button> } }
                   @else if (ctl) { <select aria-label="Change state" #s (change)="set(a, s.value); s.value = ''"><option value="">Change state</option><option value="available">Available</option><option value="break">Break</option><option value="offline">Offline</option></select> }</div>
               </article> } @empty { <p class="faint pad">Nobody here.</p> }</div></section>

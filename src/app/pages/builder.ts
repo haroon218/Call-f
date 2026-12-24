@@ -7,7 +7,7 @@ import { Row } from '../core/util';
 import { Col, KIT, OPS } from '../kit';
 import { FEdge, FNode, Graph, HEAD, LOOK, PORT, START, SUM, Spec, W, arrange, height, ports, summary } from './flowkit';
 
-const VARS = ['caller', 'dialed', 'name', 'email', 'stage', 'city', 'tags', 'last_key'];
+const VARS = ['caller', 'dialed', 'name', 'email', 'stage', 'city', 'tags', 'last_key', 'channel', 'wa_ref'];
 
 @Component({
   selector: 'sy-builder', imports: KIT, changeDetection: ChangeDetectionStrategy.OnPush,
