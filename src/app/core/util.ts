@@ -53,8 +53,9 @@ export function short(n: number): string {
   return money(n);
 }
 export const pct = (a: number, b: number) => (b ? Math.round((a / b) * 100) : 0);
-export const initials = (n?: string | null) => (n || '?').split(/\s+/).filter(Boolean).slice(0, 2).map((x) => x[0]).join('').toUpperCase();
-export const words = (s?: string | null) => (s ? s[0].toUpperCase() + s.slice(1).replace(/_/g, ' ') : '');
+export const initials = (n?: string | null) => (/^[+\d]/.test(n || '') ? '#' : (n || '?').split(/\s+/).filter(Boolean).slice(0, 2).map((x) => x[0]).join('').toUpperCase());
+const NAMES: Record<string, string> = { whatsapp: 'WhatsApp', leadads: 'Lead ads', dnc: 'Do not call', webrtc: 'Browser', sip: 'Desk phone', ip: 'IP address', api: 'API', woocommerce: 'WooCommerce', sla: 'SLA', url: 'URL', no_answer: 'No answer', in: 'Received', out: 'Sent' };
+export const words = (s?: string | null) => (s ? NAMES[s] ?? s[0].toUpperCase() + s.slice(1).replace(/_/g, ' ') : '');
 
 export const STATE: Record<string, [string, string]> = {
   available: ['Available', 'free'], ringing: ['Ringing', 'ring'], on_call: ['On a call', 'busy'], wrapup: ['Wrap-up', 'wrapup'], break: ['On a break', 'ring'], offline: ['Offline', ''], busy: ['Busy', 'busy'], outbound: ['Outbound', 'busy'],

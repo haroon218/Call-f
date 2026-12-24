@@ -1,2 +1,90 @@
-import { Component } from '@angular/core';
-@Component({ selector: 'sy-x-inbox', template: 'STUB' }) export class Inbox {}
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, computed, effect, inject, input, signal, untracked, viewChild } from '@angular/core';
+import { Api } from '../core/api';
+import { Desk } from '../core/desk';
+import { Live } from '../core/live';
+import { Ui } from '../core/ui';
+import { Row, day, words } from '../core/util';
+import { KIT } from '../kit';
+
+/** Chooses an approved template and fills its values. */
+@Component({
+  selector: 'sy-template-pick', imports: KIT, changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `<div class="stack"><select class="in" aria-label="Template" [ngModel]="id()" (ngModelChange)="pick($event)"><option [ngValue]="0">Choose a template</option>@for (t of list(); track t['id']) { <option [ngValue]="t['id']">{{ t['name'] }}, {{ t['language'] }}</option> }</select>
+    @if (cur(); as t) { @for (v of vars(); track $index; let i = $index) { <label class="field"><span>Value {{ i + 1 }}</span><input class="in" [ngModel]="v" (ngModelChange)="put(i, $event)" [placeholder]="t['examples']?.[i] ?? ''"></label> }<div class="wa"><p>{{ filled() }}</p>@if (t['footer']) { <small>{{ t['footer'] }}</small> }</div> } @else if (!list().length) { <p class="faint">No approved templates yet. Write one under WhatsApp broadcasts.</p> }</div>`,
+  styles: '.wa{background:light-dark(#e3f5df,#163a2a);border-radius:4px 12px 12px;padding:10px 13px;max-width:380px;white-space:pre-wrap}small{color:var(--ink-3)}',
+})
+export class TemplatePick {
+  private api = inject(Api); account = input<number>(0); id = signal(0); vars = signal<string[]>([]); all = signal<Row[]>([]);
+  list = computed(() => this.all().filter((t) => !this.account() || t['account_id'] === this.account())); cur = computed(() => this.all().find((t) => t['id'] === this.id()));
+  filled = computed(() => (this.cur()?.['body'] ?? '').replace(/\{\{(\d+)\}\}/g, (m: string, n: string) => this.vars()[+n - 1] || m));
+  constructor() { this.api.get('/r/wa_templates?size=200&f.status=APPROVED').then((r) => this.all.set(r.rows)).catch(() => 0); }
+  pick(id: number) { this.id.set(id); const n = Math.max(0, ...[...(this.cur()?.['body'] ?? '').matchAll(/\{\{(\d+)\}\}/g)].map((m: any) => +m[1])); this.vars.set(Array(n).fill('')); }
+  put(i: number, v: string) { this.vars.update((a) => a.map((x, n) => (n === i ? v : x))); }
+  ready = () => !!this.id() && this.vars().every((v) => v.trim());
+}
+
+@Component({
+  selector: 'sy-inbox', imports: [...KIT, TemplatePick], changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    <aside [class.gone]="cur()">
+      <header><h1>Inbox</h1>@if (edit) { <button class="btn small" (click)="fresh.set(true)"><sy-icon name="plus" [size]="15" />New</button> }</header>
+      <div class="chs" role="tablist">@for (c of chans; track c[0]) { <button role="tab" [attr.aria-selected]="channel() === c[0]" [class.on]="channel() === c[0]" (click)="channel.set(c[0]); load()" [title]="c[1]"><sy-icon [name]="c[2]" [size]="17" />@if (count(c[0]); as n) { <em class="num">{{ n }}</em> }<span class="sr">{{ c[1] }}</span></button> }</div>
+      <div class="fl"><label class="find"><sy-icon name="search" [size]="15" /><input class="in" type="search" placeholder="Search" aria-label="Search" #q (input)="find(q.value)"></label><select class="in" aria-label="Show" [ngModel]="show()" (ngModelChange)="show.set($event); load()"><option value="open">Open</option><option value="mine">Mine</option><option value="closed">Closed</option></select></div>
+      <ul>@for (v of rows(); track v['id']) { <li [class.on]="v['id'] === id()" [class.new]="v['unread']" tabindex="0" (click)="go(v['id'])" (keydown.enter)="go(v['id'])"><span class="face">{{ name(v) | initials }}<sy-icon [name]="ic[v['channel']]" [size]="13" [class]="'ch ' + v['channel']" /></span><div class="grow"><div class="row"><b class="cut grow">{{ name(v) }}</b><small>{{ v['last_at'] | ago }}</small></div><p class="cut">{{ v['kind'] === 'comment' ? 'Comment: ' : '' }}{{ v['last_text'] }}</p></div>@if (v['unread']) { <em class="num">{{ v['unread'] }}</em> }</li> } @empty { <li class="none">{{ rows() ? 'No conversations here.' : 'Loading' }}</li> }</ul>
+    </aside>
+    @if (cur(); as d) { @let v = d['conversation'];
+      <section class="talk">
+        <header><button class="icon back" (click)="id.set(0); cur.set(null)" aria-label="Back"><sy-icon name="left" /></button><div class="grow"><b class="cut">{{ name(v) }}</b><small>{{ v.channel | words }}, {{ v.account }}</small></div>
+          <sy-pick class="who" ref="users" placeholder="Assign to" label="Assigned to" [value]="v.assignee_id" [text]="v.assignee ?? ''" (chosen)="set({ assignee_id: $event?.['id'] ?? null })" [disabled]="!edit" />
+          @if (edit) { <button class="btn small" (click)="set({ status: v.status === 'open' ? 'closed' : 'open' })"><sy-icon name="check" [size]="15" />{{ v.status === 'open' ? 'Close' : 'Open again' }}</button> }</header>
+        @if (v.kind === 'comment') { <p class="ctx">Comment on your post{{ v.context?.post ? ': ' + v.context.post : '' }}@if (v.context?.link) { <a [href]="v.context.link" target="_blank" rel="noopener noreferrer">Open post</a> }</p> }
+        <div class="msgs" #box>@for (g of days(); track g[0]) { <p class="d">{{ g[0] }}</p>@for (m of g[1]; track m['id']) {
+          <div [class]="'m ' + m['direction']">@if (m['media']?.id || m['media']?.url || m['media']?.name) { <button class="file" (click)="file(m)">@if (pics()[m['id']]; as p) { <img [src]="p" alt="Picture from the conversation"> } @else { <sy-icon [name]="m['kind'] === 'audio' ? 'mic' : m['kind'] === 'image' ? 'eye' : 'file'" [size]="16" />{{ m['media'].name || (m['kind'] | words) }} }</button> }
+            @if (m['media']?.lat) { <a [href]="'https://www.openstreetmap.org/?mlat=' + m['media'].lat + '&mlon=' + m['media'].lng" target="_blank" rel="noopener noreferrer">Location</a> }
+            @if (m['body']) { <p>{{ m['body'] }}</p> }<small>{{ time(m['created_at']) }}@if (m['direction'] === 'out') {, {{ m['by'] || 'automatic' }}@if (m['status']) {, {{ m['status'] | words }}} }</small>@if (m['error']) { <small class="err">{{ m['error'] }}</small> }</div> } }</div>
+        @if (edit) {
+          @if (tpl() || !v.can_reply) { <div class="reply tp">@if (!v.can_reply) { <p class="note warn">{{ v.channel === 'whatsapp' ? 'The customer last wrote more than 24 hours ago. WhatsApp now only allows an approved template.' : 'The customer last wrote more than 7 days ago. Meta does not allow a reply until they write again.' }}</p> }@if (v.channel === 'whatsapp') { <sy-template-pick #tp [account]="v.account_id" /><div class="row"><button class="btn main" [disabled]="busy()" (click)="tp.ready() ? send({ template_id: tp.id(), vars: tp.vars() }) : ui.say('Choose a template and fill its values.', 'error')">Send template</button>@if (v.can_reply) { <button class="btn quiet" (click)="tpl.set(false)">Write instead</button> }</div> }</div> }
+          @else { <form class="reply" (ngSubmit)="say()">@if (v.kind === 'comment') { <label class="row pv"><input type="checkbox" name="p" [(ngModel)]="priv"> Answer as a private message</label> }<textarea class="in" name="t" rows="2" [placeholder]="v.kind === 'comment' ? 'Answer the comment' : 'Write a message'" aria-label="Message" [ngModel]="text()" (ngModelChange)="text.set($event)" (keydown)="enter($event)"></textarea><div class="row"><button type="button" class="btn small quiet" (click)="quick.set(!quick())">Saved replies</button>@if (v.channel === 'whatsapp') { <label class="btn small quiet"><sy-icon name="clip" [size]="15" />File<input type="file" class="sr" #f (change)="attach(f)"></label><button type="button" class="btn small quiet" (click)="tpl.set(true)">Template</button> }<span class="grow"></span><button class="btn main" [disabled]="busy() || !text().trim()"><sy-icon name="send" [size]="16" />Send</button></div>
+            @if (quick()) { <div class="qk">@for (s of saved(); track $index) { <div class="row"><button type="button" class="grow cut" (click)="text.set(s); quick.set(false)">{{ s }}</button><button type="button" class="icon" (click)="keep(saved().filter((x) => x !== s))" aria-label="Remove"><sy-icon name="x" [size]="14" /></button></div> } @empty { <p class="faint">No saved replies yet.</p> }<button type="button" class="btn small" [disabled]="!text().trim()" (click)="keep([...saved(), text().trim()])">Save what I wrote</button></div> }</form> } }
+      </section>
+      <aside class="side">@if (v.contact_id) { <sy-person [id]="v.contact_id" [compact]="true" /> } @else { <div class="panel pad stack"><h2>Who is this?</h2><p class="muted">Link this conversation to a contact to see their calls and orders.</p><sy-pick ref="contacts" placeholder="Search contacts" label="Contact" (chosen)="$event && set({ contact_id: $event['id'] })" /><button class="btn" (click)="add.set(true)">Add as new contact</button></div> }</aside>
+    } @else { <section class="talk idle"><div class="empty"><sy-icon name="chat" [size]="34" /><h3>Choose a conversation</h3><p>WhatsApp, Messenger, Instagram and post comments arrive here for the whole team.</p></div></section> }
+    @if (fresh()) { <sy-drawer [mid]="true" [width]="460" title="New WhatsApp message" (close)="fresh.set(false)"><div class="stack"><p class="muted">The first message to someone must be an approved template.</p><label class="field"><span>Phone number</span><input class="in" type="tel" [(ngModel)]="phone"></label><sy-template-pick #nt /></div><ng-container foot><button class="btn main" [disabled]="busy()" (click)="begin(nt)">Send</button></ng-container></sy-drawer> }
+    @if (add() && cur()) { <sy-record res="contacts" [preset]="preset()" (close)="add.set(false)" (saved)="set({ contact_id: $event['id'] })" /> }`,
+  styles: `:host{display:grid;grid-template-columns:330px minmax(0,1fr) 350px;height:100%;background:var(--surface)}aside{border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0}aside>header{display:flex;justify-content:space-between;align-items:center;padding:16px 16px 10px}h1{font-size:19px}.chs{display:flex;gap:4px;padding:0 12px}.chs button{flex:1;height:36px;display:grid;place-items:center;border-radius:8px;position:relative;color:var(--ink-3)}.chs .on{background:var(--accent-soft);color:var(--accent)}em{font-style:normal;font-size:11.500px;font-weight:650;background:var(--accent);color:var(--accent-ink);border-radius:9px;padding:0 6px;line-height:18px;flex:none}.chs em{position:absolute;top:0;right:12%;line-height:15px;padding:0 4px}.fl{display:grid;grid-template-columns:1fr 92px;gap:7px;padding:10px 12px}.find{position:relative}.find sy-icon{position:absolute;left:10px;top:11px;color:var(--ink-3)}.find .in{padding-left:31px}
+    ul{overflow-y:auto;flex:1;padding:0 8px 12px}li{display:flex;gap:11px;align-items:center;padding:10px;border-radius:10px;cursor:pointer}li:hover{background:var(--sunk)}li.on{background:var(--accent-soft)}li .face{position:relative}.ch{position:absolute;right:-5px;bottom:-4px;background:var(--surface);border-radius:50%;padding:2px}.ch.whatsapp{color:#1b8f45}.ch.facebook{color:#2563c9}.ch.instagram{color:#b8357e}li small{color:var(--ink-3);font-size:12px;flex:none}li p{color:var(--ink-2);font-size:13px}li b{font-weight:560}li.new b{font-weight:680}li.new p{color:var(--ink);font-weight:560}.none{color:var(--ink-3);cursor:default}
+    .talk{display:flex;flex-direction:column;min-height:0;background:var(--ground)}.talk>header{display:flex;gap:10px;align-items:center;padding:11px 16px;background:var(--surface);border-bottom:1px solid var(--line);min-height:60px}.talk header b{display:block;font-size:15.500px}.talk header small{color:var(--ink-3)}.who{width:170px}.back{display:none}.idle{display:grid;place-items:center;color:var(--ink-3)}.ctx{padding:9px 16px;background:var(--ring-bg);font-size:13px;display:flex;gap:10px}.msgs{flex:1;overflow-y:auto;padding:16px 20px;display:flex;flex-direction:column;gap:6px}.d{align-self:center;font-size:12px;color:var(--ink-3);margin:8px 0}
+    .m{max-width:min(72%,560px);padding:8px 13px;border-radius:4px 14px 14px;background:var(--surface);box-shadow:var(--shadow);align-self:flex-start}.m.out{align-self:flex-end;background:light-dark(#d5eee8,#17423d);border-radius:14px 4px 14px 14px}.m p{white-space:pre-wrap;overflow-wrap:anywhere}.m small{display:block;color:var(--ink-3);font-size:11.500px;margin-top:2px}.m .err{color:var(--bad)}.file{display:flex;gap:8px;align-items:center;font-weight:560;color:var(--accent)}.file img{max-width:260px;max-height:260px;border-radius:8px}.reply{background:var(--surface);border-top:1px solid var(--line);padding:12px 16px;display:grid;gap:8px;position:relative}.reply textarea{min-height:52px}.tp{max-height:55%;overflow:auto}.pv{font-size:13px}.qk{position:absolute;bottom:52px;left:16px;width:min(400px,90%);background:var(--raised);border:1px solid var(--line);border-radius:12px;box-shadow:var(--pop);padding:9px;display:grid;gap:4px}.qk .grow{text-align:left;padding:6px 8px;border-radius:6px}.qk .grow:hover{background:var(--sunk)}
+    .side{border:0;border-left:1px solid var(--line);overflow-y:auto;padding:14px;background:var(--ground);container-type:inline-size;display:block}@media(max-width:1250px){:host{grid-template-columns:300px 1fr}.side{display:none}}@media(max-width:800px){:host{grid-template-columns:1fr}.gone{display:none}.back{display:grid}.idle{display:none}}`,
+})
+export class Inbox {
+  private api = inject(Api); ui = inject(Ui); desk = inject(Desk); edit = this.api.can('inbox.reply');
+  open = input<string>(); box = viewChild<ElementRef<HTMLElement>>('box');
+  chans = [['', 'All', 'inbox'], ['whatsapp', 'WhatsApp', 'whatsapp'], ['facebook', 'Messenger and Facebook', 'facebook'], ['instagram', 'Instagram', 'instagram']]; ic: Row = { whatsapp: 'whatsapp', facebook: 'facebook', instagram: 'instagram' };
+  channel = signal(''); show = signal('open'); rows = signal<Row[] | null>(null); unread = signal<Row[]>([]); id = signal(0); cur = signal<Row | null>(null); text = signal(''); tpl = signal(false); quick = signal(false); fresh = signal(false); add = signal(false); busy = signal(false); pics = signal<Row>({}); priv = false; phone = ''; private q = ''; private t: any; private n = 0;
+  saved = computed<string[]>(() => this.api.me()?.['prefs']?.replies ?? []);
+  preset = computed(() => { const v = this.cur()?.['conversation'] ?? {}; return { name: v.peer_name || '', phone: v.channel === 'whatsapp' ? '+' + v.peer_id : '', source: ({ whatsapp: 'whatsapp', facebook: 'messenger', instagram: 'instagram' } as Row)[v.channel] }; });
+  days = computed(() => { const m = new Map<string, Row[]>(); for (const x of this.cur()?.['messages'] ?? []) { const d = day(x['created_at']); m.set(d, [...(m.get(d) ?? []), x]); } return [...m]; });
+  name = (v: Row) => v['contact'] || v['peer_name'] || (v['channel'] === 'whatsapp' ? '+' : '') + v['peer_id'];
+  count = (c: string) => this.unread().filter((u) => !c || u['channel'] === c).reduce((a, u) => a + +u['unread'], 0);
+  time = (t: string) => new Date(t).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
+  constructor() {
+    this.load(); const ref = inject(DestroyRef);
+    inject(Live).on('inbox', (e) => { this.load(); if (e.id === this.id()) this.read(); }, ref);
+    effect(() => { const n = this.cur()?.['messages']?.length, b = this.box()?.nativeElement; if (n && b) setTimeout(() => (b.scrollTop = b.scrollHeight)); });
+  }
+  ngOnInit() { if (this.open()) this.go(+this.open()!); }
+  find(v: string) { this.q = v; clearTimeout(this.t); this.t = setTimeout(() => this.load(), 250); }
+  async load() { const n = ++this.n, s = this.show(), r = await this.api.get(`/inbox?channel=${this.channel()}&status=${s === 'mine' ? 'open' : s}${s === 'mine' ? '&mine=1' : ''}&q=${encodeURIComponent(this.q)}`).catch(this.ui.err); if (r && n === this.n) { this.rows.set(r.rows); this.unread.set(r.unread); } }
+  go(id: number) { if (id !== this.id()) { this.text.set(''); this.tpl.set(false); } this.id.set(id); this.read(); }
+  async read() { const id = this.id(), d = await this.api.get('/inbox/' + id).catch(this.ui.err); if (d && id === this.id()) { this.cur.set(d); this.rows.update((r) => r?.map((v) => (v['id'] === id ? { ...v, unread: 0 } : v)) ?? r); for (const m of d.messages) if (m.kind === 'image' && !this.pics()[m.id]) this.pic(m); } }
+  private async pic(m: Row) { try { const u = await this.api.blob('/inbox/media/' + m['id']); this.pics.update((p) => ({ ...p, [m['id']]: u })); } catch { /* the name stays */ } }
+  async file(m: Row) { const w = this.pics()[m['id']] ?? (await this.ui.run(this.api.blob('/inbox/media/' + m['id']))); if (w) { const a = document.createElement('a'); a.href = w; a.download = m['media'].name || m['kind']; a.click(); } }
+  async set(b: Row) { await this.ui.run(this.api.patch('/inbox/' + this.id(), b)); this.read(); this.load(); }
+  async send(b: Row) { this.busy.set(true); const ok = await this.ui.run(this.api.post(`/inbox/${this.id()}/messages`, b).then(() => true)); this.busy.set(false); if (ok) { this.text.set(''); this.tpl.set(false); this.read(); this.load(); } }
+  enter(e: KeyboardEvent) { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); this.say(); } }
+  say() { const t = this.text().trim(); if (t && !this.busy()) this.send({ text: t, private: this.priv }); }
+  async attach(f: HTMLInputElement) { const x = f.files?.[0]; if (!x) return; const d = new FormData(); d.set('file', x); d.set('caption', this.text()); this.busy.set(true); if (await this.ui.run(this.api.post(`/inbox/${this.id()}/media`, d).then(() => true))) { this.text.set(''); this.read(); } this.busy.set(false); f.value = ''; }
+  async keep(l: string[]) { await this.ui.run(this.api.put('/me/prefs', { replies: l })); this.api.me.update((m) => ({ ...m!, prefs: { ...m!['prefs'], replies: l } })); }
+  async begin(t: TemplatePick) { if (!t.ready() || !this.phone) { this.ui.say('Enter a number, choose a template and fill its values.', 'error'); return; } this.busy.set(true); const r = await this.ui.run(this.api.post('/inbox/start', { phone: this.phone, template_id: t.id(), vars: t.vars() })); this.busy.set(false); if (r) { this.fresh.set(false); this.load(); if (r.id) this.go(r.id); } }
+}

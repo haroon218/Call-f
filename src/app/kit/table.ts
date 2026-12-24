@@ -15,7 +15,7 @@ import { Record_ } from './record';
     @let d = def();
     @if (d) {
     <section class="panel">
-      <header class="bar">
+      <header class="tbar">
         @if (heading()) { <h2>{{ heading() === true ? d.label : heading() }}</h2> }
         @if (d.search.length) { <label class="find"><sy-icon name="search" [size]="16" /><input class="in" type="search" [attr.aria-label]="'Search ' + d.label" [placeholder]="'Search ' + d.label.toLowerCase()" #s (input)="type(s.value)"></label> }
         @for (f of filters(); track f.name) {
@@ -53,7 +53,7 @@ import { Record_ } from './record';
     @if (form(); as f) { <sy-record [res]="res()" [id]="f.id" [preset]="fixed()" [hide]="hide()" (close)="form.set(null)" (saved)="load(); changed.emit($event)" /> }
     }`,
   styles: `
-    .bar { flex-wrap: wrap; } .bar h2 { margin-right: 6px; } .find { position: relative; width: 250px; } .find sy-icon { position: absolute; left: 10px; top: 10px; color: var(--ink-3); } .find .in { padding-left: 33px; } .flt { width: 158px; }
+    .tbar { flex-wrap: wrap; } .tbar h2 { margin-right: 6px; } .find { position: relative; width: 250px; } .find sy-icon { position: absolute; left: 10px; top: 10px; color: var(--ink-3); } .find .in { padding-left: 33px; } .flt { width: 158px; }
     th button { font-weight: inherit; display: inline-flex; gap: 4px; align-items: center; color: inherit; } td { max-width: 260px; } b { font-weight: 580; } .act { white-space: nowrap; }
     footer { display: flex; gap: 8px; align-items: center; padding: 10px 14px; border-top: 1px solid var(--line); } footer span { margin-right: auto; }`,
 })
