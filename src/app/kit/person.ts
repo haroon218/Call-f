@@ -7,7 +7,8 @@ import { Icon } from '../core/icons';
 import { Live } from '../core/live';
 import { Ui } from '../core/ui';
 import { PIPES, Row, day, money, span, tone, words } from '../core/util';
-import { Drawer, Pick, Player, Words } from './basic';
+import { Drawer, Player } from './basic';
+import { CallSteps } from './callsteps';
 import { Meeting, Slots } from './meeting';
 import { Record_ } from './record';
 import { NewTicket } from './newticket';
@@ -15,7 +16,7 @@ import { Write } from './write';
 
 /** One call with its path, recordings, notes and score. */
 @Component({
-  selector: 'sy-call-detail', imports: [Drawer, Icon, Player, RouterLink, Pick, FormsModule, ...PIPES], changeDetection: ChangeDetectionStrategy.OnPush,
+  selector: 'sy-call-detail', imports: [CallSteps, Drawer, Icon, Player, RouterLink, ...PIPES], changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <sy-drawer [title]="'Call ' + id()" [width]="620" (close)="close()()">
       @if (d(); as d) { @let c = d['call'];
@@ -24,36 +25,21 @@ import { Write } from './write';
           <dl><div><dt>Started</dt><dd>{{ c.started_at | when }}</dd></div><div><dt>Waited</dt><dd>{{ c.wait_seconds | span }}</dd></div><div><dt>Talked</dt><dd>{{ c.talk_seconds | span }}</dd></div><div><dt>On hold</dt><dd>{{ c.hold_seconds | span }}</dd></div><div><dt>Agent</dt><dd>{{ c.agent || 'Nobody' }}</dd></div><div><dt>Queue</dt><dd>{{ c.queue || 'None' }}</dd></div><div><dt>Outcome</dt><dd>{{ c.disposition || 'Not set' }}</dd></div><div><dt>Hung up by</dt><dd>{{ c.hangup_by | words }}</dd></div></dl>
           @for (r of d['recordings']; track r.id) { <div class="panel rec"><span class="faint">{{ r.kind === 'voicemail' ? 'Voicemail' : 'Recording' }}</span><sy-player [path]="'/recordings/' + r.id + '/audio'" [seconds]="r.seconds" [file]="'call-' + id() + '-' + r.id + '.wav'" /></div> }
           @if (c.notes) { <p class="note">{{ c.notes }}</p> }
-          @if (api.can('reports.view') && d['recordings'].length) {
-            <section class="panel"><header><h2>Quality score</h2>@if (!scoring()) { <button class="btn small" (click)="scoring.set(true)">Score this call</button> }</header>
-              @for (r of d['reviews']; track r.id) { <div class="pad"><div class="row"><b class="num big">{{ r.score | money }}%</b><span class="muted">{{ r.form }}, by {{ r.reviewer }}</span></div>@if (r.comment) { <p>{{ r.comment }}</p> }</div> } @empty { @if (!scoring()) { <p class="pad faint">Not scored yet.</p> } }
-              @if (scoring()) { <div class="pad stack"><sy-pick ref="qa_forms" placeholder="Choose a scorecard" label="Scorecard" [(value)]="form" />
-                @for (q of crit(); track $index; let i = $index) { <label class="q"><span>{{ q.label }}</span><input type="range" min="0" [max]="q.max" [ngModel]="score()[i] ?? 0" (ngModelChange)="put(i, +$event)"><b class="num">{{ score()[i] ?? 0 }}/{{ q.max }}</b></label> }
-                <textarea class="in" rows="2" placeholder="What went well, what to improve" aria-label="Comment" [(ngModel)]="comment"></textarea><div class="row"><button class="btn main" [disabled]="!crit().length" (click)="review()">Save score</button><button class="btn quiet" (click)="scoring.set(false)">Cancel</button></div></div> }
-            </section> }
-          <section class="panel"><header><h2>What happened</h2><div class="seg"><button [class.on]="!cel()" (click)="cel.set(false)">Steps</button><button [class.on]="cel()" (click)="cel.set(true)">Channel log</button></div></header>
-            @if (cel()) { <div class="grid-table"><table><tbody>@for (e of d['cel']; track $index) { <tr><td class="num faint">{{ (e.eventtime || '').slice(11, 19) }}</td><td><code>{{ e.eventtype }}</code></td><td class="cut"><code>{{ e.channame }}</code></td><td><code>{{ e.appname }}</code></td></tr> } @empty { <tr><td class="faint">No channel events were stored for this call.</td></tr> }</tbody></table></div> }
-            @else { <ol>@for (e of d['events']; track $index) { <li><time class="num">{{ e.at.slice(11, 19) }}</time><i></i><div><b>{{ title(e) }}</b><small>{{ text(e) }}</small></div></li> } @empty { <li class="faint">No steps were stored for this call.</li> }</ol> }
-          </section>
+          @if (c.summary) { <section class="panel pad sumup"><div class="row"><h2 class="grow">Summary</h2>@if (c.mood && c.mood !== 'neutral') { <span [class]="'tag ' + (c.mood | tone)">{{ c.mood | words }} customer</span> }</div><p>{{ c.summary }}</p></section> }
+          @if (d['reviews'].length) { <section class="panel"><header><h2>Quality score</h2></header>@for (r of d['reviews']; track r.id) { <div class="pad row"><b class="num big" [class.low]="r.score < r.target">{{ r.score | money }}%</b><span class="muted">{{ r.form }}{{ r.reviewer ? ', ' + r.reviewer : ', from the AI' }}</span></div> }</section> }
+          <sy-call-steps [events]="d['events']" [log]="d['cel']" />
         </div>
       } @else { <div class="skeleton" style="height:300px"></div> }
-      <ng-container foot>@if (d(); as d) { @if (desk.usesPhone()) { <button class="btn main" (click)="desk.again(d['call']); close()()"><sy-icon name="phone" [size]="16" />Call back</button> } }</ng-container>
+      <ng-container foot>@if (d(); as d) { <a class="btn" [routerLink]="['/calls', id()]" (click)="close()()"><sy-icon name="file" [size]="16" />Open the call</a>@if (desk.usesPhone()) { <button class="btn main" (click)="desk.again(d['call']); close()()"><sy-icon name="phone" [size]="16" />Call back</button> } }</ng-container>
     </sy-drawer>`,
-  styles: `.seg{overflow-x:auto;max-width:100%;scrollbar-width:none}.seg button{flex:none}.top.slim{flex-wrap:wrap}.top.slim .acts{flex-basis:100%}.top.slim .acts .btn{flex:1}.top.slim .st{width:auto;min-width:110px}small{display:block;color:var(--ink-2)}dl{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}dt{font-size:12.500px;color:var(--ink-3)}dd{font-weight:560}.rec{padding:8px 14px}ol{list-style:none;padding:12px 16px}li{display:grid;grid-template-columns:66px 12px 1fr;gap:10px;padding-bottom:12px;position:relative}time{color:var(--ink-3);font-size:12.500px;line-height:21px}li i{width:10px;height:10px;border-radius:50%;background:var(--accent);margin-top:6px}li:not(:last-child)::before{content:'';position:absolute;left:80px;top:18px;bottom:-6px;width:2px;background:var(--line)}.q{display:grid;grid-template-columns:1fr 140px 54px;gap:12px;align-items:center}.q b{text-align:right}.big{font-size:22px}@media(max-width:600px){dl{grid-template-columns:1fr 1fr}}`,
+  styles: `small{display:block;color:var(--ink-2)}dl{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}dt{font-size:12.5px;color:var(--ink-3)}dd{font-weight:560}.rec{padding:8px 14px}.sumup h2{font-size:15px}.sumup p{margin-top:6px;line-height:1.5}.big{font-size:20px}.low{color:var(--bad)}@media(max-width:600px){dl{grid-template-columns:1fr 1fr}}`,
 })
 export class CallDetail {
   api = inject(Api); desk = inject(Desk); private ui = inject(Ui);
   id = input.required<number>(); close = input.required<() => void>();
-  d = signal<Row | null>(null); cel = signal(false); scoring = signal(false); form = signal<number | null>(null); crit = signal<Row[]>([]); score = signal<Row>({}); comment = '';
-  constructor() {
-    effect(() => { const id = this.id(); untracked(() => this.load(id)); });
-    effect(() => { const f = this.form(); if (f) this.api.get('/r/qa_forms/' + f).then((r) => { this.crit.set(r.criteria ?? []); this.score.set({}); }); else this.crit.set([]); });
-  }
+  d = signal<Row | null>(null);
+  constructor() { effect(() => { const id = this.id(); untracked(() => this.load(id)); }); }
   async load(id: number) { try { this.d.set(await this.api.get('/calls/' + id)); } catch (e) { this.ui.err(e); this.close()(); } }
-  put(i: number, v: number) { this.score.update((s) => ({ ...s, [i]: v })); }
-  async review() { if (await this.ui.run(this.api.post('/r/qa_reviews', { call_id: this.id(), form_id: this.form(), scores: this.score(), comment: this.comment }).then(() => true), 'Score saved.')) { this.scoring.set(false); this.load(this.id()); } }
-  title(e: Row) { const d = e['detail'] ?? {}; return e['type'] === 'step' ? words(d.type) : words(e['type']); }
-  text(e: Row): string { const d = { ...(e['detail'] ?? {}) }; if (e['type'] === 'step') return [d.note, d.port && d.port !== 'next' ? '→ ' + words(d.port.replace('key:', 'key ')) : ''].filter(Boolean).join(' '); delete d.user_id; delete d.users; return Object.entries(d).map(([k, v]) => words(k) + ': ' + (v && typeof v === 'object' ? Object.values(v).filter(Boolean).join(' ') : v)).join(', '); }
 }
 
 /** Own fields and other extra values of a record, ready to read. */

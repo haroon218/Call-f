@@ -70,7 +70,8 @@ export class Api {
   put = <T = any>(p: string, b: any) => this.call<T>('PUT', p, b);
   del = <T = any>(p: string, b?: any) => this.call<T>('DELETE', p, b);
   /** A file that needs the token, as an object URL. Revoke it after use. */
-  async blob(p: string, body?: any): Promise<string> { return URL.createObjectURL(await (await this.raw(body ? 'POST' : 'GET', p, body)).blob()); }
+  async bytes(p: string, body?: any): Promise<Blob> { return (await this.raw(body ? 'POST' : 'GET', p, body)).blob(); }
+  async blob(p: string, body?: any): Promise<string> { return URL.createObjectURL(await this.bytes(p, body)); }
   async save(p: string, name: string) {
     const u = await this.blob(p);
     Object.assign(document.createElement('a'), { href: u, download: name }).click();

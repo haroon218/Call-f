@@ -125,26 +125,27 @@ export class Words {
   key(e: KeyboardEvent, i: HTMLInputElement) { if (e.key === 'Enter' || (e.key === ',' && i.value.trim())) { e.preventDefault(); this.add(i); } else if (e.key === 'Backspace' && !i.value) this.drop(this.list().length - 1); }
 }
 
-export interface Col { key: string; label: string; kind?: 'text' | 'num' | 'enum' | 'ref' | 'long'; options?: [string, string][]; ref?: string; width?: string; hint?: string; if?: (r: Row) => boolean; }
+export interface Col { key: string; label: string; kind?: 'text' | 'num' | 'enum' | 'ref' | 'long'; options?: [string, string][]; ref?: string; width?: string; hint?: string; below?: boolean; if?: (r: Row) => boolean; }
 
 /** A small table that people edit row by row. */
 @Component({
   selector: 'sy-rows', imports: [Icon, FormsModule, Pick], changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    @if (heads() && list().length) { <div class="r h" aria-hidden="true" [style.grid-template-columns]="grid()">@for (c of cols(); track c.key) { <span>{{ c.if ? '' : c.label }}</span> }</div> }
+    @if (heads() && list().length) { <div class="r h" aria-hidden="true" [style.grid-template-columns]="grid()">@for (c of cols(); track c.key) { @if (!c.below) { <span>{{ c.if ? '' : c.label }}</span> } }</div> }
     @for (r of list(); track $index; let n = $index) {
-      <div class="r" [style.grid-template-columns]="grid()">
+      <div class="r" [class.two]="wide()" [style.grid-template-columns]="grid()">
         @for (c of cols(); track c.key) {
           @if (c.if && !c.if(r)) { <span></span> }
           @else if (c.kind === 'enum') { <select class="in" [attr.aria-label]="c.label" [ngModel]="r[c.key]" (ngModelChange)="set(n, c.key, $event)">@for (o of c.options; track o[0]) { <option [ngValue]="o[0]">{{ o[1] }}</option> }</select> }
           @else if (c.kind === 'ref') { <sy-pick [ref]="c.ref!" [label]="c.label" [placeholder]="c.label" [value]="r[c.key]" (valueChange)="set(n, c.key, $event)" /> }
+          @else if (c.below) { <input class="in bl" [attr.aria-label]="c.label" [placeholder]="c.hint ?? c.label" [ngModel]="r[c.key]" (ngModelChange)="set(n, c.key, $event)"> }
           @else { <input class="in" [attr.aria-label]="c.label" [placeholder]="c.hint ?? c.label" [type]="c.kind === 'num' ? 'number' : 'text'" step="any" [ngModel]="r[c.key]" (ngModelChange)="set(n, c.key, c.kind === 'num' ? ($event === null || $event === '' ? null : +$event) : $event)"> }
         }
         <button type="button" class="icon" (click)="drop(n)" aria-label="Remove"><sy-icon name="x" [size]="15" /></button>
       </div>
     }
     <button type="button" class="btn small" (click)="add()"><sy-icon name="plus" [size]="15" />{{ addLabel() }}</button>`,
-  styles: ':host{display:grid;gap:7px;justify-items:start}.r{display:grid;gap:6px;width:100%;align-items:center}.h{color:var(--ink-3);font-size:12.5px;margin-bottom:-3px}',
+  styles: ':host{display:grid;gap:7px;justify-items:start}.r{display:grid;gap:6px;width:100%;align-items:center}.h{color:var(--ink-3);font-size:12.5px;margin-bottom:-3px}.bl{grid-column:1/-2;grid-row:2;font-size:13px;height:32px}.two{padding-bottom:9px;margin-bottom:2px;border-bottom:1px solid var(--line)}',
 })
 export class Rows {
   value = model<any>([]);
@@ -153,7 +154,8 @@ export class Rows {
   addLabel = input('Add');
   list = computed<Row[]>(() => this.value() ?? []);
   heads = computed(() => this.cols().some((c) => c.kind === 'num'));
-  grid = computed(() => this.cols().map((c) => c.width ?? 'minmax(0,1fr)').join(' ') + ' 34px');
+  grid = computed(() => this.cols().filter((c) => !c.below).map((c) => c.width ?? 'minmax(0,1fr)').join(' ') + ' 34px');
+  wide = computed(() => this.cols().some((c) => c.below));
   set(n: number, k: string, v: any) { this.value.set(this.list().map((r, i) => (i === n ? { ...r, [k]: v } : r))); }
   add() { this.value.set([...this.list(), { ...this.blank() }]); }
   drop(n: number) { this.value.set(this.list().filter((_, i) => i !== n)); }
@@ -227,20 +229,23 @@ export class Player implements OnDestroy {
   playing = signal(false); at = signal(0); len = signal(0); speed = signal(1); busy = signal(false);
   peaks = signal<number[]>(Array(90).fill(8));
   private a?: HTMLAudioElement; private url = '';
+  /** Plays from a moment, in seconds. */
+  async from(t: number) { if (!this.a) await this.toggle(); if (this.a) { this.a.currentTime = Math.max(0, t); this.at.set(this.a.currentTime); if (this.a.paused) this.a.play().catch(() => 0); } }
+  stop() { this.a?.pause(); }
   async toggle() {
     if (!this.a) {
-      this.busy.set(true);
-      try { this.url = await this.api.blob(this.path()); } catch (e) { this.busy.set(false); this.ui.err(e); return; }
+      this.busy.set(true); let file: Blob;
+      try { file = await this.api.bytes(this.path()); this.url = URL.createObjectURL(file); } catch (e) { this.busy.set(false); this.ui.err(e); return; }
       const a = (this.a = new Audio(this.url));
       a.ontimeupdate = () => this.at.set(a.currentTime); a.onloadedmetadata = () => this.len.set(isFinite(a.duration) ? a.duration : this.seconds());
       a.onplay = () => this.playing.set(true); a.onpause = () => this.playing.set(false); a.playbackRate = this.speed();
-      this.busy.set(false); this.draw();
+      this.busy.set(false); this.draw(file);
     }
     if (this.a.paused) this.a.play().catch(() => this.ui.say('This recording cannot be played.', 'error')); else this.a.pause();
   }
-  private async draw() {
+  private async draw(file: Blob) {
     try {
-      const c = new OfflineAudioContext(1, 1, 8000), b = await c.decodeAudioData(await (await fetch(this.url)).arrayBuffer()), d = b.getChannelData(0), n = 90, step = Math.floor(d.length / n);
+      const c = new OfflineAudioContext(1, 1, 8000), b = await c.decodeAudioData(await file.arrayBuffer()), d = b.getChannelData(0), n = 90, step = Math.floor(d.length / n);
       const p = Array.from({ length: n }, (_, i) => { let m = 0; for (let j = i * step; j < (i + 1) * step; j += 8) m = Math.max(m, Math.abs(d[j])); return m; }), top = Math.max(...p, 0.05);
       this.peaks.set(p.map((x) => 8 + (x / top) * 92));
     } catch { /* the bars stay flat */ }

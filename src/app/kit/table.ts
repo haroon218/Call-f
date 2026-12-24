@@ -7,7 +7,7 @@ import { Live } from '../core/live';
 import { Ui } from '../core/ui';
 import { clock, PIPES, Row, ago, day, money, since, tone, words } from '../core/util';
 import { Drawer, Pick } from './basic';
-import { Record_ } from './record';
+import { Record_, SAYS } from './record';
 import { Cond, Filters } from './filters';
 import { Tel } from './tel';
 import { BULK, Bulk } from './bulk';
@@ -25,7 +25,7 @@ import { BULK, Bulk } from './bulk';
         @if (d.search?.length) { <label class="find"><sy-icon name="search" [size]="16" /><input class="in" type="search" [attr.aria-label]="'Search ' + d.label" [placeholder]="'Search ' + low(d.label)" #s (input)="type(s.value)"></label> }
         @for (f of filters(); track f.name) {
           @if (f.kind === 'ref') { <sy-pick class="flt" [ref]="f.ref!" [placeholder]="f.label" [label]="f.label" (valueChange)="filter(f.name, $event)" /> }
-          @else { <select class="in flt" [attr.aria-label]="f.label" #v (change)="filter(f.name, v.value)"><option value="">{{ f.label }}: all</option>@for (o of f.enum; track o) { <option [value]="o">{{ o | words }}</option> }</select> }
+          @else { <select class="in flt" [attr.aria-label]="f.label" #v (change)="filter(f.name, v.value)"><option value="">{{ f.label }}: all</option>@for (o of f.enum; track o) { <option [value]="o">{{ says(f, o) }}</option> }</select> }
         }
         @if (full()) { <button class="btn" [class.lit]="active()" [attr.aria-expanded]="panel()" (click)="panel.set(!panel()); panel() && !conds().length && begin()"><sy-icon name="filter" [size]="16" />Filter{{ active() ? ' (' + active() + ')' : '' }}</button><button class="btn quiet" aria-label="Choose columns" title="Choose columns" (click)="picking.set(true)"><sy-icon name="cols" [size]="16" /></button> }
         <span class="grow"></span>
@@ -48,7 +48,7 @@ import { BULK, Bulk } from './bulk';
                   <td [class.r]="isNum(f)" [class.num]="isNum(f)"><div class="cut">
                     @let v = val(f, r);
                     @if (f.kind === 'bool') { <span class="tag" [class.free]="v">{{ v ? 'Yes' : 'No' }}</span> }
-                    @else if (isState(f)) { @if (v) { <span [class]="'tag ' + tone(v)">{{ v.toString().toLowerCase() | words }}</span> } }
+                    @else if (isState(f)) { @if (v) { <span [class]="'tag ' + tone(v)">{{ says(f, v) }}</span> } }
                     @else if (f.kind === 'tags') { @for (t of (v || []).slice(0, 3); track t) { <span class="tag">{{ t }}</span>&ngsp; } @if (v?.length > 3) { <span class="faint">+{{ v.length - 3 }}</span> } }
                     @else if (v && (f.own === 'link' || f.name === 'website')) { <a [href]="v.includes('://') ? v : 'https://' + v" target="_blank" rel="noopener noreferrer" (click)="$event.stopPropagation()">{{ v.replace('https://', '') }}</a> }
                     @else if (v && f.name === 'phone' && res() !== 'dnc') { @if (first) { <b><sy-tel [n]="v" /></b> } @else { <sy-tel [n]="v" [who]="r['name'] || r['customer_name'] || ''" /> } }
@@ -129,13 +129,15 @@ export class Table {
     const soon = () => { clearTimeout(this.t); this.t = setTimeout(() => this.load(), 400); }; ref.onDestroy(() => clearTimeout(this.t)); live.on('changed', (e) => e['res'] === this.res() && soon(), ref);
     effect(() => { const l = this.live(); if (l) untracked(() => live.on(l, soon, ref)); });
   }
-  isNum = (f: Field) => ['num', 'int'].includes(f.kind);
+  isNum = (f: Field) => ['num', 'int'].includes(f.kind) && f.name !== 'call_id';
+  says = (f: Field, v: any) => SAYS[this.res() + '.' + f.name]?.[v] ?? words(String(v).toLowerCase());
   val = (f: Field, r: Row) => (f.own ? r['custom']?.[f.name.slice(7)] : r[f.name]);
   isState = (f: Field) => !f.own && f.kind === 'enum' || ['status', 'result', 'effective_status', 'mode'].includes(f.name);
   low = (s: string) => (/^[A-Z]{2}/.test(s) ? s : s.toLowerCase());
   cell(f: Field, r: Row): string {
     const v = this.val(f, r);
     if (v === null || v === undefined || v === '') return '';
+    if (f.name === 'call_id') return r['contact'] || 'Call ' + v;
     if (f.name === 'action' || f.name === 'entity') return words(v);
     switch (f.kind) { case 'ref': return r[f.name + '_label'] ?? ''; case 'ts': return ago(v); case 'date': return day(v); case 'num': return f.name === 'seconds' ? clock(v) : money(v, r['currency'] && ['amount', 'price', 'daily_budget', 'price_month'].includes(f.name) ? r['currency'] : ''); case 'json': return Array.isArray(v) ? v.join(', ') : typeof v === 'object' ? Object.entries(v).map(([k, x]) => words(k) + ': ' + (Array.isArray(x) ? x.join(', ') : typeof x === 'object' ? JSON.stringify(x) : x)).join(', ') : String(v); case 'time': return String(v).slice(0, 5); }
     return String(v);
