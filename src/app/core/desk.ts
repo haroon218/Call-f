@@ -42,7 +42,7 @@ export class Desk {
       const cur = this.call();
       if (cur && cur['id'] !== c.id && cur['status'] !== 'ringing' && c.status === 'ringing') return; // a second call does not push the first away
       this.call.set(c);
-      if (c.status !== 'ringing' && c.user_id === this.api.me()?.['id']) this.last.set(c);
+      if (c.status !== 'ringing' && c.direction !== 'internal' && c.user_id === this.api.me()?.['id']) this.last.set(c);
     });
     this.live.on('forwarding', () => this.refresh());
     this.live.on('callback', (c) => { this.ui.say('Time to call back ' + (c.name || c.phone) + (c.note ? ': ' + c.note : ''), 'info'); this.refresh(); });
@@ -80,6 +80,8 @@ export class Desk {
     await this.ui.run(this.api.post('/desk/dial', { number }));
     setTimeout(() => this.dialing.set(false), 1500);
   }
+  /** Something about a call is on the screen: talking, ringing, listening or wrapping up. */
+  busy = computed(() => !!this.call() || !!this.monitor() || this.agent()?.['state'] === 'wrapup' || !!this.phone.ringing());
   act(op: string, dest: Row = {}, id = this.call()?.['id']) { return this.ui.run(this.api.post(`/calls/${id}/act`, { op, dest }).then(() => true)); }
   listen(id: number, mode: string) { this.phone.wake(); return this.ui.run(this.api.post(`/calls/${id}/monitor`, { mode })); }
 }

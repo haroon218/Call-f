@@ -10,6 +10,7 @@ import { Import } from './import';
 import { FieldInput, Record_ } from './record';
 import { Table } from './table';
 import { Tel } from './tel';
+import { Send } from './send';
 export * from './basic'; export * from './record'; export * from './table'; export * from './person'; export * from './callpanel'; export * from './import'; export * from './dialer'; export * from './tel';
 /** What most pages need. */
-export const KIT = [FormsModule, RouterLink, RouterLinkActive, Icon, ...PIPES, Drawer, Pick, Words, Rows, Pairs, Days, Week, Player, FieldInput, Record_, Table, CallDetail, Person, CallPanel, Dialer, Import, Tel];
+export const KIT = [FormsModule, RouterLink, RouterLinkActive, Icon, ...PIPES, Drawer, Pick, Words, Rows, Pairs, Days, Week, Player, FieldInput, Record_, Table, CallDetail, Person, CallPanel, Dialer, Import, Tel, Send];

@@ -20,6 +20,7 @@ const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '*', '0', '#'];
         @if (number()) { <li><span class="face"><sy-icon name="phone" [size]="15" /></span><b class="grow">{{ q() }}</b><button class="btn small" (click)="go('transfer', { type: 'number', number: q() })">Send now</button><button class="btn small main" (click)="go('consult', { type: 'number', number: q() })">Talk first</button></li> }
         @for (x of queues(); track x['id']) { <li><span class="face"><sy-icon name="queue" [size]="15" /></span><div class="grow"><b>{{ x['name'] }}</b><small>{{ x['ready'] }} free, {{ x['waiting'] }} waiting</small></div><button class="btn small" (click)="go('transfer', { type: 'queue', id: x['id'] })">Send now</button></li> }
         @for (x of groups(); track x['id']) { <li><span class="face"><sy-icon name="users" [size]="15" /></span><div class="grow"><b>{{ x['name'] }}</b><small>Ring group{{ x['number'] ? ', ' + x['number'] : '' }}</small></div><button class="btn small" (click)="go('transfer', { type: 'group', id: x['id'] })">Send now</button></li> }
+        @for (x of rooms(); track x['id']) { <li><span class="face"><sy-icon name="users" [size]="15" /></span><div class="grow"><b>{{ x['name'] }}</b><small>Conference room{{ x['number'] ? ', ' + x['number'] : '' }}</small></div><button class="btn small" (click)="go('transfer', { type: 'room', id: x['id'] })">Send now</button></li> }
         @for (x of people(); track x['user_id']) { <li><span class="face">{{ init(x['name']) }}</span><div class="grow"><b>{{ x['name'] }}</b><small><i [class]="'dot ' + st(x)[1]"></i>{{ st(x)[0] }}, {{ x['extension'] }}</small></div>
           <button class="btn small" [disabled]="!x['registered']" (click)="go('transfer', { type: 'user', id: x['user_id'] })">Send now</button><button class="btn small main" [disabled]="!x['registered'] || x['state'] === 'on_call'" (click)="go('consult', { type: 'user', id: x['user_id'] })">Talk first</button></li> }
         @for (x of book(); track x['id']) { <li><span class="face"><sy-icon name="book" [size]="15" /></span><div class="grow"><b>{{ x['name'] }}</b><small class="num">{{ x['phone'] }}</small></div><button class="btn small" (click)="go('transfer', { type: 'number', number: x['phone'] })">Send now</button><button class="btn small main" (click)="go('consult', { type: 'number', number: x['phone'] })">Talk first</button></li> }
@@ -36,6 +37,7 @@ export class Transfer {
   people = computed(() => this.d()['people'].filter((p: Row) => this.hit(p['name'] + ' ' + p['extension'])).sort((a: Row, b: Row) => Number(b['state'] === 'available') - Number(a['state'] === 'available')));
   queues = computed(() => this.d()['queues'].filter((p: Row) => this.hit(p['name'])));
   groups = computed(() => (this.d()['groups'] ?? []).filter((p: Row) => this.hit(p['name'] + ' ' + p['number'])));
+  rooms = computed(() => (this.d()['rooms'] ?? []).filter((p: Row) => this.hit(p['name'] + ' ' + p['number'])));
   book = computed(() => (this.d()['phonebook'] ?? []).filter((p: Row) => this.hit(p['name'] + ' ' + p['phone'])).slice(0, this.q() ? 20 : 5));
   constructor() { this.api.get('/desk/directory').then((d) => this.d.set(d)).catch(() => 0); }
   async go(op: string, dest: Row) { if (await this.desk.act(op, dest)) this.desk.transferring.set(false); }
@@ -48,6 +50,10 @@ export class Transfer {
     @if (desk.monitor(); as m) {
       <div class="card mon"><p class="who"><span class="face"><sy-icon name="ear" /></span><span><b>{{ m.mode === 'listen' ? 'You are listening' : m.mode === 'whisper' ? 'Only the agent hears you' : 'Everyone hears you' }}</b><small>Call {{ m.call_id }}</small></span></p>
         <div class="seg">@for (x of modes; track x[0]) { <button [class.on]="m.mode === x[0]" (click)="desk.listen(m.call_id, x[0])">{{ x[1] }}</button> }</div><button class="btn solid-bad" (click)="desk.listen(m.call_id, '')">Stop</button></div>
+    }
+    @if (!call() && phone.ringing(); as i) {
+      <div class="card live ringing"><div class="who"><span class="face big">{{ i.from | initials }}</span><div class="grow"><b class="cut">{{ i.from }}</b><small>Invites you</small></div></div>
+        <div class="two"><button class="btn solid-good" (click)="phone.answer()"><sy-icon name="phone" />Answer</button><button class="btn solid-bad" (click)="phone.decline()"><sy-icon name="hangup" />Decline</button></div></div>
     }
     @if (call(); as c) {
       @let ring = c['status'] === 'ringing' && !phone.active();
@@ -67,13 +73,14 @@ export class Transfer {
             <div class="consult"><p><b>{{ c['consult_to'] }}</b> {{ c['consult'] === 'talking' ? 'is on the line. The caller waits.' : 'is ringing.' }}</p>
               <div class="row wrap"><button class="btn small main" [disabled]="c['consult'] !== 'talking'" (click)="desk.act('consult_done')">Hand over</button><button class="btn small" [disabled]="c['consult'] !== 'talking'" (click)="desk.act('conference')">Join all</button><button class="btn small danger" (click)="desk.act('consult_cancel')">Back to caller</button></div></div>
           } @else if (c['members']) { <div class="consult"><p>Conference with {{ c['members'] + 2 }} people</p><button class="btn small" (click)="desk.act('consult_done')">Leave the call to them</button></div> }
+          @if (c['room']) { <p class="note">You are in the conference room {{ c['room'] }}. Press *6 on a desk phone to mute.</p> }
           <div class="tools">
             <button (click)="phone.mute()" [disabled]="!phone.active()" [class.on]="phone.muted()" title="Mute (M)"><sy-icon [name]="phone.muted() ? 'micoff' : 'mic'" /><span>{{ phone.muted() ? 'Unmute' : 'Mute' }}</span></button>
-            <button (click)="desk.act(held() ? 'resume' : 'hold')" [disabled]="!talking() || !!c['consult']" [class.on]="held()" title="Hold (H)"><sy-icon [name]="held() ? 'play' : 'pause'" /><span>{{ held() ? 'Resume' : 'Hold' }}</span></button>
+            <button (click)="desk.act(held() ? 'resume' : 'hold')" [disabled]="!talking() || !!c['consult'] || !!c['room_id']" [class.on]="held()" title="Hold (H)"><sy-icon [name]="held() ? 'play' : 'pause'" /><span>{{ held() ? 'Resume' : 'Hold' }}</span></button>
             <button (click)="pad.set(!pad())" [disabled]="!phone.active()" [class.on]="pad()"><sy-icon name="keypad" /><span>Keypad</span></button>
-            <button (click)="desk.transferring.set(true)" [disabled]="!talking() || !!c['consult']" title="Transfer (T)"><sy-icon name="transfer" /><span>Transfer</span></button>
-            <button (click)="desk.act('park')" [disabled]="!talking() || !!c['consult']"><sy-icon name="park" /><span>Park</span></button>
-            <button (click)="desk.act('record')" [disabled]="!talking()" [class.rec]="c['recording']"><sy-icon name="record" /><span>{{ c['recording'] ? 'Stop rec.' : 'Record' }}</span></button>
+            <button (click)="desk.transferring.set(true)" [disabled]="!talking() || !!c['consult'] || !!c['room_id']" title="Transfer (T)"><sy-icon name="transfer" /><span>Transfer</span></button>
+            <button (click)="desk.act('park')" [disabled]="!talking() || !!c['consult'] || !!c['room_id']"><sy-icon name="park" /><span>Park</span></button>
+            <button (click)="desk.act('record')" [disabled]="!talking() || !!c['room_id']" [class.rec]="c['recording']"><sy-icon name="record" /><span>{{ c['recording'] ? 'Stop rec.' : 'Record' }}</span></button>
           </div>
           @if (pad()) { <div class="keys">@for (k of keys; track k) { <button (click)="phone.key(k)">{{ k }}</button> }</div> }
           <button class="btn solid-bad end" (click)="end()" title="Hang up (Shift+X)"><sy-icon name="hangup" />Hang up</button>
@@ -122,7 +129,7 @@ export class CallPanel {
   secs = computed(() => { const c = this.call(); return since(c?.['connected'] ?? c?.['queued'] ?? c?.['started']); });
   label = computed(() => ({ ringing: 'Ringing', dialing: 'Calling', talking: 'Talking', held: 'On hold' } as Row)[this.call()?.['status']] ?? 'Connecting');
   inWrap = computed(() => this.desk.agent()?.['state'] === 'wrapup');
-  wrap = computed(() => (this.inWrap() || (this.full() && this.talking()) ? this.desk.last() : null));
+  wrap = computed(() => (this.inWrap() || (this.full() && this.talking() && this.call()?.['direction'] !== 'internal') ? this.desk.last() : null));
   disp = signal<number | null>(null); notes = signal(''); tags = signal<string[]>([]); cb = signal('');
   kind = computed(() => (this.desk.data()?.['dispositions'] ?? []).find((d: Row) => d['id'] === this.disp())?.kind);
   private for = 0;

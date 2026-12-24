@@ -115,7 +115,7 @@ export class MeState {
       @if (api.acting()) { <div class="acting">You are working inside {{ api.company()?.['name'] }} as platform administrator. <button (click)="back()">Back to the platform</button></div> }
       <header>
         <button class="icon burger" (click)="drawer.set(true)" aria-label="Menu"><sy-icon name="menu" /></button>
-        @if (api.company() && !api.me()?.['client']) { <span class="where">{{ api.company()?.['name'] }}<i>/</i>{{ here() }}</span><button class="find" (click)="search.show()"><sy-icon name="search" [size]="16" /><span>Search or call</span><kbd>Ctrl K</kbd></button> }
+        @if (api.company() && !api.me()?.['client']) { <span class="where">{{ api.company()?.['name'] }}<i>/</i>{{ here() }}</span><button class="find" (click)="search.show()"><sy-icon name="search" [size]="16" /><span>{{ desk.usesPhone() ? 'Search or call' : 'Search' }}</span><kbd>Ctrl K</kbd></button> }
         <div class="strip" aria-label="Live calls">
           @for (c of calls(); track c['id']) { <a [routerLink]="'/floor'" [class]="'cap ' + capTone(c)" [title]="(c['name'] || c['phone']) + (c['user'] ? ' with ' + c['user'] : '')"><i></i><span class="cut">{{ c['name'] || c['phone'] }}</span><b class="num">{{ secs(c) | clock }}</b></a> }
           @if (more()) { <a class="cap" routerLink="/floor">+{{ more() }}</a> }
@@ -134,7 +134,7 @@ export class MeState {
     </div>
     @if (!onDesk() && desk.usesPhone()) {
       <aside class="dock" aria-label="Phone">
-        @if (busy()) { @if (small()) { <button class="mini" (click)="small.set(false)"><i class="dot busy"></i>{{ desk.call()?.['name'] || desk.call()?.['phone'] || 'Wrap up' }}<sy-icon name="up" [size]="15" /></button> } @else { <button class="icon min" (click)="small.set(true)" aria-label="Make smaller"><sy-icon name="down" [size]="16" /></button><sy-call /> } }
+        @if (busy()) { @if (small()) { <button class="mini" (click)="small.set(false)"><i class="dot busy"></i>{{ desk.call()?.['name'] || desk.call()?.['phone'] || desk.phone.ringing()?.from || 'Wrap up' }}<sy-icon name="up" [size]="15" /></button> } @else { <button class="icon min" (click)="small.set(true)" aria-label="Make smaller"><sy-icon name="down" [size]="16" /></button><sy-call /> } }
         @else if (pad()) { <sy-dialer [closable]="true" (close)="pad.set(false)" (keydown.escape)="pad.set(false)" /> }
         @else { <button class="fab" (click)="pad.set(true)" aria-label="Call a number"><sy-icon name="phone" [size]="22" /></button> }
       </aside> }
@@ -171,7 +171,7 @@ export class Shell {
   url = signal(this.router.url); unread = signal(0);
   theme = computed(() => this.api.me()?.['prefs']?.theme ?? localStorage.getItem('sy.theme') ?? 'auto');
   onDesk = computed(() => this.url().startsWith('/desk'));
-  busy = computed(() => !!this.desk.call() || !!this.desk.monitor() || this.desk.agent()?.['state'] === 'wrapup' || !!this.desk.phone.ringing());
+  busy = this.desk.busy;
   groups = computed(() => { const m: Map<string, MenuItem[]> = new Map(); for (const x of (this.api.me()?.['client'] ? PORTAL : this.api.company() ? this.api.me()?.['menu'] : PLATFORM) as MenuItem[]) m.set(x.group, [...(m.get(x.group) ?? []), x]); return [...m]; });
   mod = MODULE; peek = signal(false); private picked = signal('');
   /** The module of the page that is open. */

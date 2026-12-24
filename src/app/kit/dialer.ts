@@ -71,7 +71,7 @@ export class Dialer {
   book = computed<[string, Row[]][]>(() => {
     const d = this.dir(); if (!d) return []; const q = this.q().toLowerCase(), hit = (r: Row) => (r['name'] + ' ' + r['sub'] + ' ' + r['dial']).toLowerCase().includes(q);
     return [['Colleagues', d['people'].map((p: Row) => ({ name: p['name'], dial: p['extension'], sub: (p['registered'] ? STATE[p['state']]?.[0] ?? '' : 'Phone not connected') + ', ' + p['extension'], tone: p['registered'] ? STATE[p['state']]?.[1] : '', free: p['registered'] && p['state'] === 'available' })).sort((a: Row, b: Row) => Number(b['free']) - Number(a['free']))],
-      ['Ring groups', (d['groups'] ?? []).filter((g: Row) => g['number']).map((g: Row) => ({ name: g['name'], dial: g['number'], sub: g['number'] }))], ['Phone book', (d['phonebook'] ?? []).map((p: Row) => ({ name: p['name'], dial: p['phone'], sub: p['phone'] + (p['code'] ? ', short code *' + p['code'] : '') + (p['note'] ? ', ' + p['note'] : '') }))]].map(([k, l]) => [k, l.filter(hit)] as [string, Row[]]);
+      ['Ring groups', (d['groups'] ?? []).filter((g: Row) => g['number']).map((g: Row) => ({ name: g['name'], dial: g['number'], sub: g['number'] }))], ['Conference rooms', (d['rooms'] ?? []).filter((g: Row) => g['number']).map((g: Row) => ({ name: g['name'], dial: g['number'], sub: g['number'] }))], ['Phone book', (d['phonebook'] ?? []).map((p: Row) => ({ name: p['name'], dial: p['phone'], sub: p['phone'] + (p['code'] ? ', short code *' + p['code'] : '') + (p['note'] ? ', ' + p['note'] : '') }))]].map(([k, l]) => [k, l.filter(hit)] as [string, Row[]]);
   });
   other = (c: Row) => (c['direction'] === 'inbound' ? c['from_number'] : c['to_number']);
   private t: any; private n = 0;
