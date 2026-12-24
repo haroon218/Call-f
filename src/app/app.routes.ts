@@ -45,7 +45,10 @@ export const routes: Routes = [
     list('deal-stages', 'stages', 'Deal stages', 'stages', 'The steps of your sales pipeline.', { start: 'position' }), list('targets', 'targets', 'Targets', 'targets', 'Goals that show up on the overview.'), report('sales', 'Sales report'), report('tickets', 'Ticket report'),
     // Messages and ads
     p('inbox', 'inbox', 'Inbox', () => import('./pages/inbox').then((m) => m.Inbox)), meta('broadcasts', 'broadcasts', 'b', 'WhatsApp broadcasts'), meta('templates', 'templates', 't', 'WhatsApp templates'), meta('posts', 'posts', 'p', 'Posts'),
-    p('ads', 'ads', 'Ad campaigns', () => import('./pages/ads').then((m) => m.Ads)), connect('accounts', 'accounts', 'meta', 'Connected accounts'), report('messages', 'Message report'),
+    p('ads', 'ads', 'Ad campaigns', () => import('./pages/ads').then((m) => m.Ads)), connect('accounts', 'accounts', 'meta', 'Connected accounts'),
+    p('automatic-answers', 'rules', 'Automatic answers', () => import('./pages/chatrules').then((m) => m.ChatRules)), p('chat-setup', 'chat-setup', 'Chat setup', () => import('./pages/chatrules').then((m) => m.ChatSetup)),
+    list('saved-replies', 'saved', 'Saved replies', 'saved_replies', 'Texts for the whole team. In the inbox, type / to find one.'), list('labels', 'labels', 'Labels', 'chat_labels', 'Sort conversations, and filter the inbox by them.'),
+    report('messages', 'Message report'),
     // AI assistant
     p('ai/agents', 'ai-agents', 'AI agents', () => import('./pages/ai').then((m) => m.AiAgents)), p('ai/test', 'ai-try', 'Test chat', () => import('./pages/ai').then((m) => m.AiTest)), p('ai/knowledge', 'ai-knowledge', 'Knowledge base', () => import('./pages/ai').then((m) => m.AiKnowledge)), p('ai/questions', 'ai-questions', 'Open questions', () => import('./pages/ai').then((m) => m.AiQuestions)),
     list('ai/actions', 'ai-actions', 'AI actions', 'ai_actions', 'Let the AI ask your own systems, for example where a parcel is. It decides by the description when to use an action.'), report('ai', 'AI report'),
