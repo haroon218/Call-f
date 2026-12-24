@@ -55,6 +55,7 @@ export const routes: Routes = [
     // AI assistant
     p('ai/setup', 'ai-setup', 'Start here', () => import('./pages/aisetup').then((m) => m.AiSetup)), p('ai/routing', 'ai-routes', 'Who answers what', () => import('./pages/aisetup').then((m) => m.AiRoutes)),
     p('ai/agents', 'ai-agents', 'AI agents', () => import('./pages/ai').then((m) => m.AiAgents)), p('ai/test', 'ai-try', 'Test chat', () => import('./pages/ai').then((m) => m.AiTest)), p('ai/knowledge', 'ai-knowledge', 'Knowledge base', () => import('./pages/ai').then((m) => m.AiKnowledge)), p('ai/questions', 'ai-questions', 'Open questions', () => import('./pages/ai').then((m) => m.AiQuestions)),
+    p('ai/voice', 'ai-voice', 'Voice', () => import('./pages/aivoice').then((m) => m.AiVoice)), p('ai/accounts', 'ai-own', 'Own AI accounts', () => import('./pages/aiplatform').then((m) => m.AiOwn)),
     list('ai/actions', 'ai-actions', 'AI actions', 'ai_actions', 'Let the AI ask your own systems, for example where a parcel is. It decides by the description when to use an action.'), report('ai', 'AI report'),
     // Phone system
     p('flows', 'flows', 'Call flows', () => import('./pages/flows').then((m) => m.Flows)), p('flows/:id', 'flows', 'Call flow', () => import('./pages/builder').then((m) => m.Builder)), phone('numbers', 'numbers', 'Numbers'), phone('extensions', 'extensions', 'Extensions'), phone('trunks', 'trunks', 'Trunks'),

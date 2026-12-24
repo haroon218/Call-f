@@ -15,7 +15,7 @@ const m = (group: string, l: [string, string, string, string][]): MenuItem[] => 
 const PLATFORM: MenuItem[] = [
   ...m('Companies', [['p-home', 'Overview', 'home', '/platform'], ['p-co', 'Companies', 'building', '/platform/companies'], ['p-plans', 'Plans', 'card', '/platform/plans']]),
   ...m('Money', [['p-profit', 'Profit', 'chart', '/platform/profit'], ['p-bal', 'Balances', 'card', '/platform/balances'], ['p-prices', 'Price lists', 'tag', '/platform/prices'], ['p-cur', 'Currencies', 'globe', '/platform/currencies']]),
-  ...m('AI', [['p-ai', 'AI settings', 'gear', '/platform/ai'], ['p-ai-co', 'AI by company', 'building', '/platform/ai-companies']]),
+  ...m('AI', [['p-ai', 'AI settings', 'gear', '/platform/ai'], ['p-ai-svc', 'AI services', 'plug', '/platform/ai-services'], ['p-ai-co', 'AI by company', 'building', '/platform/ai-companies']]),
   ...m('Phone network', [['p-health', 'Phone health', 'activity', '/platform/health'], ['p-trunks', 'Carriers', 'phone', '/platform/trunks'], ['p-num', 'Numbers', 'keypad', '/platform/numbers'], ['p-pre', 'Prefixes', 'hash', '/platform/prefixes'], ['p-ast', 'Asterisk tables', 'database', '/platform/asterisk']]),
 ];
 const PORTAL: MenuItem[] = m('Order confirmation', [['c-orders', 'Orders', 'bag', '/portal'], ['c-connect', 'Connect', 'plug', '/portal/connect'], ['c-balance', 'Balance', 'card', '/portal/balance']]);
