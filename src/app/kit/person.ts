@@ -6,7 +6,7 @@ import { Desk } from '../core/desk';
 import { Icon } from '../core/icons';
 import { Live } from '../core/live';
 import { Ui } from '../core/ui';
-import { PIPES, Row, money, span, tone, words } from '../core/util';
+import { PIPES, Row, day, money, span, tone, words } from '../core/util';
 import { Drawer, Pick, Player, Words } from './basic';
 import { Record_ } from './record';
 
@@ -53,6 +53,13 @@ export class CallDetail {
   text(e: Row): string { const d = { ...(e['detail'] ?? {}) }; if (e['type'] === 'step') return [d.note, d.port && d.port !== 'next' ? '→ ' + words(d.port.replace('key:', 'key ')) : ''].filter(Boolean).join(' '); delete d.user_id; delete d.users; return Object.entries(d).map(([k, v]) => words(k) + ': ' + (v && typeof v === 'object' ? Object.values(v).filter(Boolean).join(' ') : v)).join(', '); }
 }
 
+/** Own fields and other extra values of a record, ready to read. */
+export function ownFacts(api: Api, res: string, c: Row): string[][] {
+  const own = api.own(res), v = { ...(c['custom'] ?? {}) }, say = (x: any) => (x === true ? 'Yes' : x === false ? 'No' : Array.isArray(x) ? x.join(', ') : typeof x === 'object' && x ? JSON.stringify(x) : String(x ?? ''));
+  const l = own.map((f) => { const k = f.name.slice(7), x = v[k]; delete v[k]; return [f.label, x == null ? '' : f.kind === 'date' ? day(x) : f.kind === 'num' ? money(x) : say(x)]; });
+  return [...l, ...Object.entries(v).map(([k, x]) => [words(k), say(x)])];
+}
+
 const ICON: Row = { call: 'phone', note: 'edit', ticket: 'ticket', deal: 'columns', task: 'check', order: 'bag', message: 'chat' };
 
 /** Everything about one contact. Used on the contact page and beside a live call. */
@@ -62,7 +69,7 @@ const ICON: Row = { call: 'phone', note: 'edit', ticket: 'ticket', deal: 'column
     @if (d(); as d) { @let c = d['contact'];
       <div class="panel top" [class.slim]="compact()">
         <span class="face big">{{ c.name | initials }}</span>
-        <div class="grow"><h1>@if (compact()) { <a [routerLink]="['/contacts', c.id]">{{ c.name }}</a> } @else { {{ c.name }} }</h1><p class="muted">{{ sub(c) || 'No company or city yet' }}</p>
+        <div class="grow"><h1>@if (compact()) { <a [routerLink]="['/contacts', c.id]">{{ c.name }}</a> } @else { {{ c.name }} }</h1><p class="muted">@if (c.org_id && api.has('organizations')) { {{ c.job_title }}{{ c.job_title ? ', ' : '' }}<a [routerLink]="['/companies', c.org_id]">{{ c.organization }}</a>{{ c.city ? ', ' + c.city : '' }} } @else { {{ sub(c) || 'No company or city yet' }} }</p>
           <div class="row wrap chips"><select class="in st" aria-label="Stage" [ngModel]="c.status" (ngModelChange)="patch({ status: $event })" [disabled]="!edit">@for (s of stages; track s) { <option [value]="s">{{ s | words }}</option> }</select><span class="tag accent">Score {{ c.score }}</span>@for (t of c.tags; track t) { <span class="tag">{{ t }}</span> }</div></div>
         <div class="acts">@if (desk.usesPhone() && c.phone) { <button class="btn main" (click)="desk.dial(c.phone)"><sy-icon name="phone" [size]="16" />Call</button> }@if (edit) { <button class="btn" (click)="form.set({ res: 'contacts', id: c.id })"><sy-icon name="edit" [size]="16" />Edit</button> }<ng-content /></div>
       </div>
@@ -76,7 +83,7 @@ const ICON: Row = { call: 'phone', note: 'edit', ticket: 'ticket', deal: 'column
         </section>
         <aside class="stack">
           <section class="panel pad"><h2>Details</h2><dl>@for (f of facts(c); track f[0]) { <dt>{{ f[0] }}</dt><dd>{{ f[1] }}</dd> }</dl></section>
-          @if (edit) { <section class="panel pad"><h2>Add next step</h2><div class="next"><button class="btn small" (click)="form.set({ res: 'tasks', pre: { contact_id: c.id, title: 'Call ' + c.name, kind: 'call' } })"><sy-icon name="check" [size]="15" />Task</button>@if (api.can('deals.edit')) { <button class="btn small" (click)="form.set({ res: 'deals', pre: { contact_id: c.id, title: c.name } })"><sy-icon name="columns" [size]="15" />Deal</button><button class="btn small" (click)="form.set({ res: 'quotes', pre: { contact_id: c.id } })"><sy-icon name="file" [size]="15" />Quote</button> }@if (api.can('tickets.edit')) { <button class="btn small" (click)="form.set({ res: 'tickets', pre: { contact_id: c.id } })"><sy-icon name="ticket" [size]="15" />Ticket</button> }</div></section> }
+          @if (edit) { <section class="panel pad"><h2>Add next step</h2><div class="next"><button class="btn small" (click)="form.set({ res: 'tasks', pre: { contact_id: c.id, title: 'Call ' + c.name, kind: 'call' } })"><sy-icon name="check" [size]="15" />Task</button>@if (api.can('deals.edit')) { <button class="btn small" (click)="form.set({ res: 'deals', pre: { contact_id: c.id, title: c.name, ...(c.org_id ? { org_id: c.org_id, org_id_label: c.organization } : {}) } })"><sy-icon name="columns" [size]="15" />Deal</button><button class="btn small" (click)="form.set({ res: 'quotes', pre: { contact_id: c.id } })"><sy-icon name="file" [size]="15" />Quote</button> }@if (api.can('tickets.edit')) { <button class="btn small" (click)="form.set({ res: 'tickets', pre: { contact_id: c.id } })"><sy-icon name="ticket" [size]="15" />Ticket</button> }</div></section> }
         </aside>
       </div>
       @if (form(); as f) { <sy-record [res]="f['res']" [id]="f['id'] ?? null" [preset]="f['pre'] ?? {}" (close)="form.set(null)" (saved)="$event['deleted'] && f['res'] === 'contacts' ? router.navigateByUrl('/contacts') : load()" /> }
@@ -103,7 +110,7 @@ export class Person {
   }
   async load() { const id = this.id(); try { const d = await this.api.get(`/contacts/${id}/timeline`); if (id === this.id()) this.d.set(d); } catch (e) { this.ui.err(e); if (!this.compact()) this.router.navigateByUrl('/contacts'); } }
   sub = (c: Row) => [c['job_title'], c['organization'], c['city']].filter(Boolean).join(', ');
-  facts(c: Row): string[][] { return [['Phone', c['phone']], ['Second phone', c['alt_phone']], ['Email', c['email']], ['Address', c['address']], ['Owner', c['owner_id_label']], ['Came from', words(c['source'])], ...Object.entries(c['custom'] ?? {}).map(([k, v]) => [words(k), String(v)])].filter((f) => f[1]) as string[][]; }
+  facts(c: Row): string[][] { return [['Phone', c['phone']], ['Second phone', c['alt_phone']], ['Email', c['email']], ['Address', c['address']], ['Owner', c['owner_id_label']], ['Came from', words(c['source'])], ...ownFacts(this.api, 'contacts', c)].filter((f) => f[1]) as string[][]; }
   head(i: Row) { switch (i['type']) { case 'call': return words(i['a']) + ' call' + (i['n'] ? ', ' + span(i['n']) : ''); case 'note': return 'Note'; case 'message': return (i['a'] === 'in' ? 'Message on ' : 'Sent on ') + words(i['b']); case 'deal': case 'order': return i['text'] + ', ' + money(i['n'], i['b']); default: return i['text']; } }
   state(i: Row) { return ({ call: i['b'], ticket: i['a'], deal: i['a'], task: i['b'], order: i['a'] } as Row)[i['type']]; }
   open = (i: Row) => ['call', 'ticket', 'deal', 'task', 'message'].includes(i['type']);

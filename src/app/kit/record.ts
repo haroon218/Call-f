@@ -23,6 +23,7 @@ const JSONS: Record<string, { as: 'rows' | 'pairs' | 'words' | 'week'; cols?: Co
   'ai_actions.inputs': { as: 'rows', add: 'Add value', blank: { name: '', about: '' }, cols: [{ key: 'name', label: 'Name', width: '150px' }, { key: 'about', label: 'What it is, for example the tracking number on the parcel' }] },
   'campaigns.recycle': { as: 'pairs', numeric: true, names: RESULTS, labels: ['Result', 'Minutes'], add: 'Add rule' },
   'users.skills': { as: 'pairs', numeric: true, labels: ['Skill', 'Level 1 to 5'], add: 'Add skill' },
+  'organizations.custom': { as: 'pairs', labels: ['Name', 'Value'], add: 'Add field' }, 'deals.custom': { as: 'pairs', labels: ['Name', 'Value'], add: 'Add field' }, 'tickets.custom': { as: 'pairs', labels: ['Name', 'Value'], add: 'Add field' },
   'contacts.custom': { as: 'pairs', labels: ['Name', 'Value'], add: 'Add field' },
 };
 
@@ -37,7 +38,7 @@ const JSONS: Record<string, { as: 'rows' | 'pairs' | 'words' | 'week'; cols?: Co
       <label class="label" [attr.for]="id()">{{ f.label }}@if (f.req) {<span class="faint"> (required)</span>}</label>
       @switch (kind()) {
         @case ('long') { <textarea class="in" [id]="id()" [rows]="f.name === 'script' ? 7 : 4" [ngModel]="value() ?? ''" (ngModelChange)="value.set($event)" [disabled]="ro"></textarea> }
-        @case ('enum') { <select class="in" [id]="id()" [ngModel]="value()" (ngModelChange)="value.set($event)" [disabled]="ro">@if (!f.req) { <option [ngValue]="null"></option> }@for (o of kinds(); track o) { <option [ngValue]="o">{{ o | words }}</option> }</select> }
+        @case ('enum') { <select class="in" [id]="id()" [ngModel]="value()" (ngModelChange)="value.set($event)" [disabled]="ro">@if (!f.req) { <option [ngValue]="null"></option> }@for (o of kinds(); track o) { <option [ngValue]="o">{{ f.own ? o : (o | words) }}</option> }</select> }
         @case ('ref') { <sy-pick [ref]="f.ref!" [id]="id()" [(value)]="value" [(text)]="text" [disabled]="ro" /> }
         @case ('tags') { <sy-words [id]="id()" [value]="value()" (valueChange)="value.set($event)" [options]="choices()" [disabled]="ro" /> }
         @case ('ints') { <sy-days [value]="value()" (valueChange)="value.set($event)" /> }
@@ -63,7 +64,7 @@ export class FieldInput {
   id = computed(() => 'f-' + this.res() + '-' + this.field().name);
   spec = computed(() => JSONS[this.res() + '.' + this.field().name]);
   kind = computed(() => (this.field().kind === 'json' ? this.spec()?.as === 'words' ? 'tags' : this.spec()?.as ?? 'json' : this.field().kind));
-  choices = computed(() => { const k = this.res() + '.' + this.field().name; return k === 'webhooks.events' ? this.api.schema()?.events ?? [] : k === 'api_keys.scopes' ? this.api.schema()?.scopes ?? [] : k.endsWith('.modules') ? ['crm', 'calls', 'telephony', 'flows', 'dialer', 'robocall', 'meta', 'ai', 'reports'] : []; });
+  choices = computed(() => { const k = this.res() + '.' + this.field().name; return this.field().own ? this.field().enum ?? [] : k === 'webhooks.events' ? this.api.schema()?.events ?? [] : k === 'api_keys.scopes' ? this.api.schema()?.scopes ?? [] : k.endsWith('.modules') ? ['crm', 'calls', 'telephony', 'flows', 'dialer', 'robocall', 'meta', 'ai', 'reports'] : []; });
   type = computed(() => ({ int: 'number', num: 'number', date: 'date', time: 'time', email: 'email', phone: 'tel', secret: 'password', virtual: 'password' } as Row)[this.field().kind] ?? 'text');
   /** Where a call can go: only to what this company has. */
   kinds = computed(() => { const f = this.field(), all = f.enum ?? []; return /^(dest|else)_type$/.test(f.name) ? all.filter((o) => o === this.value() || !GOES[o] || this.api.has(GOES[o])) : all; });
@@ -94,6 +95,10 @@ const GOES: Record<string, string> = { flow: 'flows', queue: 'queues', extension
               <div><label class="label" for="dest">Sends calls to</label><sy-pick id="dest" [ref]="destRef()" [value]="row()![f.name]" (valueChange)="set(f.name, $event)" /></div>
             } @else if (f.name === 'else_id') {
               <div><label class="label" for="dest">Go to</label><sy-pick id="dest" [ref]="destRef()" [value]="row()![f.name]" (valueChange)="set(f.name, $event)" /></div>
+            } @else if (f.name === 'custom' && own().length) {
+              @for (o of own(); track o.name) { <sy-field [field]="o" [res]="res()" [value]="row()!['custom']?.[key(o)] ?? null" (valueChange)="setOwn(o, $event)" [error]="bad()?.field === o.name ? bad()!.message : ''" [readonly]="!editable()" /> }
+              @if (rest(); as r) { <sy-field [field]="f" [res]="res()" [value]="r" (valueChange)="setRest($event)" [readonly]="!editable()" /> }
+            } @else if (f.name === 'custom' && res() !== 'contacts' && !filled(row()!['custom'])) {
             } @else {
               <sy-field [field]="f" [res]="res()" [value]="row()![f.name]" [text]="row()![f.name + '_label'] ?? ''" (valueChange)="set(f.name, $event)" [error]="bad()?.field === f.name ? bad()!.message : ''" [readonly]="!editable() || (!!f.once && !!id())" [set]="!!row()![f.name + '_set']" />
             }
@@ -131,19 +136,27 @@ export class Record_ {
   def = computed(() => this.api.def(this.res())!);
   editable = computed(() => this.api.editable(this.res()) && !(this.def().no_create && !this.id()));
   head = computed(() => this.def().fields.find((f) => ['name', 'title', 'subject', 'number'].includes(f.name))?.name ?? 'name');
+  own = computed(() => this.api.own(this.res()));
+  key = (f: Field) => f.name.slice(7); filled = (o: any) => !!Object.keys(o ?? {}).length;
+  /** Values without a field of their own, for example from an import. */
+  rest = computed(() => { const mine = this.own().map(this.key), l = Object.entries(this.row()?.['custom'] ?? {}).filter(([k]) => !mine.includes(k)); return l.length || this.res() === 'contacts' ? Object.fromEntries(l) : null; });
+  setOwn(f: Field, v: any) { this.set('custom', { ...(this.row()!['custom'] ?? {}), [this.key(f)]: v }); if (this.bad()?.field === f.name) this.bad.set(null); }
+  setRest(v: Row) { const mine = this.own().map(this.key), c = this.row()!['custom'] ?? {}; this.set('custom', { ...Object.fromEntries(Object.entries(c).filter(([k]) => mine.includes(k))), ...v }); }
+  private lost = signal<number[] | null>(null); // the stages that mean lost
   fields = computed(() => {
-    const r = this.row() ?? {};
-    return this.def().fields.filter((f) => !f.read && !this.hide().includes(f.name) && !(f.name === 'position' && this.res() === 'deals') && (!this.only() || this.only()!.includes(f.name)) && (!f.if || (([k, v]) => v.split('|').includes(String(r[k])))(f.if.split('='))));
+    const r = this.row() ?? {}, lost = this.lost();
+    return this.def().fields.filter((f) => !f.read && !(this.res() === 'deals' && f.name.startsWith('lost_') && !lost?.includes(r['stage_id'])) && !this.hide().includes(f.name) && !(f.name === 'position' && this.res() === 'deals') && (!this.only() || this.only()!.includes(f.name)) && (!f.if || (([k, v]) => v.split('|').includes(String(r[k])))(f.if.split('='))));
   });
   facts = computed(() => (this.id() && !this.only() ? this.def().fields.filter((f) => f.read && this.row()?.[f.name] != null && this.row()?.[f.name] !== '' && f.kind !== 'json') : []));
-  fieldShown = computed(() => this.fields().some((f) => f.name === this.bad()?.field && f.name !== 'dest_id'));
+  fieldShown = computed(() => [...this.fields(), ...this.own()].some((f) => f.name === this.bad()?.field && f.name !== 'dest_id'));
   destRef = computed(() => ({ flow: 'flows', queue: 'queues', extension: 'extensions', group: 'ring_groups', room: 'conference_rooms', ai: 'phone_agents' } as Row)[this.row()?.['dest_type'] || this.row()?.['else_type']] ?? 'flows');
   keys = Object.keys;
   constructor() {
     effect(async () => {
       const id = this.id(), res = this.res();
+      if (res === 'deals' && !untracked(this.lost)) this.api.get('/r/stages?f.kind=lost&size=500').then((s) => this.lost.set(s.rows.map((x: Row) => x['id'])), () => 0);
       if (!id) { untracked(() => { const r: Row = {}; for (const f of this.def().fields) if (f.default !== undefined) r[f.name] = structuredClone(f.default); else if (f.kind === 'enum' && f.req) r[f.name] = f.enum![0]; const cur = this.api.me()?.['company']?.settings?.currency; if ('currency' in r && cur) r['currency'] = cur; this.row.set({ ...r, ...this.preset() }); });
-        if (this.def().fields.some((f) => f.name === 'stage_id') && !this.preset()['stage_id']) this.api.get('/r/stages?f.kind=open&sort=position&size=1').then((s) => { const x = s.rows[0]; if (x && !this.row()?.['stage_id']) this.row.update((r) => ({ ...r, stage_id: x.id, stage_id_label: x.name })); }).catch(() => 0);
+        if (this.def().fields.some((f) => f.name === 'stage_id') && !this.preset()['stage_id']) this.api.get('/r/stages?f.kind=open&size=1' + (this.preset()['pipeline_id'] ? '&f.pipeline_id=' + this.preset()['pipeline_id'] : '')).then((s) => { const x = s.rows[0]; if (x && !this.row()?.['stage_id']) this.row.update((r) => ({ ...r, stage_id: x.id, stage_id_label: x.name })); }).catch(() => 0);
         return; }
       try { this.row.set(await this.api.get(`/r/${res}/${id}`)); } catch (e) { this.ui.err(e); this.close.emit(); }
     });

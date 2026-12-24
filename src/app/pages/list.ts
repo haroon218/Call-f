@@ -9,6 +9,6 @@ import { KIT } from '../kit';
   selector: 'sy-list', imports: KIT, changeDetection: ChangeDetectionStrategy.OnPush,
   template: `<div class="page"><div class="head"><div><h1>{{ heading() }}</h1><p>{{ about() }}</p></div></div>
     @if (hint()) { <p class="note" style="margin-bottom:14px">{{ hint() }}</p> }
-    <sy-table [res]="res()" [start]="start()" /></div>`,
+    <sy-table [res]="res()" [start]="start()" (changed)="reload() && api.loadMe()" /></div>`,
 })
-export class List { api = inject(Api); desk = inject(Desk); res = input.required<string>(); heading = input(''); about = input(''); start = input(''); dial = input(''); hint = input(''); }
+export class List { api = inject(Api); desk = inject(Desk); res = input.required<string>(); heading = input(''); about = input(''); start = input(''); dial = input(''); hint = input(''); reload = input(false); }

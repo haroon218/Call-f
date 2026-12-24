@@ -9,7 +9,7 @@ import { KIT } from '../kit';
   selector: 'sy-tasks', imports: KIT, changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="page slim">
-      <div class="head"><div><h1>Tasks</h1><p>{{ groups()[0][1].length ? groups()[0][1].length + ' are late.' : 'Nothing is late.' }}</p></div>
+      <div class="head"><div><h1>Tasks</h1><p>{{ groups()[0][1].length ? groups()[0][1].length + (groups()[0][1].length === 1 ? ' is late.' : ' are late.') : 'Nothing is late.' }}</p></div>
         <div class="row wrap"><div class="seg"><button [class.on]="who() === 'me'" (click)="who.set('me'); load()">Mine</button><button [class.on]="who() === ''" (click)="who.set(''); load()">Everyone</button></div><div class="seg"><button [class.on]="!done()" (click)="done.set(false); load()">To do</button><button [class.on]="done()" (click)="done.set(true); load()">Done</button></div></div></div>
       @if (edit && !done()) { <form class="panel quick" (ngSubmit)="add()"><sy-icon name="plus" /><input name="t" placeholder="What needs to be done?" aria-label="New task" [ngModel]="text()" (ngModelChange)="text.set($event)"><select class="in" name="k" aria-label="Type" [(ngModel)]="kind"><option value="call">Call</option><option value="email">Email</option><option value="meeting">Meeting</option><option value="todo">To do</option></select><input class="in" type="datetime-local" name="d" aria-label="Due" [(ngModel)]="due"><button class="btn main" [disabled]="!text().trim()">Add</button></form> }
       @for (g of groups(); track g[0]) { @if (g[1].length) { <h2 [class.late]="g[0] === 'Late'">{{ g[0] }}</h2><ul class="panel">@for (t of g[1]; track t['id']) {
