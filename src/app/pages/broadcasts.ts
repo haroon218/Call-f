@@ -1,22 +1,15 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, input, signal} from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, signal} from '@angular/core';
 import { Api } from '../core/api';
-import { Live } from '../core/live';
 import { Ui } from '../core/ui';
-import { Row, pct } from '../core/util';
+import { Row } from '../core/util';
 import { KIT } from '../kit';
 
 @Component({
   selector: 'sy-broadcasts', imports: KIT, changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="page">
-      <div class="head"><div><h1>{{ names[view()][0] }}</h1><p>{{ names[view()][1] }}</p></div><div class="row wrap">@if (view() === 'b' && edit) { <button class="btn main" (click)="form.set({ id: null })"><sy-icon name="plus" [size]="16" />New broadcast</button> }</div></div>
+      <div class="head"><div><h1>{{ names[view()][0] }}</h1><p>{{ names[view()][1] }}</p></div></div>
       @switch (view()) {
-        @case ('b') { <div class="cards">@for (b of rows(); track b['id']) { @let s = b['stats'];
-          <article class="panel pad stack"><div class="row"><div class="grow"><h2>{{ b['name'] }}</h2><small>{{ b['template_id_label'] }}{{ b['send_at'] ? ', starts ' : '' }}{{ b['send_at'] | when }}</small></div><span [class]="'tag ' + (b['status'] | tone)">{{ b['status'] | words }}</span></div>
-            <div class="fun">@for (x of [['Sent', s.sent], ['Delivered', s.delivered], ['Read', s.read], ['Replied', s.replied]]; track x[0]) { <div><span>{{ x[0] }}</span><i><b [style.width.%]="pct($any(x[1]), s.total)"></b></i><em class="num">{{ x[1] }}<small> {{ pct($any(x[1]), s.total) }}%</small></em></div> }</div>
-            @if (s.failed) { <p class="note warn">{{ s.failed }} could not be sent. Open the list to see why.</p> }
-            <div class="row wrap">@if (b['status'] === 'sending' || b['status'] === 'scheduled') { <button class="btn small" (click)="act(b, 'pause')">Pause</button> } @else if (b['status'] !== 'finished') { <button class="btn small main" [disabled]="!s.pending" (click)="act(b, 'send')"><sy-icon name="send" [size]="15" />{{ b['send_at'] ? 'Schedule' : 'Send' }}</button> }@if (b['status'] !== 'sending') { <button class="btn small" (click)="to.set(b)"><sy-icon name="users" [size]="15" />Add people</button> }<button class="btn small quiet" (click)="open.set(b)">{{ s.total }} recipients</button><button class="btn small quiet" (click)="form.set({ id: b['id'] })">Settings</button></div></article> }
-          @empty { @if (rows()) { <div class="panel empty wide"><h3>No broadcasts yet</h3><p>Choose an approved template and a group of contacts. Replies arrive in the inbox.</p></div> } }</div> }
         @case ('p') {
           @if (!pages().length) { <div class="panel empty"><h3>No page connected</h3><p>Connect a Facebook page or an Instagram account first.</p><a class="btn main" routerLink="/accounts">Go to integrations</a></div> } @else {
           <div class="posts"><form class="panel pad stack" (ngSubmit)="publish()"><h2>New post</h2><div class="seg">@for (p of pages(); track p['id']) { <button type="button" [class.on]="page() === p['id']" (click)="page.set(p['id']); loadPosts()"><sy-icon [name]="p['channel']" [size]="15" />{{ p['name'] }}</button> }</div>
@@ -25,20 +18,15 @@ import { KIT } from '../kit';
             <section class="feed">@for (p of posts(); track p['id']) { <article class="panel">@if (p['image']) { <img [src]="p['image']" alt="" loading="lazy" referrerpolicy="no-referrer"> }<div class="pad"><p class="tx">{{ p['text'] || 'No text' }}</p><p class="faint">{{ p['at'] | ago }}, {{ p['likes'] }} likes, {{ p['comments'] }} comments @if (p['link']) { <a [href]="p['link']" target="_blank" rel="noopener noreferrer">Open</a> }</p></div></article> } @empty { <p class="faint">{{ posts() ? 'No posts yet.' : 'Loading posts' }}</p> }</section></div> } }
       }
     </div>
-    @if (form(); as f) { <sy-record res="wa_broadcasts" [id]="f.id" (close)="form.set(null)" (saved)="load()" /> }
-    @if (open(); as b) { <sy-drawer [title]="b['name']" [width]="700" (close)="open.set(null)"><sy-table res="wa_recipients" [fixed]="{ broadcast_id: b['id'] }" live="broadcast" /></sy-drawer> }
-    @if (to(); as b) { <sy-drawer [mid]="true" [width]="480" [title]="'Add people to ' + b['name']" (close)="to.set(null)"><div class="stack"><p class="muted">People who asked for no messages (tag “no-promo”) and numbers on the do-not-call list are left out.</p><label class="field"><span>Contacts with this tag</span><input class="in" [(ngModel)]="tag"></label><label class="field"><span>Contacts in this stage</span><select class="in" [(ngModel)]="stage"><option value="">Any</option>@for (s of ['new','contacted','qualified','customer','lost']; track s) { <option [value]="s">{{ s | words }}</option> }</select></label><label class="field"><span>Or phone numbers, one on each line</span><textarea class="in" rows="4" [(ngModel)]="phones"></textarea></label></div><ng-container foot><button class="btn main" (click)="addTo(b)">Add</button></ng-container></sy-drawer> }`,
+`,
   styles: `.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));gap:16px}.wide{grid-column:1/-1}small{color:var(--ink-3)}.fun{display:grid;gap:6px}.fun div{display:grid;grid-template-columns:76px 1fr 78px;gap:10px;align-items:center;font-size:13.500px}.fun i{height:12px;background:var(--sunk);border-radius:0 4px 4px 0;overflow:hidden}.fun i b{display:block;height:100%;background:var(--s1);border-radius:0 4px 4px 0}.fun em{font-style:normal;text-align:right;font-weight:600}.posts{display:grid;grid-template-columns:380px 1fr;gap:18px;align-items:start}.feed{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px}.feed img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:8px 12px 0 0;background:var(--sunk)}.tx{white-space:pre-wrap;display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden}@media(max-width:900px){.posts,.cards{grid-template-columns:1fr}}`,
 })
 export class Broadcasts {
-  private api = inject(Api); private ui = inject(Ui); pct = pct; edit = this.api.can('meta.edit');
-  view = input('b'); names: Record<string, string[]> = { b: ['WhatsApp broadcasts', 'Send an approved template to many people. Replies arrive in the inbox.'], p: ['Posts', 'Publish on Facebook and Instagram, and see how each post does.'] }; rows = signal<Row[] | null>(null); form = signal<{ id: number | null } | null>(null); open = signal<Row | null>(null); to = signal<Row | null>(null);
+  private api = inject(Api); private ui = inject(Ui); edit = this.api.can('meta.edit');
+  view = input('p'); names: Record<string, string[]> = { p: ['Posts', 'Publish on Facebook and Instagram, and see how each post does.'] };
   accounts = signal<Row[]>([]); pages = computed(() => this.accounts().filter((a) => a['channel'] === 'facebook' || a['channel'] === 'instagram')); page = signal(0); posts = signal<Row[] | null>(null); busy = signal(false); insta = computed(() => this.pages().find((p) => p['id'] === this.page())?.['channel'] === 'instagram');
-  tag = ''; stage = ''; phones = ''; text = ''; image = ''; link = ''; at = '';
-  constructor() { this.load(); let t: any; const ref = inject(DestroyRef); inject(Live).on('broadcast', () => { clearTimeout(t); t = setTimeout(() => this.load(), 700); }, ref); this.api.get('/r/meta_accounts?size=100').then((r) => { this.accounts.set(r.rows); this.page.set(this.pages()[0]?.['id'] ?? 0); if (this.page() && this.view() === 'p') this.loadPosts(); }).catch(() => 0); }
-  async load() { const r = await this.api.get('/r/wa_broadcasts?size=100').catch(this.ui.err); if (r) this.rows.set(r.rows); }
-  async act(b: Row, a: string) { if (a === 'send' && !b['send_at'] && !(await this.ui.confirm(`Send to ${b['stats'].pending} people now?`, 'Meta charges for each conversation this opens.', 'Send'))) return; await this.ui.run(this.api.post(`/meta/broadcasts/${b['id']}/act/${a}`), a === 'send' ? 'On its way.' : 'Paused.'); this.load(); }
-  async addTo(b: Row) { const l = this.phones.split(/[\n,;]+/).map((x) => x.trim()).filter(Boolean); if (!this.tag && !this.stage && !l.length && !(await this.ui.confirm('Add every contact?', 'You chose no tag and no stage, so all contacts with a phone number are added.', 'Add everyone'))) return; const r = await this.ui.run(this.api.post(`/meta/broadcasts/${b['id']}/recipients`, { tag: this.tag, stage: this.stage, phones: this.phones })); if (r) { this.ui.say((r.added ?? 0) + ' people added.'); this.to.set(null); this.tag = this.stage = this.phones = ''; this.load(); } }
+  text = ''; image = ''; link = ''; at = '';
+  constructor() { this.api.get('/r/meta_accounts?size=100').then((r) => { this.accounts.set(r.rows); this.page.set(this.pages()[0]?.['id'] ?? 0); if (this.page() && this.view() === 'p') this.loadPosts(); }).catch(() => 0); }
   async loadPosts() { this.posts.set(null); const r = await this.api.get(`/meta/accounts/${this.page()}/posts`).catch(this.ui.err); this.posts.set(r?.rows ?? []); }
   async publish() { this.busy.set(true); const ok = await this.ui.run(this.api.post(`/meta/accounts/${this.page()}/posts`, { text: this.text, image: this.image, link: this.insta() ? '' : this.link, at: this.at && !this.insta() ? new Date(this.at).toISOString() : null }).then(() => true), this.at && !this.insta() ? 'Scheduled.' : 'Published.'); this.busy.set(false); if (ok) { this.text = this.image = this.link = this.at = ''; this.loadPosts(); } }
 }
