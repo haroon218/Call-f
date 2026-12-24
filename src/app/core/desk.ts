@@ -44,7 +44,7 @@ export class Desk {
       this.call.set(c);
       if (c.status !== 'ringing' && c.direction !== 'internal' && c.user_id === this.api.me()?.['id']) this.last.set(c);
     });
-    this.live.on('forwarding', () => this.refresh());
+    for (const t of ['forwarding', 'desk']) this.live.on(t, () => this.refresh());
     this.live.on('callback', (c) => { this.ui.say('Time to call back ' + (c.name || c.phone) + (c.note ? ': ' + c.note : ''), 'info'); this.refresh(); });
     this.live.on('call_end', (e) => {
       if (this.call()?.['id'] === e.id) { this.call.set(null); this.transferring.set(false); }
