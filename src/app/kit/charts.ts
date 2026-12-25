@@ -85,7 +85,7 @@ export class Chart {
 export class HBars {
   rows = input.required<Row[]>(); key = input('n'); color = input('var(--s1)'); unit = input('');
   max = computed(() => Math.max(...this.rows().map((r) => +r[this.key()]), 1));
-  fmt = (n: number) => (this.unit() ? this.unit() + ' ' : '') + short(n);
+  fmt = (n: number) => (this.unit() === '%' ? short(n) + '%' : (this.unit() ? this.unit() + ' ' : '') + short(n));
 }
 
 /** Weekday by hour. Darker means more calls. */

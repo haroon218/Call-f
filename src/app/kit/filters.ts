@@ -32,7 +32,9 @@ const OPS: Record<string, Op[]> = { text: TEXT, long: TEXT, phone: TEXT, email: 
 export class Filters {
   private api = inject(Api);
   res = input.required<string>(); conds = model<Cond[]>([]);
-  fields = computed<Field[]>(() => this.api.columns(this.res()).filter((f) => !['secret', 'virtual', 'json', 'ints', 'time'].includes(f.kind)).concat((this.api.def(this.res())?.flags ?? []).map(([name, label]) => ({ name, label, kind: 'flag' }))));
+  /** Fields that the page adds, for example the columns of a file, and fields that make no sense here. */
+  more = input<Field[]>([]); skip = input<string[]>([]);
+  fields = computed<Field[]>(() => this.more().concat(this.api.columns(this.res()).filter((f) => !this.skip().includes(f.name) && !['secret', 'virtual', 'json', 'ints', 'time'].includes(f.kind))).concat((this.api.def(this.res())?.flags ?? []).map(([name, label]) => ({ name, label, kind: 'flag' }))));
   field = (n: string) => this.fields().find((f) => f.name === n);
   ops = (f: Field) => OPS[f.kind] ?? TEXT;
   op = (c: Cond, f: Field) => (f.kind === 'bool' ? (String(c.v) === 'true' ? 'yes' : 'no') : f.ref === 'users' && c.o === 'in' && c.v?.[0] === 'me' ? 'me' : c.o);

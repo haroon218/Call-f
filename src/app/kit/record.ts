@@ -33,6 +33,7 @@ const JSONS: Record<string, { as: 'rows' | 'pairs' | 'words' | 'week' | 'conds' 
   'wa_broadcasts.variables': { as: 'words' },
   'wa_templates.buttons': { as: 'rows', add: 'Add button', blank: { type: 'QUICK_REPLY', text: '' }, cols: [{ key: 'type', label: 'Kind', kind: 'enum', width: '130px', options: [['QUICK_REPLY', 'Quick reply'], ['URL', 'Website'], ['PHONE_NUMBER', 'Call']] }, { key: 'text', label: 'Text' }, { key: 'url', label: 'https://', if: (r) => r['type'] === 'URL' }, { key: 'phone_number', label: '+92', if: (r) => r['type'] === 'PHONE_NUMBER' }] },
   'ai_actions.inputs': { as: 'rows', add: 'Add value', blank: { name: '', about: '' }, cols: [{ key: 'name', label: 'Name', width: '150px' }, { key: 'about', label: 'What it is, for example the tracking number on the parcel' }] },
+  'campaigns.tries': { as: 'pairs', numeric: true, names: RESULTS, labels: ['Result', 'Most calls'], add: 'Add limit' },
   'campaigns.recycle': { as: 'pairs', numeric: true, names: RESULTS, labels: ['Result', 'Minutes'], add: 'Add rule' },
   'users.skills': { as: 'pairs', numeric: true, labels: ['Skill', 'Level 1 to 5'], add: 'Add skill' },
   'organizations.custom': { as: 'pairs', labels: ['Name', 'Value'], add: 'Add field' }, 'deals.custom': { as: 'pairs', labels: ['Name', 'Value'], add: 'Add field' }, 'tickets.custom': { as: 'pairs', labels: ['Name', 'Value'], add: 'Add field' },
@@ -42,6 +43,10 @@ const JSONS: Record<string, { as: 'rows' | 'pairs' | 'words' | 'week' | 'conds' 
 /** Better words for the choices of one field. */
 export const SAYS: Record<string, Record<string, string>> = {
   'desk_phones.brand': { other: 'Other phone or app' },
+  'campaigns.mode': { preview: 'Preview: the agent looks first, then calls', progressive: 'Progressive: one call for each free agent', power: 'Power: a fixed number of calls for each free agent', predictive: 'Predictive: adjusts itself to the abandon limit', broadcast: 'Broadcast: plays a call flow, without agents' },
+  'campaigns.lead_order': { fewest: 'Who was called the fewest times', new: 'The newest people', old: 'The oldest people', score: 'The highest score of the contact', random: 'Anybody, by chance' }, 'campaigns.mix': { together: 'Call them as one big list', order: 'Call one list after the other', share: 'Share the calls between them' },
+  'campaigns.alt_mode': { off: 'Do not call them', next: 'Try the next number at once, then wait', after: 'Try the next number when the tries of the first are used up' },
+  'campaign_contacts.status': { pending: 'To call', dialing: 'Being called', done: 'Finished', failed: 'Not reached', dnc: 'Do not call' }, 'campaign_contacts.waits': { day: 'Called enough today', week: 'Called enough this week', talking: 'On another call' }, 'campaign_contacts.result': { answered: 'Spoke to us', callback: 'Wants a callback', machine: 'Answering machine', busy: 'Busy', no_answer: 'No answer', bad_number: 'Wrong number', abandoned: 'No agent was free', double: 'In another list' },
   'ticket_teams.how': { none: 'Wait until somebody takes them', turns: 'Go to one person after the other', free: 'Go to the person with the fewest' }, 'ticket_boxes.how': { imap: 'We read the mailbox (IMAP)', forward: 'Your mail service forwards them' }, 'ticket_boxes.security': { tls: 'TLS (usually port 993)', starttls: 'STARTTLS (usually port 143)' }, 'tickets.status': { waiting: 'Waiting for the customer', hold: 'On hold', resolved: 'Solved' },
   'ticket_rules.sources': { person: 'Written by your team', email: 'Email', page: 'Support page', chat: 'Chat', call: 'Phone call', flow: 'Call flow', ai: 'AI', automation: 'Automation', api: 'Other system' },
   'boards.period': { day: 'Day', week: 'Week', month: 'Month', dates: 'Never, it runs from day to day' }, 'boards.show': { all: 'All names and points', top: 'The first three, and themselves', own: 'Only themselves' }, 'leaves.state': { asked: 'Waits for an answer', denied: 'Refused', cancelled: 'Taken back' },
@@ -52,6 +57,7 @@ export const SAYS: Record<string, Record<string, string>> = {
 };
 /** Headings inside long forms, above the field that they stand for. */
 const HEADS: Record<string, string> = {
+  'campaigns.window_start': 'When', 'campaigns.lead_order': 'Order', 'campaigns.max_attempts': 'How often', 'campaigns.caller_id': 'The call', 'dial_rules.max_per_day': 'How often, 0 means no limit', 'dial_lists.expires_on': 'Different from the campaign',
   'desk_phones.shared': 'Who uses it', 'desk_phones.keyset_id': 'Keys next to the display', 'page_groups.extensions': 'Who hears it', 'page_groups.who': 'Speaking', 'page_times.say': 'What the phones say', 'extensions.greeting_text': 'Voicemail greeting', 'extensions.intercom': 'Desk phones', 'schedules.holidays': 'Special days',
   'boards.people': 'Who', 'alert_rules.tell': 'Then', 'alert_rules.schedule_id': 'When',
   'qa_forms.auto': 'The AI', 'qa_forms.people': 'Then', 'call_words.queues': 'Which calls', 'call_words.tag': 'Then',

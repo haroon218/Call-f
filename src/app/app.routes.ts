@@ -38,7 +38,11 @@ export const routes: Routes = [
     p('quality', 'reviews', 'Quality scores', () => import('./pages/speech').then((m) => m.Quality)), list('scorecards', 'scorecards', 'Scorecards', 'qa_forms', 'What a good call needs. People score calls with these questions, and the AI can do it for every call.'), report('speech', 'Conversation report'),
     report('calls', 'Call report'), report('queues', 'Queue report'), report('agents', 'Agent report'),
     // Auto dialer
-    p('campaigns', 'campaigns', 'Campaigns', () => import('./pages/campaigns').then((m) => m.Campaigns)), list('do-not-call', 'dnc', 'Do not call', 'dnc', 'The dialer never calls these numbers.'), report('dialer', 'Dialer report'),
+    p('campaigns', 'campaigns', 'Campaigns', () => import('./pages/campaigns').then((m) => m.Campaigns)), p('campaigns/:id', 'campaigns', 'Campaign', () => import('./pages/campaign').then((m) => m.Campaign)),
+    p('lead-lists', 'dial-lists', 'Lead lists', () => import('./pages/leadlists').then((m) => m.LeadLists)), p('lead-lists/:id', 'dial-lists', 'Lead list', () => import('./pages/leadlists').then((m) => m.LeadList)),
+    list('people-to-call', 'leads-people', 'People to call', 'campaign_contacts', 'Everybody in your lead lists, with the numbers, the last result and the next call.', { start: '-id' }),
+    list('calling-rules', 'dial-rules', 'Calling rules', 'dial_rules', 'When people may be called, and how often. The rules hold for every campaign.', { hint: 'Many countries have laws about sales calls. In the United States, for example, calls are allowed from 8 in the morning to 9 in the evening where the person lives, and some states allow less. Ask what holds for the places that you call.' }),
+    p('do-not-call', 'dnc', 'Do not call', () => import('./pages/leadlists').then((m) => m.DoNotCall)), report('dialer', 'Dialer report'), report('lists', 'Lead list report'), report('callers', 'Caller ID report'),
     // Order confirmation
     p('orders', 'orders', 'Orders', () => import('./pages/orders').then((m) => m.Orders)), p('customers', 'clients', 'Customers', () => import('./pages/clients').then((m) => m.Clients)), p('customers/:id', 'clients', 'Customer', () => import('./pages/clients').then((m) => m.Client)),
     list('call-scripts', 'scripts', 'Call scripts', 'robocall_templates', 'What the system says, which key does what, and how often it tries again.'), connect('shops', 'stores', 'stores', 'Online shops'), report('orders', 'Order report'), report('customers', 'Customer report', 'r-clients'),
