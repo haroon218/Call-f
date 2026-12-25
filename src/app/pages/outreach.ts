@@ -3,7 +3,7 @@ import { Router } from '@angular/router';
 import { Api } from '../core/api';
 import { Live } from '../core/live';
 import { Ui } from '../core/ui';
-import { Row, fromLocal, pct, toLocal, when } from '../core/util';
+import { Row, fromLocal, now, pct, toLocal, when } from '../core/util';
 import { KIT } from '../kit';
 import { CHARTS } from '../kit/charts';
 import { LANGS } from '../kit/record';
@@ -51,7 +51,7 @@ const FRESH: Row = { name: '', kind: 'campaign', segment_id: null, everyone: fal
 @Component({
   selector: 'sy-out', imports: [...KIT, ...CHARTS, MailParts, OutLook, Put, RoboKeys], changeDetection: ChangeDetectionStrategy.OnPush,
   template: `<div class="page">@if (o(); as o) { @let w = way(); @let c = o['content'];
-    <div class="head"><div><a class="back" [routerLink]="path()">{{ title() }}</a><h1>{{ o['name'] || (o['kind'] === 'reminder' ? 'New reminder' : 'New campaign') }}</h1><p>@if (o['id']) { <span [class]="'tag ' + st[o['status']][1]">{{ st[o['status']][0] }}</span> }{{ line() }}</p></div>
+    <div class="head"><div><a class="back" [routerLink]="path()">{{ title() }}</a><h1>{{ o['name'] || (o['kind'] === 'reminder' ? 'New reminder' : 'New campaign') }}</h1><p>@if (o['id']) { <span [class]="'tag ' + st[o['status']][1]">{{ st[o['status']][0] }}</span> }{{ line() }}</p>@if (rest(); as r) { <p class="note" style="margin-top:8px">{{ r }}</p> }</div>
       @if (can) { <div class="row wrap">@if (open()) { @if (o['id']) { <button class="btn" (click)="copy(o)"><sy-icon name="copy" [size]="15" />Copy</button> }<button class="btn" [disabled]="busy()" (click)="ask()"><sy-icon name="eye" [size]="15" />Send a test</button><button class="btn" [disabled]="busy()" (click)="keep()">Save</button><button class="btn main" [disabled]="busy()" (click)="start()"><sy-icon [name]="o['kind'] === 'campaign' ? 'send' : 'bolt'" [size]="15" />{{ go() }}</button> }
         @else { <button class="btn" (click)="copy(o)"><sy-icon name="copy" [size]="15" />Copy</button>@if (o['status'] !== 'finished' || o['kind'] !== 'campaign') { <button class="btn" (click)="change()"><sy-icon name="edit" [size]="15" />Change</button> }@if (o['status'] === 'running' || o['status'] === 'scheduled') { <button class="btn" (click)="act('pause')"><sy-icon name="pause" [size]="15" />Pause</button> }@if (o['status'] === 'paused') { <button class="btn main" (click)="act('start')"><sy-icon name="play" [size]="15" />Go on</button> }@if (o['status'] === 'finished' && o['kind'] !== 'campaign') { <button class="btn main" (click)="act('start')">Switch on again</button> }@if (['running', 'scheduled', 'paused'].includes(o['status'])) { <button class="btn danger" (click)="stop()">Stop</button> } }</div> }</div>
     @if (open()) { <div class="cols"><div class="form">
@@ -106,6 +106,12 @@ export class Out {
   path = computed(() => (this.by() ? WAYS[this.by() as Way].path : '/reminders')); title = computed(() => (this.by() ? WAYS[this.by() as Way].title : 'Reminders')); talks = computed(() => (this.o()?.['content']['keys'] ?? []).some((k: Row) => k['action'] === 'agent'));
   dates = computed<[string, string][]>(() => [...DATES, ...this.own().map((f) => [f['key'], f['name']] as [string, string])]);
   go = computed(() => { const o = this.o()!; return o['kind'] !== 'campaign' ? (o['status'] === 'draft' ? 'Switch on' : 'Save and go on') : this.at() && fromLocal(this.at()) > new Date().toISOString() ? 'Plan it' : this.way() === 'call' ? 'Start calling' : 'Send now'; });
+  /** Said while a running campaign waits for its hours. */
+  rest = computed(() => {
+    const o = this.o()!; if (!o['id'] || o['status'] !== 'running' || o['from_hour'] === o['to_hour']) return ''; const days: number[] = o['weekdays'] ?? [], p = Object.fromEntries(new Intl.DateTimeFormat('en-GB', { weekday: 'short', hour: '2-digit', hourCycle: 'h23', timeZone: this.api.company()?.timezone }).formatToParts(now()).map((x) => [x.type, x.value]));
+    const names = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'], today = names.indexOf(p['weekday']) + 1, h = +p['hour']; if (days.includes(today) && h >= o['from_hour'] && h < o['to_hour']) return '';
+    for (let i = 0; i < 8; i++) { const d = ((today - 1 + i) % 7) + 1; if (days.includes(d) && (i || h < o['from_hour'])) return `It is outside the sending hours now. Sending goes on ${i === 0 ? 'today' : i === 1 ? 'tomorrow' : 'on ' + ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'][d - 1]} at ${String(o['from_hour']).padStart(2, '0')}:00.`; } return '';
+  });
   line = computed(() => { const o = this.o()!; return !o['id'] ? KINDS[o['kind']] === 'Reminder' ? 'A message that follows a date of each customer.' : WAYS[this.way()].one + ' to many customers, or on demand.' : o['kind'] === 'reminder' ? WAYS[this.way()].one + ', ' + dist(o) : o['kind'] === 'demand' ? 'On demand, for one person at a time' : (o['everyone'] ? 'To all contacts' : o['segment_id_label'] ? 'To “' + o['segment_id_label'] + '”' : 'To nobody yet') + (o['status'] === 'scheduled' ? ', starts ' + when(o['send_at']) : o['started_at'] && o['status'] !== 'draft' ? ', started ' + when(o['started_at']) : ''); });
   tiles = computed(() => { const s = this.o()!['stats'], w = this.way(), p = (n: number) => pct(n, s.sent) + '%'; const first = [w === 'call' ? 'Called' : 'Sent', s.sent.toLocaleString('en-US'), s.pending ? s.pending.toLocaleString('en-US') + ' still to go' : 'everybody is done']; const n = (x: number) => x.toLocaleString('en-US') + (x === 1 ? ' person' : ' people');
     return w === 'email' ? [first, ['Opened', p(s.opened), n(s.opened)], ['Clicked', p(s.clicked), n(s.clicked)], ['Unsubscribed', p(s.stopped), n(s.stopped)], ['Problems', String(s.failed), s.skipped ? s.skipped + ' left out' : '']] : w === 'sms' ? [first, ['Delivered', p(s.delivered), n(s.delivered)], ['Clicked', p(s.clicked), n(s.clicked)], ['Answered', p(s.replied), n(s.replied)], ['Wrote STOP', p(s.stopped), n(s.stopped)], ['Problems', String(s.failed), s.skipped ? s.skipped + ' left out' : '']]
