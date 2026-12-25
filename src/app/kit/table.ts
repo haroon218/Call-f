@@ -127,7 +127,8 @@ export class Table {
     effect(() => { const r = this.res(), on = this.full(); untracked(() => { this.conds.set([]); this.view.set(null); this.views.set([]); this.panel.set(false); this.chosen.set(on ? JSON.parse(localStorage.getItem('sy.cols.' + r) ?? 'null') : null); if (on && this.own) this.api.get('/views/' + r).then((v) => r === this.res() && this.views.set(v), () => 0); }); });
     effect(() => { this.sort(); this.page(); this.q(); this.conds(); this.flt(); this.fixed(); this.extra(); this.res(); untracked(() => this.load()); });
     effect(() => { this.q(); this.conds(); this.flt(); this.extra(); this.res(); untracked(() => this.none()); });
-    const soon = () => { clearTimeout(this.t); this.t = setTimeout(() => this.load(), 400); }; ref.onDestroy(() => clearTimeout(this.t)); live.on('changed', (e) => e['res'] === this.res() && soon(), ref);
+    let live_: any; // a timer of its own: news must not take back what somebody is typing
+    const soon = () => { live_ ??= setTimeout(() => { live_ = undefined; this.load(); }, 400); }; ref.onDestroy(() => { clearTimeout(this.t); clearTimeout(live_); }); live.on('changed', (e) => e['res'] === this.res() && soon(), ref);
     effect(() => { const l = this.live(); if (l) untracked(() => live.on(l, soon, ref)); });
   }
   isNum = (f: Field) => ['num', 'int'].includes(f.kind) && f.name !== 'call_id';

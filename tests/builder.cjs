@@ -48,13 +48,14 @@ const L = require('./lib.cjs');
   ok('settings are stored', N('condition').any && N('condition').more[0].var === 'score' && N('condition').more[0].value === '80' && N('crm').action.text === 'from-flow' && N('listen').options[0].say === 'buy' && N('say').text === '{{caller | digits}}');
 
   // about, copy, file and back
-  await p.click('[aria-label="About this call flow"]'); await p.fill('.side textarea', 'For the test'); await p.locator('.side textarea').blur(); await wait(300);
+  await p.click('[aria-label="About this call flow"]'); await p.locator('.side h2', { hasText: 'About this call flow' }).waitFor(); await p.fill('.side textarea', 'For the test'); await p.locator('.side textarea').blur(); await wait(300);
   const [down] = await Promise.all([p.waitForEvent('download'), p.click('button:has-text("Save as a file")')]); const path = await down.path(); ok('saved as a file', down.suggestedFilename() === 'browser-test.callflow.json');
   await p.click('button:has-text("Make a copy")'); await p.waitForURL((u) => !u.pathname.endsWith('/' + big)); await wait(600); const twin = +p.url().split('/').pop(), tw = await L.api(p, 'GET', '/r/flows/' + twin); ok('copy ' + JSON.stringify([tw.name, tw.description, tw.draft.nodes.length]), tw.name === 'Copy of Browser test' && tw.description === 'For the test' && tw.draft.nodes.length === all.nodes.length); await L.api(p, 'DELETE', '/r/flows/' + twin);
   await L.api(p, 'DELETE', '/r/flows/' + big); await p.goto(L.URL + '/flows'); await wait(500); await p.setInputFiles('input[type=file]', path); await p.waitForURL(/flows\/\d+/); await wait(500); const back = +p.url().split('/').pop(); ok('read from the file', (await L.api(p, 'GET', '/r/flows/' + back)).draft.nodes.length === all.nodes.length); await L.api(p, 'DELETE', '/r/flows/' + back);
   await p.goto(L.URL + '/flows'); await wait(400); await p.setInputFiles('input[type=file]', { name: 'x.json', mimeType: 'application/json', buffer: Buffer.from('{"a":1}') }); await p.waitForSelector('text=This file is not a call flow.'); ok('a wrong file is refused', p.url().endsWith('/flows'));
 
-  // every example works once what it asks for is chosen
+  // every example works once what it asks for is chosen; the two with an AI need an assistant for the phone
+  const ai = await L.api(p, 'POST', '/r/phone_agents', { name: 'Flow test ' + Date.now().toString(36), number: '7' + String(Date.now()).slice(-4), enabled: true });
   await p.click('text=New call flow'); await wait(300); const names = await p.locator('.ms b').allTextContents(); ok(names.length + ' examples', names.length >= 17); await p.keyboard.press('Escape');
   const some = async (r) => (await L.api(p, 'GET', '/lookup/' + r))[0]?.id; const kept = [];
   for (const n of names.slice(1)) {
@@ -63,7 +64,7 @@ const L = require('./lib.cjs');
     await p.fill('#nf input[name=name]', 'Browser test'); await p.click('button:has-text("Create")'); await p.waitForURL(/flows\/\d+/); const x = +p.url().split('/').pop(), f = await L.api(p, 'GET', '/r/flows/' + x), c = await L.api(p, 'POST', '/flows/check', f.draft); kept.push(x);
     if (c.problems.length) ok('example ' + n + ': ' + JSON.stringify(c.problems), false);
   }
-  ok('all examples are ready to publish', kept.length === names.length - 1); for (const x of kept) await L.api(p, 'DELETE', '/r/flows/' + x);
+  ok('all examples are ready to publish', kept.length === names.length - 1); for (const x of kept) await L.api(p, 'DELETE', '/r/flows/' + x); await L.api(p, 'DELETE', '/r/phone_agents/' + ai.id);
 
   // a test call that is kept and guards the flow
   await p.goto(L.URL + '/flows'); await p.click('text=New call flow'); await p.click('.ms button:has-text("Reception")'); await wait(600); await p.fill('#nf input[name=name]', 'Browser test'); await p.click('button:has-text("Create")'); await p.waitForURL(/flows\/\d+/); await wait(900); const r = +p.url().split('/').pop();

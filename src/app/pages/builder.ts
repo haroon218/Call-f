@@ -196,7 +196,7 @@ export class Builder {
   heavy = (id: string, port: string) => { const most = Math.max(1, ...(this.flows()?.['steps'] ?? []).map((x: Row) => x['calls'])); return 1.6 + 7 * Math.sqrt(this.went(id, port) / most); };
   async paths(days: number) { if (!days) { this.days.set(0); return; } const r = await this.ui.run(this.api.get(`/flows/${this.id()}/traffic?days=${days}`)); if (r) { this.flows.set(r); this.days.set(days); } }
   async facts() { this.panel.set('about'); this.uses.set((await this.api.get(`/flows/${this.id()}/uses`).catch(() => [])) ?? []); }
-  async describe(v: string) { if (await this.ui.run(this.api.patch('/r/flows/' + this.id(), { description: v.trim() }).then(() => true))) this.flow.update((f) => ({ ...f, description: v.trim() })); }
+  async describe(v: string) { const was = this.flow()?.['description'] ?? ''; v = v.trim(); this.flow.update((f) => ({ ...f, description: v })); if (!(await this.ui.run(this.api.patch('/r/flows/' + this.id(), { description: v }).then(() => true)))) this.flow.update((f) => ({ ...f, description: was })); }
   async twin() { const f = this.flow()!, r = await this.ui.run(this.api.post('/r/flows', { name: ('Copy of ' + f['name']).slice(0, 120), description: f['description'] ?? '', draft: this.g() }), 'This is the copy.'); if (r) { this.panel.set(''); this.router.navigate(['/flows', r.id]); } }
   async file() {
     const g = this.g(), names: Record<string, Map<any, string>> = { ...this.names() };
