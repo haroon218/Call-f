@@ -18,13 +18,14 @@ const PLATFORM: MenuItem[] = [
   ...m('Call costs', [['p-profit', 'Profit', 'chart', '/platform/profit'], ['p-bal', 'Balances', 'card', '/platform/balances'], ['p-prices', 'Price lists', 'tag', '/platform/prices'], ['p-cur', 'Currencies', 'globe', '/platform/currencies']]),
   ...m('AI', [['p-ai', 'AI settings', 'gear', '/platform/ai'], ['p-ai-svc', 'AI services', 'plug', '/platform/ai-services'], ['p-ai-co', 'AI by company', 'building', '/platform/ai-companies']]),
   ...m('Email', [['p-mail', 'Mail server', 'mail', '/platform/mail-server'], ['p-emails', 'Sent emails', 'send', '/platform/sent-emails']]),
+  ...m('SMS', [['p-sms', 'SMS services', 'chat', '/platform/sms-services']]),
   ...m('Phone network', [['p-health', 'Phone health', 'activity', '/platform/health'], ['p-queues', 'Live queues', 'queue', '/platform/live-queues'], ['p-line', 'Encrypted line', 'lock', '/platform/encrypted-line'], ['p-trunks', 'Carriers', 'phone', '/platform/trunks'], ['p-num', 'Numbers', 'keypad', '/platform/numbers'], ['p-pre', 'Prefixes', 'hash', '/platform/prefixes'], ['p-ast', 'Asterisk tables', 'database', '/platform/asterisk']]),
 ];
 const PORTAL: MenuItem[] = m('Order confirmation', [['c-orders', 'Orders', 'bag', '/portal'], ['c-connect', 'Connect', 'plug', '/portal/connect'], ['c-balance', 'Balance', 'card', '/portal/balance']]);
 /** The icon and the short word of each module in the first column. */
 const MODULE: Record<string, [string, string]> = {
   Work: ['home', 'Work'], 'Call centre': ['headset', 'Calls'], 'Phone system': ['phone', 'Phones'], 'Auto dialer': ['broadcast', 'Dialer'], Orders: ['bag', 'Orders'], 'Order confirmation': ['bag', 'Orders'], Sales: ['columns', 'Sales'], Support: ['ticket', 'Support'], Messages: ['chat', 'Messages'], Marketing: ['send', 'Marketing'], Team: ['users', 'Team'], Reports: ['chart', 'Reports'], Settings: ['gear', 'Settings'], Email: ['mail', 'Email'],
-  Companies: ['building', 'Companies'], Billing: ['file', 'Billing'], 'Call costs': ['card', 'Costs'], 'Phone network': ['phone', 'Network'], AI: ['star', 'AI'],
+  Companies: ['building', 'Companies'], SMS: ['chat', 'SMS'], Billing: ['file', 'Billing'], 'Call costs': ['card', 'Costs'], 'Phone network': ['phone', 'Network'], AI: ['star', 'AI'],
 };
 
 /** Jump to a contact, deal, call or page. */

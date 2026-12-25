@@ -68,7 +68,7 @@ export class Calendar {
     const q = inject(ActivatedRoute).snapshot.queryParamMap, open = Number(q.get('open')); if (open) this.meet.set(open); if (/^\d{4}-\d\d-\d\d$/.test(q.get('day') ?? '')) this.at.set(q.get('day')!);
     this.api.get('/lookup/users?q=').then((l) => this.people.set(l.filter((x: Row) => x['id'] !== this.api.me()?.['id'])), () => 0);
     effect(() => { this.days(); this.who(); untracked(() => this.load()); });
-    effect(() => { const b = this.box()?.nativeElement; if (b) { const m = untracked(this.minute); b.scrollTop = ((m > 540 && m < 1260 ? m - 90 : 450) / 60) * H; } });
+    effect(() => { const b = this.box()?.nativeElement; if (b) { const m = this.days().includes(untracked(this.today)) ? untracked(this.minute) : 0; b.scrollTop = ((m > 540 && m < 1260 ? m - 90 : 450) / 60) * H; } });
     const live = inject(Live), ref = inject(DestroyRef); live.on('changed', (e) => ['meetings', 'tasks', 'plan'].includes(e['res']) && !this.drag() && this.load(), ref);
   }
   async load() { const d = this.days(), n = ++this.n, r = await this.api.get('/calendar?' + new URLSearchParams({ from: moment(d[0], 0).toISOString(), to: moment(plusDays(d[d.length - 1], 1), 0).toISOString(), user: this.who() })).catch(this.ui.err); if (r && n === this.n) this.d.set(r); }

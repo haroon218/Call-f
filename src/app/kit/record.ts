@@ -43,9 +43,10 @@ const JSONS: Record<string, { as: 'rows' | 'pairs' | 'words' | 'week' | 'conds' 
 
 /** Better words for the choices of one field. */
 /** The modules by their names. */
-export const MODULES: Record<string, string> = { crm: 'CRM', calls: 'Call centre', telephony: 'Phone system', flows: 'Call flows', dialer: 'Auto dialer', robocall: 'Order confirmation', meta: 'Meta channels', ai: 'AI assistant', reports: 'Call history and quality' };
+export const MODULES: Record<string, string> = { crm: 'CRM', calls: 'Call centre', telephony: 'Phone system', flows: 'Call flows', dialer: 'Auto dialer', robocall: 'Order confirmation', meta: 'Meta channels', outreach: 'Email, SMS and robo calls', ai: 'AI assistant', reports: 'Call history and quality' };
 const INVOICE = { draft: 'Draft', open: 'Not paid', paid: 'Paid', void: 'Cancelled', returned: 'Given back' }, FOR = { plan: 'Plan', change: 'Change of the plan', topup: 'Balance', own: 'Other' };
 export const SAYS: Record<string, Record<string, string>> = {
+  'outreach_people.status': { pending: 'Waits', working: 'Now', no_answer: 'Not reached', skipped: 'Left out' }, 'outreach_people.choice': { yes: 'Yes', no: 'No', agent: 'Agent', sms: 'Wants a text', stop: 'No more calls', machine: 'Answering machine' }, 'sms.direction': { in: 'From the customer', out: 'To the customer' }, 'sms.status': { pending: 'Sending' },
   'plans.modules': MODULES, 'companies.modules': MODULES, 'news.modules': MODULES, 'invoices.status': INVOICE, 'platform_invoices.status': INVOICE, 'invoices.kind': FOR, 'platform_invoices.kind': FOR, 'companies.cycle': { month: 'Month', year: 'Year' },
   'platform_payments.status': { open: 'Not paid', check: 'Is the money here?', expired: 'Link is over', returned: 'Given back' }, 'signups.status': { new: 'Email not confirmed', waiting: 'Waits for you', open: 'Opened', refused: 'Refused' },
   'news.kind': { new: 'New', change: 'Changed', maintenance: 'Planned work', problem: 'Problem' }, 'news.who': { everyone: 'Everyone', admins: 'Only administrators' },
