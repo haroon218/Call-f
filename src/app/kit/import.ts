@@ -17,7 +17,7 @@ function peek(csv: string, n = 6): string[][] {
   if (cell || out[out.length - 1].length) out[out.length - 1].push(cell);
   return out.filter((r) => r.some((x) => x.trim())).slice(0, n);
 }
-const GUESS: Record<string, RegExp> = { name: /^(full.?)?name|customer|contact$/i, phone: /phone|mobile|cell|number|whatsapp/i, email: /mail/i, organization: /company|organi[sz]ation/i, job_title: /title|position|job/i, city: /city|town/i, address: /address|street/i, alt_phone: /alt|second/i, phone_2: /(phone|mobile|cell|number).?2|second|alt|home|other/i, phone_3: /(phone|mobile|cell|number).?3|third|work|office/i, reason: /reason|why|note/i, id: /^(order.?)?(id|no|number|#)$/i, number: /number|name/i, customer_name: /customer|name/i, amount: /amount|total|price/i, currency: /currency/i, items: /item|product/i, prefix: /prefix|code|dial/i, destination: /destination|country|name/i, per_minute: /rate|price|minute|cost/i, connect_fee: /fee|connect|setup/i, first_block: /first|initial|minimum|min/i, next_block: /next|increment|sub/i, direction: /direction/i };
+const GUESS: Record<string, RegExp> = { name: /^(full.?)?name|customer|contact$/i, phone: /phone|mobile|cell|number|whatsapp/i, email: /mail/i, organization: /company|organi[sz]ation/i, job_title: /title|position|job/i, city: /city|town/i, address: /address|street/i, alt_phone: /alt|second/i, phone_2: /(phone|mobile|cell|number).?2|second|alt|home|other/i, phone_3: /(phone|mobile|cell|number).?3|third|work|office/i, reason: /reason|why|note/i, id: /^(order.?)?(id|no|number|#)$/i, number: /number|name|order/i, state: /status|state|result/i, note: /remark|note|comment|reason/i, customer_name: /customer|name/i, amount: /amount|total|price/i, currency: /currency/i, items: /item|product/i, prefix: /prefix|code|dial/i, destination: /destination|country|name/i, per_minute: /rate|price|minute|cost/i, connect_fee: /fee|connect|setup/i, first_block: /first|initial|minimum|min/i, next_block: /next|increment|sub/i, direction: /direction/i };
 
 @Component({
   selector: 'sy-import', imports: [Drawer, Icon, FormsModule], changeDetection: ChangeDetectionStrategy.OnPush,
@@ -28,7 +28,7 @@ const GUESS: Record<string, RegExp> = { name: /^(full.?)?name|customer|contact$/
         <label class="drop" (dragover)="$event.preventDefault()" (drop)="$event.preventDefault(); read($event.dataTransfer?.files?.[0])"><sy-icon name="upload" [size]="26" /><b>Choose a CSV file or drop it here</b><span class="faint">Excel and Google Sheets can save as CSV. The first line needs the column names.</span><input type="file" accept=".csv,text/csv" #f (change)="read(f.files?.[0])"></label>
       } @else {
         <div class="stack"><p class="muted">Check which column goes where.</p>
-          @for (k of fields(); track k) { <div class="m"><label [for]="'m-' + k">{{ says[k] || words(k) }}</label><select class="in" [id]="'m-' + k" [ngModel]="map()[k] ?? ''" (ngModelChange)="put(k, $event)"><option value="">Not in the file</option>@for (h of head(); track $index) { <option [value]="h">{{ h }}</option> }</select><span class="faint cut">{{ sample(k) }}</span></div> }
+          @for (k of fields(); track k) { <div class="m"><label [for]="'m-' + k">{{ names()[k] || says[k] || words(k) }}</label><select class="in" [id]="'m-' + k" [ngModel]="map()[k] ?? ''" (ngModelChange)="put(k, $event)"><option value="">Not in the file</option>@for (h of head(); track $index) { <option [value]="h">{{ h }}</option> }</select><span class="faint cut">{{ sample(k) }}</span></div> }
           @if (others().length && tagged()) { <p class="note">Also kept with each person: {{ others().join(', ') }}</p> }
           @if (tagged()) { <label class="field"><span>Tag for everyone in this file</span><input class="in" [(ngModel)]="tag" placeholder="For example expo-2026"></label> }
           <ng-content />
@@ -40,7 +40,7 @@ const GUESS: Record<string, RegExp> = { name: /^(full.?)?name|customer|contact$/
   styles: '.drop{display:grid;justify-items:center;gap:6px;text-align:center;padding:52px 20px;border:2px dashed var(--line);border-radius:8px;cursor:pointer}.drop:hover,.drop:focus-within{border-color:var(--accent)}.drop input{position:absolute;opacity:0;width:1px}.m{display:grid;grid-template-columns:140px 1fr 1fr;gap:12px;align-items:center}',
 })
 export class Import {
-  says: Row = { phone_2: 'Second number', phone_3: 'Third number' };
+  names = input<Row>({}); says: Row = { phone_2: 'Second number', phone_3: 'Third number' };
   private api = inject(Api); private ui = inject(Ui); words = words;
   title = input('Import contacts'); path = input('/contacts/import'); fields = input(['name', 'phone', 'email', 'organization', 'job_title', 'city', 'address', 'alt_phone']); tagged = input(true); extra = input<Row>({}); need = input<string[]>([]);
   close = output<void>(); imported = output<void>();
@@ -53,7 +53,7 @@ export class Import {
     const used = new Set<string>(), m: Row = {}; for (const k of this.fields()) { const h = r[0].find((x) => !used.has(x) && GUESS[k]?.test(x.trim())); if (h) { m[k] = h.trim(); used.add(h); } }
     this.map.set(m); this.rows.set(r.slice(1)); this.head.set(r[0].map((x) => x.trim())); this.error.set('');
   }
-  ready = () => (this.need().length ? this.need().every((k) => this.map()[k]) : !!(this.map()['phone'] || this.map()['name']));
+  ready = () => (this.need().length ? this.need().every((k) => k.split('|').some((x) => this.map()[x])) : !!(this.map()['phone'] || this.map()['name']));
   put(k: string, v: string) { this.map.update((m) => ({ ...m, [k]: v })); }
   sample(k: string) { const i = this.head().indexOf(this.map()[k]); return i < 0 ? '' : this.rows().map((r) => r[i]).filter(Boolean).slice(0, 2).join(', '); }
   async go() { this.busy.set(true); try { this.done.set((await this.api.post(this.path(), { csv: this.csv, map: this.map(), tag: this.tag, ...this.extra() })) ?? {}); this.imported.emit(); } catch (e) { this.error.set((e as Error).message); } this.busy.set(false); }
