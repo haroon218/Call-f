@@ -48,7 +48,7 @@ const WHAT: Row = { first: 'the first answer', next: 'the next answer', solve: '
             <div class="row wrap"><button type="button" class="btn small" [disabled]="busy()" (click)="p.click()"><sy-icon name="clip" [size]="15" />Attach a file</button><input class="sr" type="file" #p aria-label="Attach a file" tabindex="-1" (change)="file(p)"><span class="grow"></span>
               <label class="row"><span class="faint">Then</span><select class="in then" name="st" [ngModel]="then()" (ngModelChange)="then.set($event)">@if (mode() === 'note') { <option value="">leave it as it is</option> }<option value="waiting">wait for the customer</option><option value="open">keep it open</option><option value="hold">put it on hold</option><option value="resolved">it is solved</option></select></label>
               <button class="btn main" [disabled]="busy() || (!text().trim() && !files().length)"><sy-icon [name]="mode() === 'note' ? 'check' : 'send'" [size]="16" />{{ mode() === 'note' ? 'Save note' : 'Send' }}</button></div></form></section> }
-        <sy-related res="tickets" [id]="t.id" />
+        @if (!t.merged_into) { <sy-related res="tickets" [id]="t.id" /> }
       </div>
       <aside class="stack">
         <section class="panel pad"><h2>Times</h2><dl class="times">@for (x of times(); track x[0]) { <dt>{{ x[0] }}</dt><dd [class.bad]="x[2] === 'bad'" [class.hot]="x[2] === 'hot'">{{ x[1] }}</dd> }</dl>@if (t.target) { <p class="faint sm">Answer times: {{ t.target }}</p> }</section>

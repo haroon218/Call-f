@@ -49,6 +49,7 @@ const L = require('./lib.cjs'); require('child_process').execFileSync('python3',
     await s.goto(L.URL + '/tickets'); for (const [n, f] of [['Late', "due_at"], ['Mine', 'assignee'], ['Wait for our answer', 'x']]) { await s.getByRole('button', { name: new RegExp(n) }).first().click(); await s.waitForTimeout(500); const big = +(await s.getByRole('button', { name: new RegExp(n) }).first().locator('b').textContent()), rows = await s.locator('tbody tr', { has: s.locator('td') }).filter({ hasText: /NW-/ }).count(); L.ok(big === rows || (big > 50 && rows === 50), `${n}: ${big} in the figure, ${rows} in the list`); }
     await s.shot('ticket-list');
   } catch (e) { L.ok(false, String(e.stack).slice(0, 700)); for (const [n, p] of Object.entries({ a, u, s, c })) await p.shot('fail-' + n); }
+  for (const p of [a, u, s, c]) await p.goto('about:blank').catch(() => 0);  // no page shows what is deleted now
   one(`DELETE FROM tickets WHERE subject LIKE '%${U}%'; DELETE FROM ticket_rules WHERE name LIKE '%${U}'; DELETE FROM ticket_targets WHERE name LIKE '%${U}'; DELETE FROM ticket_boxes WHERE name LIKE '%${U}'; DELETE FROM ticket_teams WHERE name LIKE '%${U}'; DELETE FROM contacts WHERE name LIKE 'Nadia ${U}'; UPDATE ticket_setup SET prefix='#' WHERE company_id=1;` + (acc ? ` DELETE FROM mail_accounts WHERE id=${acc};` : ''));
   await L.done();
 })();
