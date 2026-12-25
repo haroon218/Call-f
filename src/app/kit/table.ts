@@ -48,7 +48,7 @@ import { BULK, Bulk } from './bulk';
                   <td [class.r]="isNum(f)" [class.num]="isNum(f)"><div class="cut">
                     @let v = val(f, r);
                     @if (f.kind === 'bool') { <span class="tag" [class.free]="v">{{ v ? 'Yes' : 'No' }}</span> }
-                    @else if (isState(f)) { @if (v) { <span [class]="'tag ' + tone(v)">{{ says(f, v) }}</span> } }
+                    @else if (isState(f)) { @if (v && f.colors) { <span class="tag step"><i [style.background]="f.colors[v]"></i>{{ says(f, v) }}</span> } @else if (v) { <span [class]="'tag ' + tone(v)">{{ says(f, v) }}</span> } }
                     @else if (f.kind === 'ints' && f.ref) { {{ (r[f.name + '_names'] ?? []).slice(0, 3).join(', ') }}@if (v?.length > 3) { <span class="faint"> +{{ v.length - 3 }}</span> } }
                     @else if (f.kind === 'tags') { @for (t of (v || []).slice(0, 3); track t) { <span class="tag">{{ said(f, t) }}</span>&ngsp; } @if (v?.length > 3) { <span class="faint">+{{ v.length - 3 }}</span> } }
                     @else if (v && (f.own === 'link' || f.name === 'website')) { <a [href]="v.includes('://') ? v : 'https://' + v" target="_blank" rel="noopener noreferrer" (click)="$event.stopPropagation()">{{ v.replace('https://', '') }}</a> }
@@ -72,7 +72,7 @@ import { BULK, Bulk } from './bulk';
     @if (saving()) { <sy-drawer title="Save as a view" [mid]="true" [width]="420" (close)="saving.set(false)"><form id="vw" class="stack" (ngSubmit)="keep(null)"><div><label class="label" for="vname">Name</label><input class="in" id="vname" name="n" maxlength="60" [ngModel]="name()" (ngModelChange)="name.set($event)"></div><label class="row"><input type="checkbox" name="t" [ngModel]="team()" (ngModelChange)="team.set($event)"><span>Everyone in the company can use it</span></label></form><ng-container foot><button class="btn" (click)="saving.set(false)">Cancel</button><button class="btn main" form="vw" [disabled]="!name().trim()">Save view</button></ng-container></sy-drawer> }
     @if (form(); as f) { <sy-record [res]="res()" [id]="f.id" [preset]="fixed()" [hide]="hide()" (close)="form.set(null)" (saved)="load(); changed.emit($event)" /> }
     }`,
-  styles: `.new{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--accent);margin-right:7px}.ck{width:38px;padding-right:0!important}.ck input{display:block}.who{display:inline-flex;align-items:center;gap:4px}.who sy-tel{margin:-5px 0}
+  styles: `.step{gap:6px}.step i{width:8px;height:8px;border-radius:3px;flex:none}.new{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--accent);margin-right:7px}.ck{width:38px;padding-right:0!important}.ck input{display:block}.who{display:inline-flex;align-items:center;gap:4px}.who sy-tel{margin:-5px 0}
     .fbar { display: grid; gap: 12px; padding: 12px 14px; background: var(--sunk); border-bottom: 1px solid var(--line); } .lit { color: var(--accent); border-color: var(--accent); } .vw { font-weight: 580; } .pc { padding: 7px 0; border-bottom: 1px solid var(--line); }
     .tbar { flex-wrap: wrap; } .tbar h2 { margin-right: 6px; } .find { position: relative; width: 220px; } .find sy-icon { position: absolute; left: 10px; top: 10px; color: var(--ink-3); } .find .in { padding-left: 33px; } .flt { width: 146px; }
     th button { font-weight: inherit; display: inline-flex; gap: 4px; align-items: center; color: inherit; } td { max-width: 260px; } b { font-weight: 580; } .act { white-space: nowrap; }
@@ -116,7 +116,7 @@ export class Table {
   canAdd = computed(() => !this.noAdd() && this.api.editable(this.res()) && !this.def()!.no_create);
   tone = tone; min = Math.min;
   /** Lines that are chosen, to change them together. */
-  bulk = computed(() => this.full() && BULK.includes(this.res()) && this.api.editable(this.res())); picked = signal<Set<number>>(new Set()); every = signal(false); query = signal('');
+  bulk = computed(() => this.full() && (BULK.includes(this.res()) || this.res().startsWith('x_')) && this.api.editable(this.res())); picked = signal<Set<number>>(new Set()); every = signal(false); query = signal('');
   chosenIds = computed(() => [...this.picked()]); whole = computed(() => !!this.rows()?.length && this.rows()!.every((r) => this.picked().has(r['id'])));
   none() { this.picked.set(new Set()); this.every.set(false); }
   pickOne(id: number) { const s = this.every() ? new Set(this.rows()!.map((r) => r['id'])) : new Set(this.picked()); if (s.has(id)) s.delete(id); else s.add(id); this.every.set(false); this.picked.set(s); }
@@ -133,7 +133,7 @@ export class Table {
   }
   isNum = (f: Field) => ['num', 'int'].includes(f.kind) && f.name !== 'call_id';
   said = (f: Field, v: any) => SAYS[this.res() + '.' + f.name]?.[v] ?? v;
-  says = (f: Field, v: any) => SAYS[this.res() + '.' + f.name]?.[v] ?? words(String(v).toLowerCase());
+  says = (f: Field, v: any) => f.names?.[v] ?? SAYS[this.res() + '.' + f.name]?.[v] ?? words(String(v).toLowerCase());
   val = (f: Field, r: Row) => (f.own ? r['custom']?.[f.name.slice(7)] : r[f.name]);
   isState = (f: Field) => !f.own && f.kind === 'enum' || ['status', 'result', 'effective_status', 'mode'].includes(f.name);
   low = (s: string) => (/^[A-Z]{2}/.test(s) ? s : s.toLowerCase());
@@ -143,7 +143,7 @@ export class Table {
     if (f.name === 'mac') return v.toUpperCase().match(/../g).join(':');
     if (f.name === 'call_id') return r['contact'] || 'Call ' + v;
     if (f.name === 'action' || f.name === 'entity') return words(v);
-    switch (f.kind) { case 'ref': return r[f.name + '_label'] ?? ''; case 'ts': return ago(v); case 'date': return day(v); case 'num': return f.name === 'seconds' ? clock(v) : money(v, r['currency'] && ['amount', 'price', 'daily_budget', 'price_month'].includes(f.name) ? r['currency'] : ''); case 'json': return Array.isArray(v) ? v.join(', ') : typeof v === 'object' ? Object.entries(v).map(([k, x]) => words(k) + ': ' + (Array.isArray(x) ? x.join(', ') : typeof x === 'object' ? JSON.stringify(x) : x)).join(', ') : String(v); case 'time': return String(v).slice(0, 5); }
+    switch (f.kind) { case 'ref': return (f.own ? r['custom_labels']?.[f.name.slice(7)] : r[f.name + '_label']) ?? ''; case 'ts': return ago(v); case 'date': return day(v); case 'num': return f.name === 'seconds' ? clock(v) : money(v, r['currency'] && ['amount', 'price', 'daily_budget', 'price_month'].includes(f.name) ? r['currency'] : ''); case 'json': return Array.isArray(v) ? v.join(', ') : typeof v === 'object' ? Object.entries(v).map(([k, x]) => words(k) + ': ' + (Array.isArray(x) ? x.join(', ') : typeof x === 'object' ? JSON.stringify(x) : x)).join(', ') : String(v); case 'time': return String(v).slice(0, 5); }
     return String(v);
   }
   begin() { const f = this.cols()[0]?.name ?? 'id'; this.conds.set([{ f, o: 'has' }]); }

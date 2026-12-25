@@ -5,11 +5,12 @@ import { Row, zone } from './util';
 export class ApiError extends Error {
   constructor(public status: number, public code: string, message: string, public field = '') { super(message); }
 }
-export interface Field { name: string; label: string; kind: string; req?: boolean; enum?: string[]; ref?: string; help?: string; read?: boolean; list?: boolean; default?: any; min?: number; max?: number; once?: boolean; if?: string; own?: string; }
+export interface Field { name: string; label: string; kind: string; req?: boolean; enum?: string[]; ref?: string; help?: string; read?: boolean; list?: boolean; default?: any; min?: number; max?: number; once?: boolean; if?: string; own?: string; names?: Record<string, string>; colors?: Record<string, string>; group?: string; }
 export interface Def { name: string; label: string; one: string; empty: string; edit: string; fields: Field[]; search: string[]; flags?: [string, string][]; no_create?: boolean; no_delete?: boolean; }
 /** A field that the company added by itself. */
-export interface OwnField { id: number; entity: string; key: string; name: string; kind: string; options: string[]; required: boolean; in_list: boolean; help: string; }
-const OWN: Record<string, string> = { number: 'num', yes_no: 'bool', choice: 'enum', choices: 'tags', link: 'text' };
+export interface OwnField { id: number; entity: string; key: string; name: string; kind: string; options: string[]; required: boolean; in_list: boolean; help: string; target?: string; formula?: string; }
+const OWN: Record<string, string> = { number: 'num', yes_no: 'bool', choice: 'enum', choices: 'tags', link: 'text', person: 'ref', record: 'ref', sum: 'num' };
+export const ownField = (x: OwnField): Field => ({ name: 'custom.' + x.key, label: x.name, kind: OWN[x.kind] ?? x.kind, enum: x.options.length ? x.options : undefined, req: x.required, help: x.help, list: x.in_list, own: x.kind, ref: x.kind === 'person' ? 'users' : x.kind === 'record' ? x.target : undefined, read: x.kind === 'sum' });
 export interface MenuItem { key: string; label: string; icon: string; path: string; group: string; part?: string; module?: string; }
 
 /** Session, requests and the schema that lists and forms are made from. */
@@ -17,7 +18,7 @@ export interface MenuItem { key: string; label: string; icon: string; path: stri
 export class Api {
   token = '';
   me = signal<Row | null>(null);
-  schema = signal<{ resources: Record<string, { def: Def; can_edit: boolean }>; flow_nodes: any[]; flow_fields: string[]; events: string[]; loud: string[]; scopes: string[]; actions: string[]; own: OwnField[] } | null>(null);
+  schema = signal<{ resources: Record<string, { def: Def; can_edit: boolean; type?: Record<string, any> }>; flow_nodes: any[]; flow_fields: string[]; events: string[]; loud: string[]; scopes: string[]; actions: string[]; own: OwnField[] } | null>(null);
   /** The super admin works inside this company. */
   acting = signal(Number(sessionStorage.getItem('sy.company')) || 0);
   company = computed<Row | null>(() => this.me()?.['company'] ?? null);
@@ -115,7 +116,7 @@ export class Api {
     if (save) { this.me.update((m) => m && { ...m, prefs: { ...m['prefs'], theme: t } }); this.put('/me/prefs', { theme: t }).catch(() => 0); }
   }
   /** The company's own fields of one kind of record, as fields of a form or a list. */
-  own = (res: string): Field[] => (this.schema()?.own ?? []).filter((x) => x.entity === res).map((x) => ({ name: 'custom.' + x.key, label: x.name, kind: OWN[x.kind] ?? x.kind, enum: x.options.length ? x.options : undefined, req: x.required, help: x.help, list: x.in_list, own: x.kind }));
+  own = (res: string): Field[] => (this.schema()?.own ?? []).filter((x) => x.entity === res).map(ownField);
   columns = (res: string): Field[] => [...(this.def(res)?.fields ?? []), ...this.own(res)];
   def = (res: string) => this.schema()?.resources[res]?.def;
   /** Is this list open to me? Users can always be looked up. */

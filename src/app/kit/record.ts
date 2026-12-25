@@ -46,6 +46,7 @@ const JSONS: Record<string, { as: 'rows' | 'pairs' | 'words' | 'week' | 'conds' 
 export const MODULES: Record<string, string> = { crm: 'CRM', calls: 'Call centre', telephony: 'Phone system', flows: 'Call flows', dialer: 'Auto dialer', robocall: 'Order confirmation', meta: 'Meta channels', outreach: 'Email, SMS and robo calls', ai: 'AI assistant', reports: 'Call history and quality' };
 const INVOICE = { draft: 'Draft', open: 'Not paid', paid: 'Paid', void: 'Cancelled', returned: 'Given back' }, FOR = { plan: 'Plan', change: 'Change of the plan', topup: 'Balance', own: 'Other' };
 export const SAYS: Record<string, Record<string, string>> = {
+  'custom_fields.kind': { text: 'Text', long: 'Long text', number: 'Number or amount', yes_no: 'Yes or no', choice: 'One of a list', choices: 'Several of a list', link: 'Web address', person: 'Person of your team', record: 'Link to another record', sum: 'Worked out from other fields' },
   'outreach_people.status': { pending: 'Waits', working: 'Now', no_answer: 'Not reached', skipped: 'Left out' }, 'outreach_people.choice': { yes: 'Yes', no: 'No', agent: 'Agent', sms: 'Wants a text', stop: 'No more calls', machine: 'Answering machine' }, 'sms.direction': { in: 'From the customer', out: 'To the customer' }, 'sms.status': { pending: 'Sending' },
   'plans.modules': MODULES, 'companies.modules': MODULES, 'news.modules': MODULES, 'invoices.status': INVOICE, 'platform_invoices.status': INVOICE, 'invoices.kind': FOR, 'platform_invoices.kind': FOR, 'companies.cycle': { month: 'Month', year: 'Year' },
   'platform_payments.status': { open: 'Not paid', check: 'Is the money here?', expired: 'Link is over', returned: 'Given back' }, 'signups.status': { new: 'Email not confirmed', waiting: 'Waits for you', open: 'Opened', refused: 'Refused' },
@@ -93,7 +94,8 @@ const REMIND: [number, string][] = [[10, '10 minutes'], [30, '30 minutes'], [60,
       <label class="label" [attr.for]="id()">{{ f.label }}@if (f.req) {<span class="faint"> (required)</span>}</label>
       @switch (kind()) {
         @case ('long') { <textarea class="in" [id]="id()" [rows]="f.name === 'script' ? 7 : 4" [ngModel]="value() ?? ''" (ngModelChange)="value.set($event)" [disabled]="ro"></textarea> }
-        @case ('enum') { <select class="in" [id]="id()" [ngModel]="value()" (ngModelChange)="value.set($event)" [disabled]="ro">@if (!f.req) { <option [ngValue]="null"></option> }@for (o of kinds(); track o) { <option [ngValue]="o">{{ f.own ? o : says()[o] || (o | words) }}</option> }</select> }
+        @case ('enum') { <select class="in" [id]="id()" [ngModel]="value()" (ngModelChange)="value.set($event)" [disabled]="ro">@if (!f.req) { <option [ngValue]="null"></option> }@for (o of kinds(); track o) { <option [ngValue]="o">{{ f.own ? o : f.names?.[o] || says()[o] || (o | words) }}</option> }</select> }
+        @case ('sum') { <output class="in sum" [id]="id()">{{ value() == null ? 'Worked out when you save' : (value() | money) }}</output> }
         @case ('ref') { <sy-pick [ref]="f.ref!" [id]="id()" [(value)]="value" [(text)]="text" [disabled]="ro" /> }
         @case ('tags') { <sy-words [id]="id()" [value]="value()" (valueChange)="value.set($event)" [options]="choices()" [names]="says()" [disabled]="ro" /> }
         @case ('many') { <sy-many [ref]="f.ref!" [id]="id()" [value]="value()" (valueChange)="value.set($event)" [disabled]="ro" /> }
@@ -126,7 +128,7 @@ export class FieldInput {
   says = computed(() => SAYS[this.res() + '.' + this.field().name] ?? {}); remind = REMIND; langs = LANGS; flip(n: number) { const l: number[] = this.value() ?? []; this.value.set(l.includes(n) ? l.filter((x) => x !== n) : [...l, n]); }
   id = computed(() => 'f-' + this.res() + '-' + this.field().name);
   spec = computed(() => { const s = JSONS[this.res() + '.' + this.field().name]; return this.res() + '.' + this.field().name !== 'boards.points' ? s : { ...s, cols: s.cols!.map((c) => (c.options ? { ...c, options: c.options.filter((o) => this.api.mod(POINTS[o[0]] ?? 'calls|dialer')) } : c)) }; });
-  kind = computed(() => (this.field().kind === 'json' ? this.spec()?.as === 'words' ? 'tags' : this.spec()?.as ?? 'json' : this.field().kind === 'ints' && this.field().ref ? 'many' : this.field().name === 'remind' ? 'remind' : /^(shift_kinds|page_times)$/.test(this.res()) && this.field().name === 'days' ? 'weekdays' : /^(greeting_lang|lang)$/.test(this.field().name) && /^(extensions|page_times)$/.test(this.res()) ? 'lang' : this.field().kind)); names7 = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+  kind = computed(() => (this.field().own === 'sum' ? 'sum' : this.field().kind === 'json' ? this.spec()?.as === 'words' ? 'tags' : this.spec()?.as ?? 'json' : this.field().kind === 'ints' && this.field().ref ? 'many' : this.field().name === 'remind' ? 'remind' : /^(shift_kinds|page_times)$/.test(this.res()) && this.field().name === 'days' ? 'weekdays' : /^(greeting_lang|lang)$/.test(this.field().name) && /^(extensions|page_times)$/.test(this.res()) ? 'lang' : this.field().kind)); names7 = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
   condRes = computed(() => (/^(risk_signs|order_)/.test(this.res()) ? 'orders' : this.res().startsWith('ticket') ? 'tickets' : 'contacts'));
   /** What is not known yet at the moment when an order is judged. */
   condSkip = computed(() => (this.condRes() !== 'orders' ? [] : ['status', 'attempts', 'next_attempt_at', 'decided_at', 'decided_by', 'created_at', 'hold', 'delivery', 'delivery_at', 'delivery_note', 'note', 'old_address', 'path_id', 'offer_state', 'offer_amount', 'paid', 'number', ...(this.res() === 'risk_signs' ? ['risk', 'kind'] : [])]));
@@ -166,7 +168,7 @@ const GOES: Record<string, string> = { flow: 'flows', queue: 'queues', extension
             } @else if (f.name === 'else_id') {
               <div><label class="label" for="dest">Go to</label><sy-pick [id]="'dest'" [ref]="destRef()" [value]="row()![f.name]" (valueChange)="set(f.name, $event)" /></div>
             } @else if (f.name === 'custom' && own().length) {
-              @for (o of own(); track o.name) { <sy-field [field]="o" [res]="res()" [value]="row()!['custom']?.[key(o)] ?? null" (valueChange)="setOwn(o, $event)" [error]="bad()?.field === o.name ? bad()!.message : ''" [readonly]="!editable()" /> }
+              @for (o of own(); track o.name) { <sy-field [field]="o" [res]="res()" [value]="row()!['custom']?.[key(o)] ?? null" [text]="row()!['custom_labels']?.[key(o)] ?? ''" (valueChange)="setOwn(o, $event)" [error]="bad()?.field === o.name ? bad()!.message : ''" [readonly]="!editable()" /> }
               @if (rest(); as r) { <sy-field [field]="f" [res]="res()" [value]="r" (valueChange)="setRest($event)" [readonly]="!editable()" /> }
             } @else if (f.name === 'custom' && res() !== 'contacts' && !filled(row()!['custom'])) {
             } @else {

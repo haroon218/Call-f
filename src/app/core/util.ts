@@ -97,3 +97,9 @@ export const tone = (s?: string | null) => TONE[(s || '').toLowerCase()] ?? '';
 @Pipe({ name: 'tone' }) export class TonePipe implements PipeTransform { transform = tone; }
 @Pipe({ name: 'initials' }) export class InitialsPipe implements PipeTransform { transform = initials; }
 export const PIPES = [ClockPipe, SpanPipe, AgoPipe, WhenPipe, DayPipe, MoneyPipe, WordsPipe, TonePipe, InitialsPipe];
+
+/** The page of one record. */
+export function wayTo(res: string, id: number): { path: any[]; q?: Row } {
+  const page: Row = { contacts: '/contacts', organizations: '/companies', tickets: '/tickets' }, list: Row = { deals: '/deals', orders: '/orders' };
+  return res.startsWith('x_') ? { path: ['/records', res, id] } : page[res] ? { path: [page[res], id] } : list[res] ? { path: [list[res]], q: { open: id } } : { path: [({ tasks: '/tasks', meetings: '/calendar' } as Row)[res] ?? '/home'] };
+}

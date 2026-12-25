@@ -6,13 +6,14 @@ import { Live } from '../core/live';
 import { Ui } from '../core/ui';
 import { Row, now, span, tone, words } from '../core/util';
 import { KIT } from '../kit';
+import { Buttons, Related } from '../kit/more';
 
 const drafts = new Map<number, string>(); // what somebody typed stays while they look at something else
 const WHAT: Row = { first: 'the first answer', next: 'the next answer', solve: 'the solution' }, WHY: Row = { turn: 'by the rule of the team', late: 'because it is late', silence: 'because the customer did not answer', answered: 'with the first answer' };
 
 /** One ticket: everything that was written, the answer, and what is known about it. */
 @Component({
-  selector: 'sy-ticket', imports: KIT, changeDetection: ChangeDetectionStrategy.OnPush,
+  selector: 'sy-ticket', imports: [...KIT, Buttons, Related], changeDetection: ChangeDetectionStrategy.OnPush,
   template: `<div class="page"><p style="margin-bottom:10px"><a routerLink="/tickets">Tickets</a></p>
     @if (d(); as d) { @let t = d['ticket'];
       <div class="head"><div><h1>{{ t.subject }}</h1><p class="row wrap"><b class="num">{{ t.ref }}</b><span [class]="'tag ' + tone(t.status)">{{ t.status | words }}</span>@if (t.late?.length) { <span class="tag bad">Late</span> }<span>Opened {{ t.created_at | when }}{{ by(t) }}</span></p></div>
@@ -47,10 +48,11 @@ const WHAT: Row = { first: 'the first answer', next: 'the next answer', solve: '
             <div class="row wrap"><button type="button" class="btn small" [disabled]="busy()" (click)="p.click()"><sy-icon name="clip" [size]="15" />Attach a file</button><input class="sr" type="file" #p aria-label="Attach a file" tabindex="-1" (change)="file(p)"><span class="grow"></span>
               <label class="row"><span class="faint">Then</span><select class="in then" name="st" [ngModel]="then()" (ngModelChange)="then.set($event)">@if (mode() === 'note') { <option value="">leave it as it is</option> }<option value="waiting">wait for the customer</option><option value="open">keep it open</option><option value="hold">put it on hold</option><option value="resolved">it is solved</option></select></label>
               <button class="btn main" [disabled]="busy() || (!text().trim() && !files().length)"><sy-icon [name]="mode() === 'note' ? 'check' : 'send'" [size]="16" />{{ mode() === 'note' ? 'Save note' : 'Send' }}</button></div></form></section> }
+        <sy-related res="tickets" [id]="t.id" />
       </div>
       <aside class="stack">
         <section class="panel pad"><h2>Times</h2><dl class="times">@for (x of times(); track x[0]) { <dt>{{ x[0] }}</dt><dd [class.bad]="x[2] === 'bad'" [class.hot]="x[2] === 'hot'">{{ x[1] }}</dd> }</dl>@if (t.target) { <p class="faint sm">Answer times: {{ t.target }}</p> }</section>
-        <section class="panel pad stack"><h2>Details</h2>
+        <section class="panel pad stack"><h2>Details</h2><div class="row wrap"><sy-buttons res="tickets" [ids]="[t.id]" [small]="true" (done)="load()" /></div>
           <label class="field"><span>Status</span><select class="in" [disabled]="!edit" [ngModel]="t.status" (ngModelChange)="set({ status: $event })">@for (s of ['open', 'waiting', 'hold', 'resolved']; track s) { <option [value]="s">{{ says[s] }}</option> }</select></label>
           <label class="field"><span>Priority</span><select class="in" [disabled]="!edit" [ngModel]="t.priority" (ngModelChange)="set({ priority: $event })">@for (s of ['low', 'normal', 'high', 'urgent']; track s) { <option [value]="s">{{ s | words }}</option> }</select></label>
           @for (x of picks; track x[0]) { <div><label class="label" [attr.for]="'t-' + x[0]">{{ x[1] }}</label><sy-pick [ref]="x[2]" [id]="'t-' + x[0]" [disabled]="!edit" [placeholder]="x[3]" [value]="t[x[0]]" [text]="t[x[0] + '_label'] ?? ''" (chosen)="give(x[0], $event)" /></div> }

@@ -26,6 +26,12 @@ exports.api = (p, method, url, body) => p.evaluate(async ([m, u, b]) => {
 exports.callIn = (number, does, from) => execFileSync(B + '/tests/world/call.sh', [number, does, from]);
 exports.sql = (q) => execFileSync('psql', [fs.readFileSync(B + '/run/dev.env', 'utf8').match(/^DB_SYS_URL=(.*)$/m)[1].replace(/^['"]|['"]$/g, '').split('?')[0], '-Atc', q]).toString().trim();
 exports.pbx = (c) => execFileSync('asterisk', ['-C', B + '/run/etc/asterisk.conf', '-rx', c]).toString();
+/** A new automation with one step, open for editing. The card of the step is returned. */
+exports.autoStep = async (a, step, start) => {
+  await a.goto(URL_ + '/automations/new'); await a.getByLabel('Name of the automation').waitFor(); const menu = async (k) => { await a.locator(`[data-key="${k}"]`).click(); await a.getByRole('dialog').waitFor({ state: 'detached' }); await a.waitForTimeout(150); };
+  if (start) { await a.getByRole('button', { name: 'Change', exact: true }).click(); await menu(start); }
+  await a.locator('.flow > sy-auto-steps > .plus.end').click(); await menu(step); return a.locator('.card.on');
+};
 exports.done = async () => { if (errors.length) { console.log('BROWSER ERRORS\n' + (exports.refused ?? []).slice(-3).join('\n') + '\n' + [...new Set(errors)].join('\n')); process.exitCode = 1; } await Promise.race([browser?.close(), new Promise((r) => setTimeout(r, 2500))]); process.exit(); };
 exports.ok = (c, m) => { console.log((c ? 'ok    ' : 'FAIL  ') + m); if (!c) process.exitCode = 1; };
 

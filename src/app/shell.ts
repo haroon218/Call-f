@@ -24,7 +24,7 @@ const PLATFORM: MenuItem[] = [
 const PORTAL: MenuItem[] = m('Order confirmation', [['c-orders', 'Orders', 'bag', '/portal'], ['c-connect', 'Connect', 'plug', '/portal/connect'], ['c-balance', 'Balance', 'card', '/portal/balance']]);
 /** The icon and the short word of each module in the first column. */
 const MODULE: Record<string, [string, string]> = {
-  Work: ['home', 'Work'], 'Call centre': ['headset', 'Calls'], 'Phone system': ['phone', 'Phones'], 'Auto dialer': ['broadcast', 'Dialer'], Orders: ['bag', 'Orders'], 'Order confirmation': ['bag', 'Orders'], Sales: ['columns', 'Sales'], Support: ['ticket', 'Support'], Messages: ['chat', 'Messages'], Marketing: ['send', 'Marketing'], Team: ['users', 'Team'], Reports: ['chart', 'Reports'], Settings: ['gear', 'Settings'], Email: ['mail', 'Email'],
+  Work: ['home', 'Work'], 'Call centre': ['headset', 'Calls'], 'Phone system': ['phone', 'Phones'], 'Auto dialer': ['broadcast', 'Dialer'], Orders: ['bag', 'Orders'], 'Order confirmation': ['bag', 'Orders'], Sales: ['columns', 'Sales'], Support: ['ticket', 'Support'], Messages: ['chat', 'Messages'], Marketing: ['send', 'Marketing'], Team: ['users', 'Team'], Reports: ['chart', 'Reports'], Settings: ['gear', 'Settings'], Records: ['box', 'Records'], Email: ['mail', 'Email'],
   Companies: ['building', 'Companies'], SMS: ['chat', 'SMS'], Billing: ['file', 'Billing'], 'Call costs': ['card', 'Costs'], 'Phone network': ['phone', 'Network'], AI: ['star', 'AI'],
 };
 
@@ -45,7 +45,7 @@ export class Search {
   private t: any; private n = 0;
   show() { this.d().nativeElement.showModal(); this.on.set(true); this.i().nativeElement.value = ''; this.find(''); }
   hide() { this.d().nativeElement.close(); }
-  icon = (t: string) => ({ contact: 'users', deal: 'columns', ticket: 'ticket', call: 'history', order: 'bag', page: 'right', dial: 'phone' } as Row)[t] ?? 'right';
+  icon = (t: string) => ({ contact: 'users', deal: 'columns', ticket: 'ticket', call: 'history', order: 'bag', page: 'right', dial: 'phone' } as Row)[t] ?? this.api.schema()?.resources[t]?.type?.icon ?? 'right';
   find(v: string) {
     this.q.set(v); clearTimeout(this.t); const n = ++this.n;
     const pages = (this.api.me()?.['menu'] ?? []).filter((m: Row) => !v || (m['label'] + ' ' + m['group'] + ' ' + (m['part'] ?? '')).toLowerCase().includes(v.toLowerCase())).slice(0, v ? 6 : 8).map((m: Row) => ({ type: 'page', label: m['label'], hint: m['group'] + (m['part'] ? ', ' + m['part'] : ''), path: m['path'] }));
@@ -59,6 +59,7 @@ export class Search {
     this.hide();
     if (r['type'] === 'dial') this.desk.dial(r['number']);
     else if (r['type'] === 'page') this.router.navigateByUrl(r['path']);
+    else if (r['type'].startsWith('x_')) this.router.navigate(['/records', r['type'], r['id']]);
     else if (r['type'] === 'contact' || r['type'] === 'ticket') this.router.navigate(['/' + r['type'] + 's', r['id']]);
     else this.router.navigate(['/' + ({ deal: 'deals', call: 'calls', order: 'orders' } as Row)[r['type']]], { queryParams: { open: r['id'] } });
   }

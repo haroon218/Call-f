@@ -13,7 +13,7 @@ const NEEDS: Row = { create_deal: 'stages', create_ticket: 'tickets', add_to_cam
 @Component({
   selector: 'sy-action', imports: [FormsModule, Pick, Words], changeDetection: ChangeDetectionStrategy.OnPush,
   template: `@let x = value();
-    <div class="row"><select class="in grow" aria-label="Action" [ngModel]="x['type']" (ngModelChange)="put({ type: $event })">@for (d of does(); track d[0]) { <option [value]="d[0]">{{ d[1] }}</option> }</select><ng-content /></div>
+    @if (!bare()) { <div class="row"><select class="in grow" aria-label="Action" [ngModel]="x['type']" (ngModelChange)="put({ type: $event })">@for (d of does(); track d[0]) { <option [value]="d[0]">{{ d[1] }}</option> }</select><ng-content /></div> }
     @if (['add_tag','create_task','create_deal','create_ticket','notify'].includes(x['type'])) { <input class="in" [placeholder]="x['type'] === 'add_tag' ? 'Tag' : x['type'] === 'notify' ? 'Message, for example {{name}} called' : 'Title, for example Call {{name}}'" aria-label="Text" [ngModel]="x['text']" (ngModelChange)="put({ text: $event })"> }
     @switch (x['type']) {
       @case ('set_stage') { <select class="in" aria-label="Stage" [ngModel]="x['stage']" (ngModelChange)="put({ stage: $event })"><option [ngValue]="undefined" hidden>Choose a stage</option>@for (s of stages; track s) { <option [value]="s">{{ say(s) }}</option> }</select> }
@@ -37,6 +37,8 @@ export class Action {
   value = model.required<Row>();
   /** Actions that make no sense here. */
   not = input<string[]>([]);
+  /** Without the choice of the action: the page has its own. */
+  bare = input(false);
   stages = ['new', 'contacted', 'qualified', 'customer', 'lost']; say = words;
   does = computed(() => DOES.filter((d) => d[0] === this.value()['type'] || (!this.not().includes(d[0]) && (!NEEDS[d[0]] || this.api.has(NEEDS[d[0]])))));
   put(d: Row) { const v = { ...this.value(), ...d }; for (const k in d) if (d[k] == null) delete v[k]; this.value.set(v); }

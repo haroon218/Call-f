@@ -4,6 +4,7 @@ import { Api } from '../core/api';
 import { Desk } from '../core/desk';
 import { Ui } from '../core/ui';
 import { Row, day, short, span, tone, words } from '../core/util';
+import { Buttons, Related } from '../kit/more';
 import { KIT, ownFacts } from '../kit';
 
 /** The companies that contacts work for. */
@@ -18,17 +19,18 @@ const ICON: Row = { call: 'phone', note: 'edit', ticket: 'ticket', task: 'check'
 
 /** Everything about one company. */
 @Component({
-  selector: 'sy-company', imports: KIT, changeDetection: ChangeDetectionStrategy.OnPush,
+  selector: 'sy-company', imports: [...KIT, Buttons, Related], changeDetection: ChangeDetectionStrategy.OnPush,
   template: `<div class="page"><p style="margin-bottom:12px"><a routerLink="/companies">Companies</a></p>
     @if (d(); as d) { @let c = d['company'];
       <div class="panel top"><span class="face big"><sy-icon name="building" [size]="24" /></span><div class="grow"><h1>{{ c.name }}</h1><p class="muted">{{ [c.industry, c.city, c.size ? c.size + ' people' : ''].filter(ok).join(', ') || 'No details yet' }}</p>@if (c.tags.length) { <div class="row wrap chips">@for (t of c.tags; track t) { <span class="tag">{{ t }}</span> }</div> }</div>
-        <div class="row wrap">@if (desk.usesPhone() && c.phone) { <button class="btn main" (click)="desk.dial(c.phone)"><sy-icon name="phone" [size]="16" />Call</button> }@if (edit) { <button class="btn" (click)="form.set({ res: 'organizations', id: c.id })"><sy-icon name="edit" [size]="16" />Edit</button> }</div></div>
+        <div class="row wrap"><sy-buttons res="organizations" [ids]="[id()]" (done)="load()" />@if (desk.usesPhone() && c.phone) { <button class="btn main" (click)="desk.dial(c.phone)"><sy-icon name="phone" [size]="16" />Call</button> }@if (edit) { <button class="btn" (click)="form.set({ res: 'organizations', id: c.id })"><sy-icon name="edit" [size]="16" />Edit</button> }</div></div>
       @if (d['totals']; as t) { <div class="tiles">@for (x of [['Open deals', sh(+t.open), t.open_n + (t.open_n === 1 ? ' deal' : ' deals')], ['Won so far', sh(+t.won), t.won_n + (t.won_n === 1 ? ' deal' : ' deals')], ['Win rate', t.won_n + t.lost_n ? pct(t.won_n, t.won_n + t.lost_n) + '%' : '–', t.lost_n + ' lost'], ['People', d['people'].length, 'you know there']]; track x[0]) { <div class="panel"><span>{{ x[0] }}</span><b class="num">{{ x[1] }}</b><small>{{ x[2] }}</small></div> }</div> }
       <div class="cols"><div class="stack">
         <section class="panel"><header><h2>People</h2>@if (edit) { <button class="btn small" (click)="form.set({ res: 'contacts', pre: { organization: c.name, city: c.city } })"><sy-icon name="plus" [size]="15" />Add person</button> }</header>
           <div class="grid-table"><table><tbody>@for (p of d['people']; track p.id) { <tr class="go" tabindex="0" (click)="router.navigate(['/contacts', p.id])" (keydown.enter)="router.navigate(['/contacts', p.id])"><td><b>{{ p.name }}</b><small>{{ p.job_title || (p.status | words) }}</small></td><td><sy-tel [n]="p.phone" [who]="p.name" /></td><td class="cut">{{ p.email }}</td><td class="r faint">{{ p.last_call_at ? 'Last call ' + (p.last_call_at | ago) : 'No call yet' }}</td></tr> } @empty { <tr><td class="faint">Nobody yet. Write the name of this company into the field Company of a contact.</td></tr> }</tbody></table></div></section>
         @if (d['deals']) { <section class="panel"><header><h2>Deals</h2>@if (api.can('deals.edit')) { <button class="btn small" (click)="form.set({ res: 'deals', pre: { org_id: c.id, org_id_label: c.name, title: c.name } })"><sy-icon name="plus" [size]="15" />Add deal</button> }</header>
           <div class="grid-table"><table><tbody>@for (x of d['deals']; track x.id) { <tr class="go" tabindex="0" (click)="form.set({ res: 'deals', id: x.id })" (keydown.enter)="form.set({ res: 'deals', id: x.id })"><td><b>{{ x.title }}</b><small>{{ x.contact_id_label }}</small></td><td><span class="tag" [class.ring]="x.stuck">{{ x.stage_id_label }}</span></td><td class="r num">{{ x.amount | money: x.currency }}</td><td class="r faint">{{ x.closed_at ? 'Closed ' + day(x.closed_at) : x.expected_close ? 'Expected ' + day(x.expected_close) : '' }}</td></tr> } @empty { <tr><td class="faint">No deals yet.</td></tr> }</tbody></table></div></section> }
+        <sy-related res="organizations" [id]="id()" [name]="c.name" />
         <section class="panel"><header><h2>History</h2></header><ul>@for (i of d['items']; track i.type + i.id) { <li><span class="ic"><sy-icon [name]="icon[i.type]" [size]="15" /></span><div class="grow"><p><b>{{ head(i) }}</b>@if (state(i); as s) { <span [class]="'tag ' + tone(s)">{{ s | words }}</span> }</p>@if (i.text && (i.type === 'call' || i.type === 'note')) { <p class="tx">{{ i.text }}</p> }<small><a [routerLink]="['/contacts', i.contact_id]">{{ i.contact }}</a>, {{ i.at | ago }}@if (i.by) {, {{ i.by }}}</small></div></li> } @empty { <li class="faint">Calls, notes, tasks and tickets of these people appear here.</li> }</ul></section>
       </div>
       <aside class="stack"><section class="panel pad"><h2>Details</h2><dl>@for (f of facts(c); track f[0]) { <dt>{{ f[0] }}</dt><dd>@if (f[0] === 'Website') { <a [href]="f[1]" target="_blank" rel="noopener noreferrer">{{ f[1].replace('https://', '') }}</a> } @else { {{ f[1] }} }</dd> } @empty { <dd class="faint">Nothing filled in yet.</dd> }</dl></section></aside></div>
