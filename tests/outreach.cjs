@@ -3,6 +3,10 @@ const L = require('./lib.cjs');
 const SVC = { url: 'http://127.0.0.1:9700/v1/messages', body: '{"to":"{{to}}","from":"{{from}}","text":"{{text}}","hook":"{{hook_url}}"}' };
 const cases = {
   async email(a, d, tag) {
+    const post = Number(L.sql("SELECT count(*) FROM mail_accounts WHERE company_id=1 AND enabled")) ? null : await L.api(a, 'POST', '/r/mail_accounts', { name: 'Test ' + tag, from_email: 'team@northwind.test', host: '127.0.0.1', port: 9600, security: 'none', username: 'crm', password: 'mail-pass' });
+    try { await cases.offer(a, d, tag); } finally { if (post) await L.api(a, 'DELETE', '/r/mail_accounts/' + post.id); }
+  },
+  async offer(a, d, tag) {
     await a.goto(L.URL + '/email-campaigns'); await a.locator('tbody tr').first().waitFor(); await a.shot('67-emails');
     await a.getByRole('link', { name: 'New campaign' }).click(); await a.getByLabel('Name', { exact: false }).first().fill(tag + ' offer'); await a.getByLabel('Subject', { exact: false }).first().fill('New lamps, {{first_name}}');
     await a.getByRole('combobox', { name: 'Customer group' }).or(a.getByLabel('Customer group')).first().click(); await a.locator('li[role=option]', { hasText: tag }).click(); await a.locator('.reach b', { hasText: '4' }).waitFor(); L.ok(true, 'the editor says how many people get the email');
@@ -47,7 +51,7 @@ const cases = {
   },
 };
 (async () => {
-  const want = process.argv.slice(2), run = Object.keys(cases).filter((k) => !want.length || want.includes(k)); const tag = 'ob' + Date.now().toString(36) + Math.floor(Math.random() * 90 + 10), n = '9236' + String(Date.now()).slice(-6) + Math.floor(Math.random() * 9);
+  const want = process.argv.slice(2), run = Object.keys(cases).filter((k) => k !== 'offer' && (!want.length || want.includes(k))); const tag = 'ob' + Date.now().toString(36) + Math.floor(Math.random() * 90 + 10), n = '9236' + String(Date.now()).slice(-6) + Math.floor(Math.random() * 9);
   L.sql(`INSERT INTO contacts(company_id,name,phone,phone_norm,email,tags) SELECT 1,'${tag} '||x,'+${n}'||x,'${n}'||x,'${tag}'||x||'@shop.test','{${tag}}' FROM generate_series(1,4) x; INSERT INTO segments(company_id,name,match,rules) VALUES(1,'${tag} people','all','[{"field":"tag","op":"is","value":"${tag}"}]')`);
   try { for (const k of run) { const a = await L.open('admin'); console.log('- ' + k); await cases[k](a, a.locator('dialog'), tag).catch(async (e) => { await a.shot('67-FAIL-' + k); L.ok(false, k + ': ' + e.message.slice(0, 500) + ' ' + (L.refused ?? []).slice(-3).join(' ')); }); await a.context().close(); } }
   finally { L.sql(`DELETE FROM outreach WHERE name LIKE '${tag}%'; DELETE FROM landing_pages WHERE name LIKE '${tag}%'; DELETE FROM segments WHERE name LIKE '${tag}%'; DELETE FROM sms_services WHERE company_id=1 AND name IN ('Twilio','${tag} sms'); DELETE FROM contacts WHERE name LIKE '${tag}%'`); }
