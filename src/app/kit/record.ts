@@ -67,6 +67,7 @@ export const SAYS: Record<string, Record<string, string>> = {
 };
 /** Headings inside long forms, above the field that they stand for. */
 const HEADS: Record<string, string> = {
+  'queues.strategy': 'Who gets the call', 'queues.welcome_audio_id': 'What callers hear', 'queues.max_wait_seconds': 'Limits', 'queues.wrapup_seconds': 'For the agent', 'queues.sla_seconds': 'Goals and warnings',
   'risk_signs.points': 'Then', 'order_offers.item': 'The product', 'order_offers.text': 'In the call', 'robocall_templates.address_text': 'When the address is asked for',
   'campaigns.window_start': 'When', 'campaigns.lead_order': 'Order', 'campaigns.max_attempts': 'How often', 'campaigns.caller_id': 'The call', 'dial_rules.max_per_day': 'How often, 0 means no limit', 'dial_lists.expires_on': 'Different from the campaign',
   'desk_phones.shared': 'Who uses it', 'desk_phones.keyset_id': 'Keys next to the display', 'page_groups.extensions': 'Who hears it', 'page_groups.who': 'Speaking', 'page_times.say': 'What the phones say', 'extensions.greeting_text': 'Voicemail greeting', 'extensions.intercom': 'Desk phones', 'schedules.holidays': 'Special days',

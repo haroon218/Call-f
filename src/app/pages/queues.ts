@@ -4,7 +4,7 @@ import { Ui } from '../core/ui';
 import { Row } from '../core/util';
 import { KIT } from '../kit';
 
-const HOW: Row = { longest_idle: 'Whoever waited longest gets the call', round_robin: 'Agents take turns', fewest_calls: 'Whoever had the fewest calls today', ring_all: 'Everyone rings, the first to answer wins', skills: 'The most skilled free agent first', linear: 'Always in the same order', random: 'Any free agent' };
+const HOW: Row = { longest_idle: 'Whoever waited longest gets the call', round_robin: 'Agents take turns', fewest_calls: 'Whoever had the fewest calls today', ring_all: 'Everyone rings, the first to answer wins', skills: 'The most skilled free agent first', linear: 'Always in the same order', random: 'Any free agent', weighted: 'Any free agent, level 1 gets most calls' };
 
 @Component({
   selector: 'sy-queues', imports: KIT, changeDetection: ChangeDetectionStrategy.OnPush,
