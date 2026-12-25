@@ -62,7 +62,7 @@ const ICON: Row = { call: 'phone', note: 'edit', ticket: 'ticket', deal: 'column
       <div class="panel top" [class.slim]="compact()">
         <span class="face big">{{ c.name | initials }}</span>
         <div class="grow"><h1>@if (compact()) { <a [routerLink]="['/contacts', c.id]">{{ c.name }}</a> } @else { {{ c.name }} }</h1><p class="muted">@if (c.org_id && api.has('organizations')) { {{ c.job_title }}{{ c.job_title ? ', ' : '' }}<a [routerLink]="['/companies', c.org_id]">{{ c.organization }}</a>{{ c.city ? ', ' + c.city : '' }} } @else { {{ sub(c) || 'No company or city yet' }} }</p>
-          <div class="row wrap chips"><select class="in st" aria-label="Stage" [ngModel]="c.status" (ngModelChange)="patch({ status: $event })" [disabled]="!edit">@for (s of stages; track s) { <option [value]="s">{{ s | words }}</option> }</select><span class="tag accent">Score {{ c.score }}</span>@for (t of c.tags; track t) { <span class="tag">{{ t }}</span> }</div></div>
+          <div class="row wrap chips"><select class="in st" aria-label="Stage" [ngModel]="c.status" (ngModelChange)="patch({ status: $event })" [disabled]="!edit">@for (s of stages; track s) { <option [value]="s">{{ s | words }}</option> }</select><span class="tag accent">Score {{ c.score }}</span>@for (t of c.tags; track t) { <span class="tag">{{ t }}</span> }@for (o of others(); track o['url']) { @if (o['url']) { <a class="tag" [href]="o['url']" target="_blank" rel="noopener noreferrer">Open in {{ o['name'] }}</a> } @else { <span class="tag">In {{ o['name'] }}</span> } }</div></div>
         <div class="acts">@if (desk.usesPhone() && c.phone) { <button class="btn main" (click)="desk.dial(c.phone)"><sy-icon name="phone" [size]="16" />Call</button> }@if (writes && c.email) { <button class="btn" (click)="write.set(true)"><sy-icon name="mail" [size]="16" />Email</button> }@if (texts && c.phone) { <button class="btn" (click)="sms.set(true)"><sy-icon name="chat" [size]="16" />Text</button> }@if (edit) { <button class="btn" (click)="form.set({ res: 'contacts', id: c.id })"><sy-icon name="edit" [size]="16" />Edit</button> }<ng-content /></div>
       </div>
       <div class="cols">
@@ -93,7 +93,7 @@ const ICON: Row = { call: 'phone', note: 'edit', ticket: 'ticket', deal: 'column
 export class Person {
   api = inject(Api); desk = inject(Desk); router = inject(Router); private ui = inject(Ui);
   id = input.required<number>(); compact = input(false);
-  d = signal<Row | null>(null); kind = signal(''); text = signal(''); form = signal<Row | null>(null); ticket = signal(false); callId = signal<number | null>(null);
+  others = signal<Row[]>([]); d = signal<Row | null>(null); kind = signal(''); text = signal(''); form = signal<Row | null>(null); ticket = signal(false); callId = signal<number | null>(null);
   crm = !!this.api.def('meetings'); writes = this.api.can('contacts.edit') && !!this.api.def('email_texts'); write = signal(false); texts = this.api.can('contacts.edit') && this.api.mod('outreach'); sms = signal(false); mail = signal<Row | null>(null); slots = signal(false); meeting = signal<number | null>(null); day = day;
   meet(c: Row) { const t = Math.ceil((Date.now() + 36e5) / 18e5) * 18e5; this.form.set({ res: 'meetings', pre: { title: c['name'], contact_id: c['id'], contact_id_label: c['name'], user_id: this.api.me()?.['id'], starts_at: new Date(t).toISOString(), ends_at: new Date(t + 18e5).toISOString() } }); }
   async emails(on: boolean) { if (await this.ui.run(this.api.put(`/contacts/${this.id()}/emails`, { on }).then(() => true), on ? 'Automatic emails are allowed again.' : 'No more automatic emails.')) this.load(); }
@@ -105,12 +105,12 @@ export class Person {
   shut = () => this.callId.set(null);
   constructor() {
     const live = inject(Live), ref = inject(DestroyRef);
-    effect(() => { this.id(); untracked(() => { this.d.set(null); this.load(); }); });
+    effect(() => { this.id(); untracked(() => { this.d.set(null); this.load(); this.others.set([]); this.api.get('/crm-of/contacts/' + this.id()).then((l) => this.others.set(l)).catch(() => 0); }); });
     live.on('call_end', () => setTimeout(() => this.load(), 800), ref); live.on('inbox', () => this.load(), ref); live.on('sms', () => this.d()?.['items'].some((i: Row) => i['type'] === 'sms') && this.load(), ref);
   }
   async load() { const id = this.id(); try { const d = await this.api.get(`/contacts/${id}/timeline`); if (id === this.id()) this.d.set(d); } catch (e) { this.ui.err(e); if (!this.compact()) this.router.navigateByUrl('/contacts'); } }
   sub = (c: Row) => [c['job_title'], c['organization'], c['city']].filter(Boolean).join(', ');
-  facts(c: Row): string[][] { return [['Phone', c['phone']], ['Second phone', c['alt_phone']], ['Email', c['email']], ['Address', c['address']], ['Owner', c['owner_id_label']], ['Came from', words(c['source'])], ...ownFacts(this.api, 'contacts', c)].filter((f) => f[1]) as string[][]; }
+  facts(c: Row): string[][] { return [['Phone', c['phone']], ['Second phone', c['alt_phone']], ['Email', c['email']], ['Address', c['address']], ['Owner', c['owner_id_label']], ['Came from', c['source'] === 'crm' ? 'Another CRM' : words(c['source'])], ...ownFacts(this.api, 'contacts', c)].filter((f) => f[1]) as string[][]; }
   head(i: Row) { switch (i['type']) { case 'call': return words(i['a']) + ' call' + (i['n'] ? ', ' + span(i['n']) : ''); case 'note': return 'Note'; case 'message': return (i['a'] === 'in' ? 'Message on ' : 'Sent on ') + words(i['b']); case 'email': return i['b']; case 'sms': return i['a'] === 'in' ? 'Text from the customer' : 'Text sent'; case 'deal': case 'order': return i['text'] + ', ' + money(i['n'], i['b']); default: return i['text']; } }
   state(i: Row) { return ({ email: i['a'] === 'pending' ? 'sending' : i['a'], sms: i['a'] === 'in' ? '' : i['b'] === 'pending' ? 'sending' : i['b'], meeting: i['b'], call: i['b'], ticket: i['a'], deal: i['a'], task: i['b'], order: i['a'] } as Row)[i['type']]; }
   open = (i: Row) => ['call', 'ticket', 'deal', 'task', 'message', 'email', 'meeting'].includes(i['type']);

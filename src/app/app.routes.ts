@@ -96,6 +96,7 @@ export const routes: Routes = [
     list('breaks', 'breaks', 'Breaks', 'break_reasons', 'Reasons for a break, and how long it may last.'), report('attendance', 'Attendance report'),
     // Integrations
     connect('automations', 'automations', 'auto', 'Automations'), connect('website-forms', 'forms', 'forms', 'Website forms'), connect('dialer-sdk', 'sdk', 'sdk', 'Dialer for your site'), p('connect', 'connect', 'Connect other tools', () => import('./pages/open').then((m) => m.Connect)), p('live-data', 'feeds', 'Live data', () => import('./pages/open').then((m) => m.LiveData)), p('api-guide', 'api-guide', 'API guide', () => import('./pages/open').then((m) => m.ApiGuide)),
+    p('crm-connections', 'crm-links', 'Other CRMs', () => import('./pages/crmlinks').then((m) => m.CrmLinks)), p('crm-connections/:id', 'crm-links', 'Other CRMs', () => import('./pages/crmlinks').then((m) => m.CrmLink)), p('crm-connections/:id/:map', 'crm-links', 'Fields of a connection', () => import('./pages/crmmap').then((m) => m.CrmMap)), p('sync-log', 'crm-log', 'Sync log', () => import('./pages/crmlinks').then((m) => m.SyncLog)),
     connect('api-keys', 'keys', 'keys', 'API keys'), connect('webhooks', 'webhooks', 'hooks', 'Webhooks'),
     // Company
     list('alert-rules', 'alert-rules', 'Alert rules', 'alert_rules', 'What must not happen, how long it may last, and who hears about it.'),
