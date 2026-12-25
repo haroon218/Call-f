@@ -1,14 +1,14 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { Api, ApiError } from '../core/api';
-import { BRAND } from '../core/brand';
+import { Mark, brand } from '../core/brand';
 
 @Component({
-  selector: 'sy-login', imports: [FormsModule], changeDetection: ChangeDetectionStrategy.OnPush,
+  selector: 'sy-login', imports: [FormsModule, Mark, RouterLink], changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="side">
-      <header><svg viewBox="0 0 32 32" width="28" height="28" aria-hidden="true"><rect width="32" height="32" rx="7" fill="var(--accent)" /><path d="M6 11h7l6 10h7M6 21h5m10-10h5" fill="none" stroke="var(--accent-ink)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" /></svg><b>{{ brand }}</b></header>
+      <header>@if (brand()['logo']) { <img [src]="brand()['logo']" [alt]="brand()['name']"> } @else { <sy-mark /><b>{{ brand()['name'] }}</b> }</header>
       @if (forgot()) { <form (ngSubmit)="ask()"><h1>{{ asked() ? 'Look into your inbox' : 'New password' }}</h1>
         @if (asked()) { <p class="muted">If {{ email }} belongs to an account, a link is on its way. It works for one hour. Look into the spam folder too.</p> }
         @else { <p class="muted">We send you a link with which you choose a new one.</p><label class="field"><span>Email</span><input class="in" type="email" name="fe" autocomplete="username" [(ngModel)]="email" required autofocus></label>@if (error()) { <p class="note bad" role="alert">{{ error() }}</p> }<button class="btn main" [disabled]="busy()">{{ busy() ? 'One moment' : 'Send the link' }}</button> }
@@ -28,12 +28,12 @@ import { BRAND } from '../core/brand';
         @if (error()) { <p class="note bad" role="alert">{{ error() }}</p> }
         <button class="btn main" [disabled]="busy()">{{ busy() ? 'One moment' : forced() ? 'Save password' : code2() ? 'Confirm' : 'Sign in' }}</button>
         @if (code2() && !forced()) { <button type="button" class="btn quiet" (click)="code2.set(false); code = ''; error.set('')">Use another account</button> }
-        @else if (!forced()) { @if (mail()) { <button type="button" class="btn quiet" (click)="forgot.set(true); error.set('')">Forgot your password?</button> } @else { <p class="help">Forgot your password? Your administrator can set a new one under Team, People.</p> } }
+        @else if (!forced()) { @if (mail()) { <button type="button" class="btn quiet" (click)="forgot.set(true); error.set('')">Forgot your password?</button> } @else { <p class="help">Forgot your password? Your administrator can set a new one under Team, People.</p> }@if (brand()['signup']) { <p class="new">New here? <a routerLink="/signup">Create an account</a></p> } }
       </form> }
       <footer>@if (up() !== null) { <i [class]="'dot ' + (up() ? 'free' : 'bad')"></i>{{ up() ? 'Phone system is running' : 'Phone system is not reachable' }} }</footer>
     </section>
     <section class="board" aria-hidden="true">
-      <h2>Every call, message and order reaches the right person.</h2>
+      <div><h2>{{ brand()['title'] || 'Every call, message and order reaches the right person.' }}</h2>@if (brand()['words']) { <p>{{ brand()['words'] }}</p> }</div>
       <svg viewBox="0 0 720 520">
         @for (r of rows; track r) { <line x1="0" x2="720" [attr.y1]="r" [attr.y2]="r" /> }
         @for (c of cords; track c.d) { <path class="cord" pathLength="1" [attr.d]="c.d" [attr.stroke]="c.c" [style.animation-delay]="c.t" /> }
@@ -43,24 +43,24 @@ import { BRAND } from '../core/brand';
     </section>`,
   styles: `
     :host { display: grid; grid-template-columns: minmax(420px, 5fr) 7fr; min-height: 100dvh; background: var(--surface); }
-    .side { display: grid; grid-template-rows: auto 1fr auto; padding: 30px clamp(24px, 4vw, 56px); } header { display: flex; align-items: center; gap: 11px; font-size: 16px; } header b { font-weight: 600; }
+    .side { display: grid; grid-template-rows: auto 1fr auto; padding: 30px clamp(24px, 4vw, 56px); } header { display: flex; align-items: center; gap: 11px; font-size: 16px; } header b { font-weight: 600; } header img { max-height: 40px; max-width: 220px; object-fit: contain; object-position: left; } .new { text-align: center; border-top: 1px solid var(--line); padding-top: 16px; margin-top: 3px; }
     form { align-self: center; justify-self: center; width: 100%; max-width: 360px; display: grid; gap: 15px; padding: 32px 0; } h1 { font-size: 29px; letter-spacing: -.02em; } h1 + p { margin: -9px 0 8px; font-size: 14.5px; }
     .in, .btn { height: 42px; font-size: 14.5px; } .btn { margin-top: 3px; } .pw { position: relative; display: block; margin: 0; } .pw .in { padding-right: 62px; } .pw button { position: absolute; right: 4px; top: 4px; height: 34px; padding: 0 11px; border-radius: 5px; color: var(--accent); font-weight: 550; font-size: 13px; } .pw button:hover { background: var(--accent-soft); } .code { font-size: 21px; letter-spacing: .3em; text-align: center; } .help { margin: 0; } .stack[hidden] { display: none; }
     footer { display: flex; align-items: center; gap: 9px; color: var(--ink-2); min-height: 20px; font-size: 13px; }
-    .board { background: light-dark(#111c35, #0a101d); color: #fff; padding: clamp(28px, 4.5vw, 72px); display: grid; align-content: center; gap: clamp(28px, 6vh, 64px); overflow: hidden; } h2 { font-size: clamp(26px, 2.7vw, 40px); line-height: 1.16; font-weight: 600; letter-spacing: -.022em; max-width: 17ch; text-wrap: balance; }
-    svg { display: block; } .board svg { width: 100%; max-width: 760px; } .board line { stroke: #1d2b4d; } .board rect { fill: #1a294b; stroke: #2f4170; } .board circle { fill: #c3cfeb; } .board .hole { fill: #111c35; } .board text { fill: #e3e9f7; font: 500 15.5px var(--font); }
+    .board { background: var(--rail); color: #fff; padding: clamp(28px, 4.5vw, 72px); display: grid; align-content: center; gap: clamp(28px, 6vh, 64px); overflow: hidden; } h2 { font-size: clamp(26px, 2.7vw, 40px); line-height: 1.16; font-weight: 600; letter-spacing: -.022em; max-width: 17ch; text-wrap: balance; } .board p { margin-top: 16px; max-width: 52ch; font-size: 15.5px; color: #c4cfe6; white-space: pre-line; }
+    svg { display: block; } .board svg { width: 100%; max-width: 760px; } .board line { stroke: rgb(255 255 255 / .07); } .board rect { fill: rgb(255 255 255 / .06); stroke: rgb(255 255 255 / .16); } .board circle { fill: #c3cfeb; } .board .hole { fill: var(--rail); } .board text { fill: #e3e9f7; font: 500 15.5px var(--font); }
     .cord { fill: none; stroke-width: 6; stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: 1; animation: patch 14s cubic-bezier(.6, 0, .2, 1) infinite backwards; } @keyframes patch { 0% { stroke-dashoffset: 1; } 8%, 72% { stroke-dashoffset: 0; } 80%, 100% { stroke-dashoffset: -1; } }
     @media (prefers-reduced-motion: reduce) { .cord { animation: none; stroke-dashoffset: 0; } }
     @media (max-width: 900px) { :host { grid-template-columns: 1fr; } .board { display: none; } .side { padding: 22px 22px 18px; } form { align-self: start; margin-top: 6vh; } }`,
 })
 export class Login {
   private api = inject(Api); private router = inject(Router);
-  brand = BRAND; email = ''; password = ''; code = ''; fresh = '';
+  brand = brand; mail = computed(() => !!brand()['reset']); forgot = signal(false); private q = new URLSearchParams(location.search); email = ''; password = ''; code = ''; fresh = '';
   see = signal(false); caps = signal(false); up = signal<boolean | null>(null);
   left = [['Phone call', 60], ['WhatsApp message', 160], ['Shop order', 260], ['Web form', 360], ['Missed call', 460]]; right = [['Sales', 60], ['Support', 160], ['Order desk', 260], ['Ayesha, 102', 360], ['Callback list', 460]]; rows = [10, 110, 210, 310, 410, 510];
   cords = [[60, 160, '#6f97ff', 0], [160, 60, '#f3b14b', 1.6], [260, 260, '#b39bfa', 3.1], [360, 460, '#ec92d2', 4.4], [460, 360, '#5bbcf5', 5.9]].map(([a, b, c, t]) => ({ d: `M192 ${a}C340 ${a} 380 ${b} 528 ${b}`, c, t: t + 's' }));
-  constructor() { fetch('/healthz').then((r) => r.json()).then((h) => this.up.set(!!h.asterisk)).catch(() => this.up.set(false)); this.email = this.q.get('email') ?? ''; fetch('/api/auth/options').then((r) => r.json()).then((o) => { this.mail.set(!!o.reset); if (o.reset && this.q.get('forgot')) this.forgot.set(true); }).catch(() => 0); }
-  mail = signal(false); forgot = signal(false); asked = signal(false); private q = new URLSearchParams(location.search);
+  constructor() { fetch('/healthz').then((r) => r.json()).then((h) => this.up.set(!!h.asterisk)).catch(() => this.up.set(false)); this.email = this.q.get('email') ?? ''; if (this.mail() && this.q.get('forgot')) this.forgot.set(true); }
+  asked = signal(false);
   async ask() { this.busy.set(true); this.error.set(''); try { const r = await fetch('/api/auth/forgot', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: this.email }) }); if (!r.ok) throw new Error((await r.json()).error?.message); this.asked.set(true); } catch (e) { this.error.set((e as Error).message || 'The server cannot be reached. Try again.'); } this.busy.set(false); }
   code2 = signal(false); error = signal(''); busy = signal(false);
   forced = signal(!!this.api.me()?.['must_change_password']);
@@ -75,4 +75,4 @@ export class Login {
     this.busy.set(false);
   }
 }
-export const home = (api: Api) => (api.me()?.['client'] ? '/portal' : !api.company() ? '/platform' : (api.me()?.['menu'] ?? [])[0]?.path ?? '/account');
+export const home = (api: Api) => (api.me()?.['client'] ? '/portal' : !api.company() ? '/platform' : api.me()?.['closed'] ? '/your-plan' : (api.me()?.['menu'] ?? [])[0]?.path ?? '/account');

@@ -1,13 +1,15 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal, untracked, viewChild } from '@angular/core';
 import { Router } from '@angular/router';
 import { Api } from '../core/api';
 import { Ui } from '../core/ui';
 import { Row } from '../core/util';
 import { KIT } from '../kit';
+import { CompanyBill } from './platbill';
+import { PlanChange } from './plan';
 
 /** One customer of the platform: which modules it has, who signs in, its numbers, carriers, money and phone health. */
 @Component({
-  selector: 'sy-company', imports: KIT, changeDetection: ChangeDetectionStrategy.OnPush,
+  selector: 'sy-company', imports: [...KIT, CompanyBill, PlanChange], changeDetection: ChangeDetectionStrategy.OnPush,
   template: `<div class="page">@if (d(); as d) { @let c = d['company'];
     <div class="head"><div><a class="back" routerLink="/platform/companies"><sy-icon name="left" [size]="15" />Companies</a><h1>{{ c['name'] }} <span class="tag" [class.free]="c['status'] === 'active'" [class.ring]="c['status'] === 'trial'" [class.bad]="c['status'] === 'suspended'">{{ c['status'] | words }}</span></h1><p>{{ c['timezone'] }}{{ c['plan_id_label'] ? ', plan ' + c['plan_id_label'] : '' }}</p></div><button class="btn" (click)="edit.set(true)"><sy-icon name="edit" [size]="16" />Change details</button><button class="btn main" (click)="enter()"><sy-icon name="right" [size]="16" />Open as administrator</button></div>
     <section class="kpis"><div><b>{{ c['modules'].length }} <small>of {{ d['modules'].length }}</small></b><span>Modules on</span></div><div><b>{{ c['users'] }} <small>of {{ c['max_users'] }}</small></b><span>People</span></div><div><b>{{ d['numbers'].length }}</b><span>Phone numbers</span></div><div><b>{{ c['calls_30d'] | money }}</b><span>Calls in 30 days</span></div><div><b>{{ d['money'].billing_on ? (d['money'].balance | money: d['money'].currency) : 'Not counted' }}</b><span>Balance</span></div></section>
@@ -15,6 +17,7 @@ import { KIT } from '../kit';
       <section class="panel"><header><h2>Modules</h2><span class="faint">Changes apply at once. Data is kept when a module is off.</span></header>
         <ul class="mods">@for (m of d['modules']; track m['key']) { <li [class.on]="has(m['key'])"><button type="button" class="sw" role="switch" [attr.aria-checked]="has(m['key'])" [attr.aria-label]="m['label']" [disabled]="busy()" (click)="flip(m)"><i></i></button><div><b>{{ m['label'] }}</b><small>{{ m['hint'] }}</small></div></li> }</ul>
         @if (!calling()) { <p class="note in">This company has no calling. Its people see no phone, no queues and no call buttons.</p> }</section>
+      <sy-company-bill [id]="c['id']" (choose)="plan.set($event)" />
       <section class="panel"><header><h2>People who sign in</h2><button class="btn" (click)="fresh()"><sy-icon name="plus" [size]="16" />Add person</button></header>
         <div class="grid-table"><table><thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Extension</th><th>Last sign-in</th></tr></thead><tbody>@for (p of d['people']; track p['id']) { <tr><td><b>{{ p['name'] }}</b>@if (p['status'] !== 'active') { <span class="tag">Switched off</span> }</td><td>{{ p['email'] }}</td><td>{{ p['role'] }}</td><td class="num">{{ p['extension'] }}</td><td>{{ p['last_login_at'] ? (p['last_login_at'] | ago) : 'Never' }}</td></tr> }</tbody></table></div></section></div>
       <div class="stack">
@@ -22,7 +25,8 @@ import { KIT } from '../kit';
         <section class="panel"><header><h2>Carriers it may use</h2><a routerLink="/platform/trunks">All carriers</a></header><ul class="rows">@for (t of d['trunks']; track t['id']) { <li>@if (t['own']) { <b class="grow">{{ t['name'] }}</b><span class="tag">Its own</span> } @else { <a class="grow" [routerLink]="['/platform/trunks', t['id']]">{{ t['name'] }}</a> }</li> } @empty { <li class="faint">None, so it cannot call out.</li> }</ul></section>
         @if (calling()) { <section class="panel"><header><h2>Phone health</h2><a routerLink="/platform/health">Details</a></header><ul class="rows">@for (k of issues(); track $index) { <li><i class="dot" [class.busy]="k.level === 'warn'" [class.bad]="k.level === 'bad'"></i><span class="grow">{{ k.title }}</span></li> } @empty { <li class="faint">{{ d['health'] ? 'No problems found.' : 'Not checked yet.' }}</li> }</ul></section> }
       </div></div>
-    @if (edit()) { <sy-record res="companies" [id]="c['id']" (close)="edit.set(false)" (saved)="edit.set(false); saved($event)" /> }
+    @if (plan(); as p) { <sy-plan-change [s]="p" [platform]="true" [title]="p['plan'] ? 'Change the plan' : 'Choose a plan'" (close)="plan.set(null)" (done)="plan.set(null); load(); bill()?.load()" /> }
+    @if (edit()) { <sy-record res="companies" [id]="c['id']" (close)="edit.set(false)" (saved)="edit.set(false); saved($event); bill()?.load()" /> }
     @if (add(); as f) { <sy-drawer [mid]="true" [width]="480" [title]="made() ? 'The sign-in is ready' : 'Add person'" (close)="add.set(null)">
       @if (made(); as m) { <div class="stack"><p>The password is shown only once, and must be changed at the first sign-in.</p>@for (x of [['Address', origin + '/login'], ['Email', m['email']], ['Password', m['password']]]; track x[0]) { <div><span class="label">{{ x[0] }}</span><div class="copy"><code>{{ x[1] }}</code><button class="btn small" (click)="ui.copy(x[1])">Copy</button></div></div> }@if (m['extension']) { <p>Extension <b class="num">{{ m['extension'] }}</b> is ready too.</p> }</div> }
       @else { <form id="np" class="stack" (ngSubmit)="create(f)"><label class="field"><span>Name</span><input class="in" name="n" required [(ngModel)]="f['name']"></label><label class="field"><span>Email</span><input class="in" type="email" name="e" required [(ngModel)]="f['email']"></label><label class="field"><span>Role</span><select class="in" name="r" [(ngModel)]="f['role_id']" (ngModelChange)="role(f)">@for (r of d['roles']; track r['id']) { <option [ngValue]="r['id']">{{ r['name'] }}</option> }</select></label>
@@ -34,7 +38,7 @@ import { KIT } from '../kit';
 })
 export class Company {
   private api = inject(Api); ui = inject(Ui); private router = inject(Router); id = input.required<string>(); origin = location.origin;
-  d = signal<Row | null>(null); edit = signal(false); add = signal<Row | null>(null); made = signal<Row | null>(null); busy = signal(false);
+  d = signal<Row | null>(null); edit = signal(false); plan = signal<Row | null>(null); bill = viewChild(CompanyBill); add = signal<Row | null>(null); made = signal<Row | null>(null); busy = signal(false);
   has = (k: string): boolean => this.d()!['company'].modules.includes(k); calling = computed(() => this.has('calls') || this.has('dialer'));
   issues = computed<Row[]>(() => (this.d()!['health']?.checks ?? []).filter((k: Row) => k['level'] === 'warn' || k['level'] === 'bad'));
   constructor() { effect(() => { this.id(); untracked(() => this.load()); }); }

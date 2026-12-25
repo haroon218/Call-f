@@ -21,6 +21,7 @@ const portal = (path: string, view: string, title: string): Route => ({ path, ca
 
 export const routes: Routes = [
   { path: 'login', component: Login, title: 'Sign in' },
+  { path: 'signup', loadComponent: () => import('./pages/signup').then((m) => m.Signup), title: 'Create an account' }, { path: 'welcome', loadComponent: () => import('./pages/signup').then((m) => m.Welcome), title: 'Welcome' },
   { path: 'set-password', loadComponent: () => import('./pages/setpassword').then((m) => m.SetPassword), title: 'Choose a password' },
   { path: 'wallboard', canActivate: [signedIn, page('floor')], loadComponent: () => import('./pages/wallboard').then((m) => m.Wallboard), title: 'Wallboard' },
   { path: '', component: Shell, canActivate: [signedIn], children: [
@@ -96,6 +97,7 @@ export const routes: Routes = [
     list('alert-rules', 'alert-rules', 'Alert rules', 'alert_rules', 'What must not happen, how long it may last, and who hears about it.'),
     p('mail-server', 'mail', 'Mail server', () => import('./pages/mail').then((m) => m.MailServers)), p('sent-emails', 'emails', 'Sent emails', () => import('./pages/mail').then((m) => m.SentEmails)),
     p('settings', 'settings', 'Company settings', () => import('./pages/settings').then((m) => m.Settings)), p('billing', 'billing', 'Balance and usage', () => import('./pages/billing').then((m) => m.Billing)), list('audit', 'audit', 'Audit log', 'audit_logs', 'Who changed what, and when. Nobody can edit this list.', { start: '-created_at' }),
+    p('your-plan', 'your-plan', 'Your plan', () => import('./pages/plan').then((m) => m.YourPlan)), p('invoices', 'invoices', 'Invoices', () => import('./pages/plan').then((m) => m.Invoices)), p('your-brand', 'your-brand', 'Your brand', () => import('./pages/plan').then((m) => m.Brand)), { path: 'news', loadComponent: () => import('./pages/plan').then((m) => m.News), title: 'What is new' },
     { path: 'account', loadComponent: () => import('./pages/account').then((m) => m.Account), title: 'Account' },
     portal('portal', 'orders', 'Orders'), portal('portal/connect', 'connect', 'Connect'), portal('portal/balance', 'balance', 'Balance'),
     { path: 'platform', canActivate: [superOnly], loadChildren: () => import('./pages/platform').then((m) => m.PLATFORM_ROUTES) },

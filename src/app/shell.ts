@@ -1,20 +1,21 @@
-import { ChangeDetectionStrategy, Component, ElementRef, HostListener, computed, effect, inject, signal, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, HostListener, computed, effect, inject, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { Api, MenuItem } from './core/api';
-import { BRAND } from './core/brand';
+import { Mark, brand } from './core/brand';
 import { Desk } from './core/desk';
 import { Icon } from './core/icons';
 import { Live } from './core/live';
 import { Ui } from './core/ui';
-import { PIPES, Row, STATE, since } from './core/util';
+import { PIPES, Row, STATE, day, since, when } from './core/util';
 import { CallPanel } from './kit/callpanel';
 import { Dialer } from './kit/dialer';
 
 const m = (group: string, l: [string, string, string, string][]): MenuItem[] => l.map(([key, label, icon, path]) => ({ key, label, icon, path, group }));
 const PLATFORM: MenuItem[] = [
-  ...m('Companies', [['p-home', 'Overview', 'home', '/platform'], ['p-co', 'Companies', 'building', '/platform/companies'], ['p-plans', 'Plans', 'card', '/platform/plans']]),
-  ...m('Money', [['p-profit', 'Profit', 'chart', '/platform/profit'], ['p-bal', 'Balances', 'card', '/platform/balances'], ['p-prices', 'Price lists', 'tag', '/platform/prices'], ['p-cur', 'Currencies', 'globe', '/platform/currencies']]),
+  ...m('Companies', [['p-home', 'Overview', 'home', '/platform'], ['p-co', 'Companies', 'building', '/platform/companies'], ['p-plans', 'Plans', 'box', '/platform/plans'], ['p-signups', 'Sign-ups', 'users', '/platform/sign-ups'], ['p-signup-set', 'Sign-up settings', 'gear', '/platform/sign-up-settings'], ['p-news', 'Announcements', 'bell', '/platform/announcements'], ['p-brand', 'Brand', 'star', '/platform/brand']]),
+  ...m('Billing', [['p-inv', 'Invoices', 'file', '/platform/invoices'], ['p-subs', 'Subscriptions', 'refresh', '/platform/subscriptions'], ['p-paid', 'Payments received', 'check', '/platform/payments-received'], ['p-ways', 'Ways to be paid', 'card', '/platform/ways-to-be-paid'], ['p-inv-set', 'Invoice settings', 'gear', '/platform/invoice-settings'], ['p-revenue', 'Revenue report', 'chart', '/platform/revenue']]),
+  ...m('Call costs', [['p-profit', 'Profit', 'chart', '/platform/profit'], ['p-bal', 'Balances', 'card', '/platform/balances'], ['p-prices', 'Price lists', 'tag', '/platform/prices'], ['p-cur', 'Currencies', 'globe', '/platform/currencies']]),
   ...m('AI', [['p-ai', 'AI settings', 'gear', '/platform/ai'], ['p-ai-svc', 'AI services', 'plug', '/platform/ai-services'], ['p-ai-co', 'AI by company', 'building', '/platform/ai-companies']]),
   ...m('Email', [['p-mail', 'Mail server', 'mail', '/platform/mail-server'], ['p-emails', 'Sent emails', 'send', '/platform/sent-emails']]),
   ...m('Phone network', [['p-health', 'Phone health', 'activity', '/platform/health'], ['p-line', 'Encrypted line', 'lock', '/platform/encrypted-line'], ['p-trunks', 'Carriers', 'phone', '/platform/trunks'], ['p-num', 'Numbers', 'keypad', '/platform/numbers'], ['p-pre', 'Prefixes', 'hash', '/platform/prefixes'], ['p-ast', 'Asterisk tables', 'database', '/platform/asterisk']]),
@@ -23,7 +24,7 @@ const PORTAL: MenuItem[] = m('Order confirmation', [['c-orders', 'Orders', 'bag'
 /** The icon and the short word of each module in the first column. */
 const MODULE: Record<string, [string, string]> = {
   Work: ['home', 'Work'], 'AI and chat sales': ['store', 'AI sales'], 'AI calls': ['aicall', 'AI calls'], Support: ['ticket', 'Support'], Payments: ['card', 'Payments'], Parcels: ['truck', 'Parcels'], 'Call centre': ['headset', 'Calls'], 'Auto dialer': ['broadcast', 'Dialer'], 'Order confirmation': ['bag', 'Orders'], Sales: ['columns', 'Sales'], Messages: ['chat', 'Messages'], 'AI assistant': ['star', 'AI'], WhatsApp: ['whatsapp', 'WhatsApp'], 'WhatsApp calls': ['phonechat', 'WA calls'], Marketing: ['send', 'Marketing'], 'Social media': ['image', 'Social'], Ads: ['target', 'Ads'], 'Phone system': ['phone', 'Phones'], Team: ['users', 'Team'], Integrations: ['plug', 'Connect'], Company: ['building', 'Company'], Email: ['mail', 'Email'],
-  Companies: ['building', 'Companies'], Money: ['card', 'Money'], 'Phone network': ['phone', 'Network'], AI: ['star', 'AI'],
+  Companies: ['building', 'Companies'], Billing: ['file', 'Billing'], 'Call costs': ['card', 'Costs'], 'Phone network': ['phone', 'Network'], AI: ['star', 'AI'],
 };
 
 /** Jump to a contact, deal, call or page. */
@@ -101,14 +102,14 @@ export class MeState {
 }
 
 @Component({
-  selector: 'sy-shell', imports: [RouterOutlet, RouterLink, RouterLinkActive, Icon, Search, MeState, CallPanel, Dialer, FormsModule, ...PIPES], changeDetection: ChangeDetectionStrategy.OnPush,
+  selector: 'sy-shell', imports: [RouterOutlet, RouterLink, RouterLinkActive, Icon, Mark, Search, MeState, CallPanel, Dialer, FormsModule, ...PIPES], changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <a class="sr" href="#main">Skip to content</a>
     <nav [class.slim]="slim() && !solo()" [class.show]="drawer()" [class.peek]="peek()" [class.solo]="solo()" aria-label="Main" (mouseleave)="peek.set(false)">
-      <div class="mods"><a class="mark" routerLink="/" [title]="brand"><svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true"><path d="M5 10h8l6 12h8M5 22h6m10-12h6" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" /></svg><span class="sr">{{ brand }}</span></a>
+      <div class="mods"><a class="mark" routerLink="/" [title]="brand()['name']"><sy-mark [size]="32" [plain]="true" /><span class="sr">{{ brand()['name'] }}</span></a>
         @for (g of groups(); track g[0]) { <button [class.on]="here() === g[0]" [class.look]="shown() === g[0]" [attr.aria-pressed]="shown() === g[0]" [attr.aria-label]="g[0]" (click)="look(g[0])"><sy-icon [name]="mod[g[0]]?.[0] ?? 'grid'" [size]="21" /><span>{{ mod[g[0]]?.[1] ?? g[0] }}</span>@if (count(g[1]); as b) { <em class="num">{{ b > 99 ? '99+' : b }}</em> }</button> }
         <button class="fold" (click)="fold()" [attr.aria-label]="slim() ? 'Keep the menu open' : 'Narrow menu'"><sy-icon [name]="slim() ? 'right' : 'left'" [size]="18" /></button></div>
-      <div class="menu"><h2>{{ solo() ? brand : shown() }}</h2>
+      <div class="menu"><h2>{{ solo() ? brand()['name'] : shown() }}</h2>
         @for (x of pages(); track x.key) { @if (x.icon === 'chart' && $index && shown() !== 'Reports' && pages()[$index - 1].icon !== 'chart' && !x.key.startsWith('p-')) { <h3>Reports</h3> }<a [routerLink]="x.path" routerLinkActive="on" [routerLinkActiveOptions]="{ exact: x.path === '/platform' || x.path === '/portal' }" (click)="drawer.set(false); peek.set(false)"><sy-icon [name]="x.icon" /><span>{{ x.label }}</span>@if (badge(x.key); as b) { <em class="num">{{ b }}</em> }</a> }
       </div>
     </nav>
@@ -117,7 +118,7 @@ export class MeState {
       @if (api.acting()) { <div class="acting">You are working inside {{ api.company()?.['name'] }} as platform administrator. <button (click)="back()">Back to the platform</button></div> }
       <header>
         <button class="icon burger" (click)="drawer.set(true)" aria-label="Menu"><sy-icon name="menu" /></button>
-        @if (api.company() && !api.me()?.['client']) { <span class="where">{{ api.company()?.['name'] }}<i>/</i>{{ here() }}</span><button class="find" (click)="search.show()"><sy-icon name="search" [size]="16" /><span>{{ desk.usesPhone() ? 'Search or call' : 'Search' }}</span><kbd>Ctrl K</kbd></button> }
+        @if (api.company() && !api.me()?.['client']) { <span class="where">{{ api.company()?.['name'] }}@if (here()) { <i>/</i>{{ here() }} }</span><button class="find" (click)="search.show()"><sy-icon name="search" [size]="16" /><span>{{ desk.usesPhone() ? 'Search or call' : 'Search' }}</span><kbd>Ctrl K</kbd></button> }
         <div class="strip" aria-label="Live calls">
           @for (c of calls(); track c['id']) { <a [routerLink]="'/floor'" [class]="'cap ' + capTone(c)" [title]="(c['name'] || c['phone']) + (c['user'] ? ' with ' + c['user'] : '')"><i></i><span class="cut">{{ c['name'] || c['phone'] }}</span><b class="num">{{ secs(c) | clock }}</b></a> }
           @if (more()) { <a class="cap" routerLink="/floor">+{{ more() }}</a> }
@@ -125,6 +126,7 @@ export class MeState {
         </div>
         @if (api.company() && !api.me()?.['client'] && !live.up()) { <span class="tag ring">Reconnecting</span> }
         @if (desk.usesPhone()) { @if (!onDesk()) { <button class="call" [class.on]="pad()" (click)="pad.set(!pad())" [disabled]="busy()" aria-label="Call a number" title="Call a number"><sy-icon name="phone" [size]="17" /></button> }<sy-me-state /> }
+        @if (!api.me()?.['client']) { <a class="icon bell" routerLink="/news" title="What is new" [attr.aria-label]="'What is new' + (fresh() ? ', ' + fresh() + ' not read' : '')"><sy-icon name="bell" [size]="18" />@if (fresh()) { <i></i> }</a> }
         <div class="user" (focusout)="$event.relatedTarget && !u.contains($any($event.relatedTarget)) && menu.set(false)" #u>
           <button class="face" (click)="menu.set(!menu())" [attr.aria-expanded]="menu()" [attr.aria-label]="'Account of ' + api.me()?.['name']">{{ api.me()?.['name'] | initials }}</button>
           @if (menu()) { <div class="pop"><p><b>{{ api.me()?.['name'] }}</b><small class="cut">{{ api.me()?.['email'] }}</small></p>
@@ -132,6 +134,8 @@ export class MeState {
             <a routerLink="/account" (click)="menu.set(false)"><sy-icon name="shield" [size]="16" />Password and security</a><button (click)="api.logout()"><sy-icon name="out" [size]="16" />Sign out</button></div> }
         </div>
       </header>
+      @if (note(); as n) { <div class="ban" [class.bad]="n['kind'] === 'late'"><span>{{ say(n) }}</span><a routerLink="/your-plan">{{ n['kind'] === 'late' ? 'Pay it' : n['kind'] === 'trial' ? 'Choose a plan' : 'Open' }}</a></div> }
+      @for (b of banners(); track b['id']) { <div class="ban" [class.bad]="b['kind'] === 'problem'" [class.info]="b['kind'] === 'new' || b['kind'] === 'change'" role="status"><span><b>{{ b['title'] }}</b>{{ b['work_from'] ? ' ' + span(b) : '' }}</span><a routerLink="/news">Read more</a><button aria-label="Close" (click)="shut(b)"><sy-icon name="x" [size]="15" /></button></div> }
       <main id="main" tabindex="-1"><router-outlet /></main>
     </div>
     @if (!onDesk() && desk.usesPhone()) {
@@ -158,6 +162,8 @@ export class MeState {
     .strip { flex: 1; display: flex; gap: 6px; overflow: hidden; } .cap { display: flex; align-items: center; gap: 7px; height: 30px; padding: 0 10px; border-radius: 15px; background: var(--away-bg); font-size: 12.5px; font-weight: 560; color: var(--ink); max-width: 190px; flex: none; animation: rise .2s; } .cap:hover { text-decoration: none; filter: brightness(.97); } .cap i { width: 7px; height: 7px; border-radius: 50%; background: var(--away); flex: none; } .cap b { font-weight: 500; color: var(--ink-2); }
     .cap.busy { background: var(--busy-bg); } .cap.busy i { background: var(--busy); } .cap.ring { background: var(--ring-bg); } .cap.ring i { background: var(--ring); animation: pulse 1.1s infinite; } .cap.free { background: var(--free-bg); } .cap.free i { background: var(--free); }
     .user { position: relative; } .pop { position: absolute; z-index: 50; right: 0; top: 44px; width: 236px; padding: 8px; background: var(--raised); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--pop); display: grid; gap: 4px; } .pop p { padding: 6px 10px; } .pop small { display: block; color: var(--ink-3); } .pop .seg { display: flex; } .pop .seg button { flex: 1; } .pop > a, .pop > button { display: flex; gap: 10px; align-items: center; padding: 8px 10px; border-radius: 7px; color: var(--ink); } .pop > a:hover, .pop > button:hover { background: var(--sunk); text-decoration: none; }
+    .bell { position: relative; } .bell i { position: absolute; right: 7px; top: 7px; width: 8px; height: 8px; border-radius: 50%; background: var(--bad); border: 1px solid var(--surface); }
+    .ban { display: flex; align-items: center; gap: 14px; padding: 8px clamp(12px, 1.8vw, 28px); background: var(--ring-bg); font-size: 13.5px; border-bottom: 1px solid var(--line); } .ban span { flex: 1; } .ban b { font-weight: 600; } .ban a { font-weight: 600; white-space: nowrap; } .ban button { display: grid; padding: 4px; } .ban.bad { background: var(--bad-bg); } .ban.info { background: var(--accent-soft); }
     main { flex: 1; overflow-y: auto; outline: 0; } .acting { background: #f3b14b; color: #2a1a00; padding: 7px 24px; font-weight: 560; font-size: 13.5px; } .acting button { text-decoration: underline; font-weight: 650; }
     .dock { position: fixed; right: 20px; bottom: 20px; z-index: 35; width: 352px; max-width: calc(100vw - 24px); display: grid; justify-items: end; } .dock sy-call, .dock sy-dialer { width: 100%; border-radius: 12px; box-shadow: var(--pop); animation: rise .18s; } .call { width: 36px; height: 36px; flex: none; border-radius: 6px; background: var(--accent); color: var(--accent-ink); display: grid; place-items: center; } .call:hover { filter: brightness(1.1); } .call:disabled { opacity: .4; } .call.on { background: var(--accent-soft); color: var(--accent); }
     .min { background: var(--raised); margin-bottom: 6px; box-shadow: var(--shadow); } .mini { display: flex; gap: 9px; align-items: center; height: 42px; padding: 0 16px; border-radius: 21px; background: var(--raised); box-shadow: var(--pop); font-weight: 600; }
@@ -166,7 +172,7 @@ export class MeState {
 })
 export class Shell {
   api = inject(Api); desk = inject(Desk); live = inject(Live); private router = inject(Router); private ui = inject(Ui);
-  brand = BRAND;
+  brand = brand;
   slim = signal(localStorage.getItem('sy.slim') === '1'); drawer = signal(false); menu = signal(false); small = signal(false); pad = signal(false);
   search = viewChild.required(Search);
   url = signal(this.router.url); unread = signal(0);
@@ -197,8 +203,20 @@ export class Shell {
     const todo = () => this.api.me()?.['company'] && !this.api.me()?.['client'] && this.api.get('/badges').then((r) => this.todo.set(r)).catch(() => 0); let t2: any; const soon = () => { clearTimeout(t2); t2 = setTimeout(todo, 700); };
     this.live.on('alert', soon); this.live.on('changed', (e) => e['res'] === 'plan' && soon());
     effect(() => { if (this.live.up()) { count(); todo(); } });
+    const plat = () => this.api.me()?.['super'] && !this.api.company() && this.api.get('/platform/todo').then((r) => this.todo.set(r)).catch(() => 0);
+    plat(); this.loadNews(); const every = setInterval(() => { plat(); this.loadNews(); }, 120000), seen = () => this.loadNews(); addEventListener('sy-news-seen', seen); addEventListener('sy-todo', plat);
+    inject(DestroyRef).onDestroy(() => { clearInterval(every); removeEventListener('sy-news-seen', seen); removeEventListener('sy-todo', plat); });
+    this.live.on('news', () => this.loadNews()); this.live.on('changed', (e) => e['res'] === 'invoices' && soon());
+    // The account was closed or opened again: begin afresh, with the pages that are there now.
+    this.live.on('account', async () => { const was = this.api.me()?.['closed'] ?? ''; await this.api.loadMe().catch(() => 0); if ((this.api.me()?.['closed'] ?? '') !== was) location.assign(this.api.me()?.['closed'] ? '/your-plan' : '/'); else soon(); });
   }
-  private todo = signal<Row>({});
+  private todo = signal<Row>({}); private news = signal<Row[]>([]);
+  fresh = computed(() => this.news().filter((n) => !n['seen']).length); banners = computed(() => this.news().filter((n) => n['banner'] && !n['closed']).slice(0, 2));
+  note = computed<Row | null>(() => (this.api.me()?.['closed'] || this.url().startsWith('/your-plan') ? null : this.todo()['account'] ?? null));
+  say = (n: Row) => (n['kind'] === 'late' ? `Invoice ${n['what']} was due on ${day(n['on'])}.` + (n['closes'] ? ` The panel closes on ${day(n['closes'])}.` : '') : n['kind'] === 'ends' ? `Your account ends on ${day(n['on'])}.` : `Your free time ends on ${day(n['on'])}.`);
+  span = (b: Row) => { const a = when(b['work_from']), z = b['work_to'] ? when(b['work_to']) : ''; return z ? `${a} to ${day(b['work_from']) === day(b['work_to']) ? z.split(', ').pop() : z}` : `From ${a}`; };
+  shut(b: Row) { this.news.update((l) => l.map((n) => (n['id'] === b['id'] ? { ...n, closed: true, seen: true } : n))); this.api.post('/news/seen', { ids: [b['id']], close: true }).catch(() => 0); }
+  private loadNews() { if (!this.api.me()?.['client']) this.api.get('/news').then((r) => this.news.set(r.rows)).catch(() => 0); }
   badge(k: string): number { return this.todo()[k] ? this.todo()[k] : k === 'inbox' ? this.unread() : k === 'callbacks' ? (this.desk.data()?.['callbacks'] ?? []).filter((c: Row) => c['due']).length : k === 'control' ? (this.desk.floor()?.['queues'] ?? []).reduce((a: number, q: Row) => a + q['waiting'].length, 0) : 0; }
   fold() { this.slim.set(!this.slim()); localStorage.setItem('sy.slim', this.slim() ? '1' : '0'); }
   back() { this.api.leave(); location.assign('/platform'); }

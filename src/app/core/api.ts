@@ -1,4 +1,5 @@
 import { Injectable, computed, signal } from '@angular/core';
+import { wear } from './brand';
 import { Row, zone } from './util';
 
 export class ApiError extends Error {
@@ -92,6 +93,7 @@ export class Api {
     if (!me.must_change_password) this.schema.set(await this.get('/schema'));
     zone.set(me.company?.timezone || undefined);
     if (me.prefs?.theme) this.theme(me.prefs.theme, false);
+    wear(me.brand ?? null);
     this.me.set(me);
   }
   async login(email: string, password: string, code = '') {
@@ -100,7 +102,7 @@ export class Api {
     await this.loadMe();
   }
   async logout() { await this.post('/auth/logout').catch(() => 0); this.signedOut(); }
-  signedOut() { this.token = ''; this.leave(); this.me.set(null); }
+  signedOut() { this.token = ''; this.leave(); this.me.set(null); wear(null); }
   leave() { sessionStorage.removeItem('sy.company'); this.acting.set(0); }
   async open(id: number, to = '/home') {
     await this.post(`/platform/companies/${id}/open`);

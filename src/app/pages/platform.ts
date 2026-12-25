@@ -6,6 +6,7 @@ import { Row } from '../core/util';
 import { KIT, Table } from '../kit';
 import { CHARTS } from '../kit/charts';
 import { MONEY_ROUTES } from './money';
+import { BILL_ROUTES } from './platbill';
 
 @Component({
   selector: 'sy-p-home', imports: [...KIT, ...CHARTS], changeDetection: ChangeDetectionStrategy.OnPush,
@@ -45,7 +46,7 @@ class PCompanies {
   async enter(r: Row) { await this.ui.run(this.api.open(r['id'])); }
 }
 
-@Component({ selector: 'sy-p-plans', imports: KIT, changeDetection: ChangeDetectionStrategy.OnPush, template: `<div class="page"><div class="head"><div><h1>Plans</h1><p>What a company pays, and what it gets.</p></div></div><sy-table res="plans" /></div>` })
+@Component({ selector: 'sy-p-plans', imports: KIT, changeDetection: ChangeDetectionStrategy.OnPush, template: `<div class="page"><div class="head"><div><h1>Plans</h1><p>What a company pays, and what it gets. Plans that are offered at sign-up can also be chosen by companies themselves.</p></div></div><sy-table res="plans" /></div>` })
 class PPlans {}
 
 @Component({
@@ -92,5 +93,5 @@ class PAsterisk {
 }
 
 export const PLATFORM_ROUTES: Routes = [
-  { path: '', pathMatch: 'full', component: PHome, title: 'Platform' }, { path: 'companies', component: PCompanies, title: 'Companies' }, { path: 'companies/:id', loadComponent: () => import('./company').then((m) => m.Company), title: 'Company' }, { path: 'ai', loadComponent: () => import('./aiplatform').then((m) => m.PAi), title: 'AI settings' }, { path: 'ai-services', loadComponent: () => import('./aiplatform').then((m) => m.PAiServices), title: 'AI services' }, { path: 'ai-companies', loadComponent: () => import('./aiplatform').then((m) => m.PAiCompanies), title: 'AI by company' }, { path: 'mail-server', loadComponent: () => import('./mail').then((m) => m.MailServers), title: 'Mail server', data: { platform: true } }, { path: 'sent-emails', loadComponent: () => import('./mail').then((m) => m.SentEmails), title: 'Sent emails', data: { platform: true } }, { path: 'plans', component: PPlans, title: 'Plans' }, { path: 'trunks', loadComponent: () => import('./carriers').then((m) => m.Carriers), title: 'Carriers' }, { path: 'trunks/:id', loadComponent: () => import('./carriers').then((m) => m.Carrier), title: 'Carrier' }, { path: 'encrypted-line', loadComponent: () => import('./tlsline').then((m) => m.TlsLine), title: 'Encrypted line' }, { path: 'prefixes', loadComponent: () => import('./carriers').then((m) => m.Prefixes), title: 'Prefixes' }, { path: 'numbers', component: PNumbers, title: 'Numbers' }, { path: 'health', loadComponent: () => import('./health').then((m) => m.Health), title: 'Phone health' }, { path: 'asterisk', component: PAsterisk, title: 'Asterisk' }, ...MONEY_ROUTES,
+  { path: '', pathMatch: 'full', component: PHome, title: 'Platform' }, { path: 'companies', component: PCompanies, title: 'Companies' }, { path: 'companies/:id', loadComponent: () => import('./company').then((m) => m.Company), title: 'Company' }, { path: 'ai', loadComponent: () => import('./aiplatform').then((m) => m.PAi), title: 'AI settings' }, { path: 'ai-services', loadComponent: () => import('./aiplatform').then((m) => m.PAiServices), title: 'AI services' }, { path: 'ai-companies', loadComponent: () => import('./aiplatform').then((m) => m.PAiCompanies), title: 'AI by company' }, { path: 'mail-server', loadComponent: () => import('./mail').then((m) => m.MailServers), title: 'Mail server', data: { platform: true } }, { path: 'sent-emails', loadComponent: () => import('./mail').then((m) => m.SentEmails), title: 'Sent emails', data: { platform: true } }, { path: 'plans', component: PPlans, title: 'Plans' }, { path: 'trunks', loadComponent: () => import('./carriers').then((m) => m.Carriers), title: 'Carriers' }, { path: 'trunks/:id', loadComponent: () => import('./carriers').then((m) => m.Carrier), title: 'Carrier' }, { path: 'encrypted-line', loadComponent: () => import('./tlsline').then((m) => m.TlsLine), title: 'Encrypted line' }, { path: 'prefixes', loadComponent: () => import('./carriers').then((m) => m.Prefixes), title: 'Prefixes' }, { path: 'numbers', component: PNumbers, title: 'Numbers' }, { path: 'health', loadComponent: () => import('./health').then((m) => m.Health), title: 'Phone health' }, { path: 'asterisk', component: PAsterisk, title: 'Asterisk' }, ...MONEY_ROUTES, ...BILL_ROUTES,
 ];

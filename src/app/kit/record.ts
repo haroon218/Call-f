@@ -42,7 +42,13 @@ const JSONS: Record<string, { as: 'rows' | 'pairs' | 'words' | 'week' | 'conds' 
 };
 
 /** Better words for the choices of one field. */
+/** The modules by their names. */
+export const MODULES: Record<string, string> = { crm: 'CRM', calls: 'Call centre', telephony: 'Phone system', flows: 'Call flows', dialer: 'Auto dialer', robocall: 'Order confirmation', meta: 'Meta channels', ai: 'AI assistant', reports: 'Call history and quality' };
+const INVOICE = { draft: 'Draft', open: 'Not paid', paid: 'Paid', void: 'Cancelled', returned: 'Given back' }, FOR = { plan: 'Plan', change: 'Change of the plan', topup: 'Balance', own: 'Other' };
 export const SAYS: Record<string, Record<string, string>> = {
+  'plans.modules': MODULES, 'companies.modules': MODULES, 'news.modules': MODULES, 'invoices.status': INVOICE, 'platform_invoices.status': INVOICE, 'invoices.kind': FOR, 'platform_invoices.kind': FOR, 'companies.cycle': { month: 'Month', year: 'Year' },
+  'platform_payments.status': { open: 'Not paid', check: 'Is the money here?', expired: 'Link is over', returned: 'Given back' }, 'signups.status': { new: 'Email not confirmed', waiting: 'Waits for you', open: 'Opened', refused: 'Refused' },
+  'news.kind': { new: 'New', change: 'Changed', maintenance: 'Planned work', problem: 'Problem' }, 'news.who': { everyone: 'Everyone', admins: 'Only administrators' },
   'desk_phones.brand': { other: 'Other phone or app' },
   'order_paths.act': { call: 'Call the customer', confirm: 'Confirm it without a call', review: 'A person decides', cancel: 'Cancel it' }, 'order_paths.occasion': { new: 'A new order', undelivered: 'A parcel that could not be handed over' }, 'order_paths.ask_address': { bad: 'Only when something is missing', always: 'Always', never: 'Never' },
   'orders.status': { review: 'Waits for a decision', change_requested: 'Wants a change', agent: 'Wants a person' }, 'orders.delivery': { '': 'Not known', sent: 'On the way', failed: 'Not handed over', returned: 'Came back' }, 'orders.kind': { order: 'The order', undelivered: 'A parcel that was not handed over' }, 'orders.offer_state': { '': 'None', said: 'Offered', taken: 'Taken', declined: 'Not taken' }, 'orders.address_lacks': { words: 'more words', number: 'a house number', city: 'a known city', sense: 'a real address', address: 'the address' },
@@ -64,6 +70,7 @@ const HEADS: Record<string, string> = {
   'risk_signs.points': 'Then', 'order_offers.item': 'The product', 'order_offers.text': 'In the call', 'robocall_templates.address_text': 'When the address is asked for',
   'campaigns.window_start': 'When', 'campaigns.lead_order': 'Order', 'campaigns.max_attempts': 'How often', 'campaigns.caller_id': 'The call', 'dial_rules.max_per_day': 'How often, 0 means no limit', 'dial_lists.expires_on': 'Different from the campaign',
   'desk_phones.shared': 'Who uses it', 'desk_phones.keyset_id': 'Keys next to the display', 'page_groups.extensions': 'Who hears it', 'page_groups.who': 'Speaking', 'page_times.say': 'What the phones say', 'extensions.greeting_text': 'Voicemail greeting', 'extensions.intercom': 'Desk phones', 'schedules.holidays': 'Special days',
+  'plans.price_year': 'More prices', 'plans.trial_days': 'At sign-up', 'plans.white_label': 'More', 'companies.cycle': 'Plan and price', 'companies.bill_name': 'On the invoice', 'companies.white_label': 'More', 'news.live': 'Where it is shown', 'news.starts_at': 'When', 'news.who': 'Who sees it', 'news.link': 'Link and email',
   'boards.people': 'Who', 'alert_rules.tell': 'Then', 'alert_rules.schedule_id': 'When',
   'qa_forms.auto': 'The AI', 'qa_forms.people': 'Then', 'call_words.queues': 'Which calls', 'call_words.tag': 'Then',
   'ticket_rules.sources': 'When', 'ticket_rules.kind_id': 'Then', 'ticket_targets.times': 'Times in hours, 0 means no limit', 'ticket_targets.steps': 'Before it is late, and after', 'ticket_targets.conds': 'Which tickets', 'ticket_boxes.host': 'The mailbox', 'ticket_boxes.mail_account_id': 'Tickets and answers',

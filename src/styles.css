@@ -85,6 +85,7 @@
   .panel { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); }
   .panel > header { display: flex; align-items: center; gap: 10px; padding: 10px 16px; min-height: 46px; border-bottom: 1px solid var(--line); }
   .panel > header h2 { margin-right: auto; }
+  @media (max-width: 600px) { .panel > header { flex-wrap: wrap; } }
   .pad { padding: 16px; }
   .in { width: 100%; height: 34px; padding: 0 10px; border-radius: 6px; border: 1px solid var(--edge); background: var(--surface); }
   textarea.in { height: auto; min-height: 76px; padding: 8px 11px; resize: vertical; line-height: 1.5; }
