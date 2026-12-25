@@ -65,6 +65,6 @@ const cases = {
 };
 const EX = ['New lead without a call', 'Ask again after an offer', 'Thank the buyer', 'Leads from another system', 'Important tickets first', 'New contacts that wait too long'];
 (async () => {
-  const only = process.argv.slice(2); for (const [n, f] of Object.entries(cases)) { if (only.length && !only.includes(n)) continue; const tag = n + Date.now().toString(36).slice(-5); console.log('== ' + n); const a = await L.open('admin'); try { await f(a, tag); } catch (e) { L.ok(false, n + ': ' + String(e.message).slice(0, 600)); await shot(a, 'fail-' + n); } }
+  const only = process.argv.slice(2); for (const [n, f] of Object.entries(cases)) { if (only.length && !only.includes(n)) continue; const tag = n + Date.now().toString(36).slice(-5); console.log('== ' + n); const a = await L.open('admin'); try { await f(a, tag); } catch (e) { L.ok(false, n + ': ' + String(e.message).slice(0, 600)); await shot(a, 'fail-' + n); } finally { if (!process.env.KEEP) L.sql(`DELETE FROM automations WHERE company_id=1 AND name LIKE '%${tag}'; DELETE FROM record_types WHERE company_id=1 AND name LIKE '%${tag}'; DELETE FROM contacts WHERE company_id=1 AND name LIKE '%${tag}'`); } }
   await L.done();
 })();
