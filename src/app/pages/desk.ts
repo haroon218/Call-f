@@ -17,7 +17,7 @@ import { KIT } from '../kit';
             @else { <button class="btn main go" (click)="desk.state('available')" [disabled]="!ok()">Take calls</button> }
           </section>
         }
-        @if (!desk.usesPhone()) { <p class="note warn">You have no extension yet. Ask an administrator to add one under Phone system, Extensions.</p> }
+        @if (!desk.usesPhone()) { <p class="note warn">You have no extension yet. Ask an administrator to add one under Extensions.</p> }
         @else if (desk.phone.status() === 'elsewhere') { <p class="note warn">Your phone is open in another tab. <button class="link" (click)="desk.phone.start(true)">Use it here</button></p> }
         @if (!busy() && desk.usesPhone()) { <sy-dialer /> }
         @if (queues().length) { <section class="panel qs"><header><h2>My queues</h2><button class="btn small quiet" (click)="desk.sign(0, !allIn())">{{ allIn() ? 'Sign out of all' : 'Sign in to all' }}</button></header><ul>@for (q of queues(); track q['id']) { <li><div class="grow"><b class="cut">{{ q['name'] }}</b><small>{{ inQueue(q) ? 'Signed in' : q['member'] ? 'Signed out' : 'You may join' }}</small></div><button role="switch" class="sw" [attr.aria-checked]="inQueue(q)" [attr.aria-label]="'Signed in to ' + q['name']" (click)="desk.sign(q['id'], !inQueue(q))"><i></i></button></li> }</ul></section> }

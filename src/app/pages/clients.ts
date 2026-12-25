@@ -8,7 +8,7 @@ import { CLIENTKIT, RANGES } from './clientkit';
 
 @Component({
   selector: 'sy-clients', imports: KIT, changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `<div class="page"><div class="head"><div><h1>Customers</h1><p>The shop owners you confirm orders for. Each has their own connection, call script, report, balance and sign-in.</p></div></div>
+  template: `<div class="page"><div class="head"><div><h1>Client shops</h1><p>The shop owners you confirm orders for. Each has their own connection, call script, report, balance and sign-in.</p></div></div>
     <sy-table res="clients" [custom]="true" (opened)="go($event)" (changed)="$event['id'] && !$event['deleted'] && go($event)"><ng-template #actions let-r>@let s = r['stats']; <span class="st"><b class="num">{{ s?.orders ?? 0 }}</b> orders@if (s?.confirmed) {, <b class="num">{{ pct(s.confirmed, s.orders) }}%</b> confirmed}</span>@if (s?.held) { <span class="tag bad">{{ s.held }} wait for money</span>&ngsp; }@if (r['billing_on']) { <span class="tag num" [class.bad]="r['balance'] <= 0" [class.free]="r['balance'] > 0">Balance {{ r['balance'] | money }}</span> }</ng-template></sy-table></div>`,
   styles: '.st{color:var(--ink-2);margin-right:12px}.st b{color:var(--ink);font-weight:600}',
 })

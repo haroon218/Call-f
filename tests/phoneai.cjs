@@ -33,7 +33,7 @@ async function caller(from) {
   // the step of a call flow, the script of robo calls, the queue
   await a.goto(L.URL + '/queues'); await a.waitForTimeout(800);
   const m = await L.open('admin', { w: 390, h: 844 }); for (const p of ['/ai/phone-agents', '/ai/calls', '/ai/calls-live', '/reports/ai-calls']) { await m.goto(L.URL + p); await m.locator('h1').waitFor(); await m.waitForTimeout(600); L.ok(await m.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'phone width ' + p); }
-  const n = await L.open('ayesha'); L.ok(!(await L.api(n, 'GET', '/me')).menu.some((x) => x.group === 'AI calls'), 'an agent does not see the pages');
+  const n = await L.open('ayesha'); L.ok(!(await L.api(n, 'GET', '/me')).menu.some((x) => x.part === 'Phone calls'), 'an agent does not see the pages');
   for (let i = L.errors.length; i--;) if (/status of 40\d/.test(L.errors[i])) L.errors.splice(i, 1);
   await L.done();
 })().catch((e) => { console.log('FAIL', e.message.slice(0, 900), L.errors.slice(0, 3), (L.refused ?? []).slice(-2)); Promise.all(L.pages.map((p, i) => p.shot('pa-fail' + i))).finally(() => process.exit(1)); });

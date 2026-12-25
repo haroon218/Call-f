@@ -15,7 +15,7 @@ import { PlanChange } from './plan';
     <section class="kpis"><div><b>{{ c['modules'].length }} <small>of {{ d['modules'].length }}</small></b><span>Modules on</span></div><div><b>{{ c['users'] }} <small>of {{ c['max_users'] }}</small></b><span>People</span></div><div><b>{{ d['numbers'].length }}</b><span>Phone numbers</span></div><div><b>{{ c['calls_30d'] | money }}</b><span>Calls in 30 days</span></div><div><b>{{ d['money'].billing_on ? (d['money'].balance | money: d['money'].currency) : 'Not counted' }}</b><span>Balance</span></div></section>
     <div class="cols"><div class="stack">
       <section class="panel"><header><h2>Modules</h2><span class="faint">Changes apply at once. Data is kept when a module is off.</span></header>
-        <ul class="mods">@for (m of d['modules']; track m['key']) { <li [class.on]="has(m['key'])"><button type="button" class="sw" role="switch" [attr.aria-checked]="has(m['key'])" [attr.aria-label]="m['label']" [disabled]="busy()" (click)="flip(m)"><i></i></button><div><b>{{ m['label'] }}</b><small>{{ m['hint'] }}</small></div></li> }</ul>
+        <ul class="mods">@for (m of d['modules']; track m['key']) { <li [class.on]="has(m['key'])"><button type="button" class="sw" role="switch" [attr.aria-checked]="has(m['key'])" [attr.aria-label]="m['label']" [disabled]="busy() || !!by(m)" (click)="flip(m)"><i></i></button><div><b>{{ m['label'] }}</b><small>{{ by(m) ? 'Comes with ' + by(m) + '.' : m['hint'] }}</small></div></li> }</ul>
         @if (!calling()) { <p class="note in">This company has no calling. Its people see no phone, no queues and no call buttons.</p> }</section>
       <sy-company-bill [id]="c['id']" (choose)="plan.set($event)" />
       <section class="panel"><header><h2>People who sign in</h2><button class="btn" (click)="fresh()"><sy-icon name="plus" [size]="16" />Add person</button></header>
@@ -39,6 +39,8 @@ import { PlanChange } from './plan';
 export class Company {
   private api = inject(Api); ui = inject(Ui); private router = inject(Router); id = input.required<string>(); origin = location.origin;
   d = signal<Row | null>(null); edit = signal(false); plan = signal<Row | null>(null); bill = viewChild(CompanyBill); add = signal<Row | null>(null); made = signal<Row | null>(null); busy = signal(false);
+  /** The module that brings this one with it. */
+  by = (m: Row): string => { const d = this.d()!, k = Object.keys(d['brings']).find((x) => this.has(x) && d['brings'][x].includes(m['key'])); return k ? d['modules'].find((x: Row) => x['key'] === k)['label'] : ''; };
   has = (k: string): boolean => this.d()!['company'].modules.includes(k); calling = computed(() => this.has('calls') || this.has('dialer'));
   issues = computed<Row[]>(() => (this.d()!['health']?.checks ?? []).filter((k: Row) => k['level'] === 'warn' || k['level'] === 'bad'));
   constructor() { effect(() => { this.id(); untracked(() => this.load()); }); }

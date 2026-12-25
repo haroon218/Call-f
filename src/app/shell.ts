@@ -23,7 +23,7 @@ const PLATFORM: MenuItem[] = [
 const PORTAL: MenuItem[] = m('Order confirmation', [['c-orders', 'Orders', 'bag', '/portal'], ['c-connect', 'Connect', 'plug', '/portal/connect'], ['c-balance', 'Balance', 'card', '/portal/balance']]);
 /** The icon and the short word of each module in the first column. */
 const MODULE: Record<string, [string, string]> = {
-  Work: ['home', 'Work'], 'AI and chat sales': ['store', 'AI sales'], 'AI calls': ['aicall', 'AI calls'], Support: ['ticket', 'Support'], Payments: ['card', 'Payments'], Parcels: ['truck', 'Parcels'], 'Call centre': ['headset', 'Calls'], 'Auto dialer': ['broadcast', 'Dialer'], 'Order confirmation': ['bag', 'Orders'], Sales: ['columns', 'Sales'], Messages: ['chat', 'Messages'], 'AI assistant': ['star', 'AI'], WhatsApp: ['whatsapp', 'WhatsApp'], 'WhatsApp calls': ['phonechat', 'WA calls'], Marketing: ['send', 'Marketing'], 'Social media': ['image', 'Social'], Ads: ['target', 'Ads'], 'Phone system': ['phone', 'Phones'], Team: ['users', 'Team'], Integrations: ['plug', 'Connect'], Company: ['building', 'Company'], Email: ['mail', 'Email'],
+  Work: ['home', 'Work'], 'Call centre': ['headset', 'Calls'], 'Phone system': ['phone', 'Phones'], 'Auto dialer': ['broadcast', 'Dialer'], Orders: ['bag', 'Orders'], 'Order confirmation': ['bag', 'Orders'], Sales: ['columns', 'Sales'], Support: ['ticket', 'Support'], Messages: ['chat', 'Messages'], Marketing: ['send', 'Marketing'], Team: ['users', 'Team'], Reports: ['chart', 'Reports'], Settings: ['gear', 'Settings'], Email: ['mail', 'Email'],
   Companies: ['building', 'Companies'], Billing: ['file', 'Billing'], 'Call costs': ['card', 'Costs'], 'Phone network': ['phone', 'Network'], AI: ['star', 'AI'],
 };
 
@@ -47,7 +47,7 @@ export class Search {
   icon = (t: string) => ({ contact: 'users', deal: 'columns', ticket: 'ticket', call: 'history', order: 'bag', page: 'right', dial: 'phone' } as Row)[t] ?? 'right';
   find(v: string) {
     this.q.set(v); clearTimeout(this.t); const n = ++this.n;
-    const pages = (this.api.me()?.['menu'] ?? []).filter((m: Row) => !v || (m['label'] + ' ' + m['group']).toLowerCase().includes(v.toLowerCase())).slice(0, v ? 6 : 8).map((m: Row) => ({ type: 'page', label: m['label'], hint: m['group'], path: m['path'] }));
+    const pages = (this.api.me()?.['menu'] ?? []).filter((m: Row) => !v || (m['label'] + ' ' + m['group'] + ' ' + (m['part'] ?? '')).toLowerCase().includes(v.toLowerCase())).slice(0, v ? 6 : 8).map((m: Row) => ({ type: 'page', label: m['label'], hint: m['group'] + (m['part'] ? ', ' + m['part'] : ''), path: m['path'] }));
     const call = /^\+?[\d\s()-]{3,}$/.test(v.trim()) && this.desk.usesPhone() ? [{ type: 'dial', label: 'Call ' + v, hint: 'Phone', number: v }] : [];
     this.rows.set([...call, ...pages]); this.at.set(0);
     if (v.trim().length < 2) return;
@@ -110,7 +110,8 @@ export class MeState {
         @for (g of groups(); track g[0]) { <button [class.on]="here() === g[0]" [class.look]="shown() === g[0]" [attr.aria-pressed]="shown() === g[0]" [attr.aria-label]="g[0]" (click)="look(g[0])"><sy-icon [name]="mod[g[0]]?.[0] ?? 'grid'" [size]="21" /><span>{{ mod[g[0]]?.[1] ?? g[0] }}</span>@if (count(g[1]); as b) { <em class="num">{{ b > 99 ? '99+' : b }}</em> }</button> }
         <button class="fold" (click)="fold()" [attr.aria-label]="slim() ? 'Keep the menu open' : 'Narrow menu'"><sy-icon [name]="slim() ? 'right' : 'left'" [size]="18" /></button></div>
       <div class="menu"><h2>{{ solo() ? brand()['name'] : shown() }}</h2>
-        @for (x of pages(); track x.key) { @if (x.icon === 'chart' && $index && shown() !== 'Reports' && pages()[$index - 1].icon !== 'chart' && !x.key.startsWith('p-')) { <h3>Reports</h3> }<a [routerLink]="x.path" routerLinkActive="on" [routerLinkActiveOptions]="{ exact: x.path === '/platform' || x.path === '/portal' }" (click)="drawer.set(false); peek.set(false)"><sy-icon [name]="x.icon" /><span>{{ x.label }}</span>@if (badge(x.key); as b) { <em class="num">{{ b }}</em> }</a> }
+        @for (p of parts(); track p.id) { @if (p.name) { <button class="part" [attr.aria-expanded]="p.open" (click)="unfold(p)"><span>{{ p.name }}</span>@if (!p.open && count(p.pages); as b) { <em class="num">{{ b }}</em> }<sy-icon name="down" [size]="14" /></button> }
+        @if (p.open) { @for (x of p.pages; track x.key) { <a [routerLink]="x.path" routerLinkActive="on" [routerLinkActiveOptions]="{ exact: x.path === '/platform' || x.path === '/portal' }" (click)="drawer.set(false); peek.set(false)"><sy-icon [name]="x.icon" /><span>{{ x.label }}</span>@if (badge(x.key); as b) { <em class="num">{{ b }}</em> }</a> } } }
       </div>
     </nav>
     @if (drawer()) { <div class="veil" (click)="drawer.set(false)"></div> }
@@ -150,7 +151,7 @@ export class MeState {
     .mods { width: 72px; background: var(--rail); display: flex; flex-direction: column; align-items: stretch; gap: 2px; padding: 0 6px; overflow-y: auto; scrollbar-width: none; } .mark { display: grid; place-items: center; height: 52px; flex: none; }
     .mods button { position: relative; display: grid; justify-items: center; align-content: center; gap: 3px; min-height: 52px; flex: 0 1 56px; border-radius: 6px; font-size: 11px; font-weight: 500; color: var(--rail-ink); transition: background .12s; } .mods button:hover { background: rgb(255 255 255 / .07); color: #fff; } .mods .look { background: var(--rail-on); color: #fff; } .mods .on::before { content: ''; position: absolute; left: -6px; top: 10px; bottom: 10px; width: 3px; border-radius: 0 2px 2px 0; background: #8fb0ff; }
     .mods .fold { margin-top: auto; flex: 0 0 38px; min-height: 38px; }
-    .menu { width: 212px; background: var(--surface); border-right: 1px solid var(--line); padding: 0 8px 16px; overflow-y: auto; } .menu h2 { height: 52px; display: flex; align-items: center; padding: 0 10px; font-size: 14.5px; } h3 { font-size: 12px; font-weight: 550; color: var(--ink-3); padding: 14px 10px 4px; margin-top: 8px; border-top: 1px solid var(--line); }
+    .menu { width: 212px; background: var(--surface); border-right: 1px solid var(--line); padding: 0 8px 16px; overflow-y: auto; } .menu h2 { height: 52px; display: flex; align-items: center; padding: 0 10px; font-size: 14.5px; } .part { display: flex; align-items: center; width: 100%; height: 32px; padding: 0 10px; margin-top: 6px; border-radius: 6px; font-size: 12px; font-weight: 580; color: var(--ink-3); text-align: left; } .part:hover { background: var(--sunk); color: var(--ink); } .part sy-icon { margin-left: auto; transition: rotate .14s; } .part[aria-expanded=false] sy-icon { rotate: -90deg; } .part em + sy-icon { margin-left: 8px; } a + .part { margin-top: 12px; }
     .menu a { position: relative; display: flex; align-items: center; gap: 10px; height: 33px; padding: 0 10px; border-radius: 6px; color: var(--ink-2); font-weight: 480; } .menu a:hover { background: var(--sunk); text-decoration: none; color: var(--ink); } .menu a.on { background: var(--accent-soft); color: var(--accent); font-weight: 580; }
     .menu span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; } em { margin-left: auto; font-style: normal; font-size: 11.5px; font-weight: 600; background: #f3b14b; color: #2a1a00; border-radius: 9px; padding: 0 7px; line-height: 18px; } .mods em { position: absolute; top: 5px; left: calc(50% + 6px); padding: 0 5px; line-height: 16px; font-size: 11px; }
     .slim .menu { position: absolute; left: 72px; top: 0; bottom: 0; visibility: hidden; translate: -14px; opacity: 0; transition: .14s; box-shadow: var(--pop); } .slim.peek .menu { visibility: visible; translate: 0; opacity: 1; }
@@ -186,6 +187,13 @@ export class Shell {
   shown = computed(() => this.picked() || this.here() || this.groups()[0]?.[0]);
   solo = computed(() => this.groups().length < 2);
   pages = computed(() => this.groups().find((g) => g[0] === this.shown())?.[1] ?? []);
+  /** Headings inside a long group. The part of the open page and the first one are open; what a person opens or closes stays so. */
+  parts = computed(() => {
+    const g = this.shown(), l = this.pages(), u = this.url().split('?')[0], m = new Map<string, MenuItem[]>(); for (const x of l) m.set(x.part ?? '', [...(m.get(x.part ?? '') ?? []), x]);
+    return [...m].map(([name, pages], i) => { const id = g + '/' + name, set = this.folds()[id], here = pages.some((x) => u === x.path || u.startsWith(x.path + '/')); return { id, name, pages, open: !name || (set ?? (here || l.length <= 16 || i === 0)) }; });
+  });
+  private folds = signal<Record<string, boolean>>(JSON.parse(localStorage.getItem('sy.folds') || '{}'));
+  unfold(p: { id: string; open: boolean }) { this.folds.update((f) => ({ ...f, [p.id]: !p.open })); localStorage.setItem('sy.folds', JSON.stringify(this.folds())); }
   look(g: string) { this.peek.set(this.slim() && !(this.peek() && this.shown() === g)); this.picked.set(g); }
   count = (l: MenuItem[]) => l.reduce((a, x) => a + this.badge(x.key), 0);
   private live_ = computed<Row[]>(() => this.desk.floor()?.['calls'] ?? []);
@@ -195,7 +203,7 @@ export class Shell {
   secs = (c: Row) => since(c['connected'] ?? c['queued'] ?? c['started']);
   capTone = (c: Row) => ({ talking: 'busy', held: 'ring', queued: 'ring', ringing: 'ring', parked: 'ring', dialing: 'free' } as Row)[c['status']] ?? '';
   constructor() {
-    this.router.events.subscribe((e) => { if (e instanceof NavigationEnd) { this.url.set(e.urlAfterRedirects); this.menu.set(false); this.picked.set(''); } });
+    this.router.events.subscribe((e) => { if (e instanceof NavigationEnd) { this.url.set(e.urlAfterRedirects); this.menu.set(false); this.picked.set(''); const p = this.parts().find((x) => !x.open && x.pages.some((y) => e.urlAfterRedirects.split('?')[0] === y.path)); if (p) this.unfold(p); } });
     this.live.on('notice', (n) => (n.kind !== 'error' && n.conversation_id && +n.conversation_id === this.ui.chat) || this.ui.say(n.text, n.kind === 'error' ? 'error' : 'info', n.ticket_id ? ['/tickets', n.ticket_id] : n.call_id ? ['/calls', n.call_id] : n.path ? [n.path] : undefined));
     const count = () => this.api.can('inbox.view') && this.api.get('/inbox?size=1').then((r) => this.unread.set(r.unread.reduce((a: number, x: Row) => a + x['unread'], 0))).catch(() => 0);
     let t: any;

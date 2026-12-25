@@ -3,7 +3,7 @@ const L = require('./lib.cjs');
 const walk = async (who, o, name) => {
   const p = await L.open(who, o), seen = [], bad = []; await p.waitForTimeout(400); const phone = o.w < 800;
   p.on('response', (x) => x.status() >= 500 && L.errors.push(who + ' ' + x.status() + ' ' + new URL(x.url()).pathname));
-  const paths = await p.evaluate(async () => { const out = [], sleep = (n) => new Promise((r) => setTimeout(r, n)), take = () => document.querySelectorAll('nav .menu a').forEach((a) => out.push(a.getAttribute('href'))); const m = [...document.querySelectorAll('nav .mods button:not(.fold)')]; if (!m.length) take(); for (const b of m) { b.click(); await sleep(60); take(); } return [...new Set(out)]; });
+  const paths = await p.evaluate(async () => { const out = [], sleep = (n) => new Promise((r) => setTimeout(r, n)), take = () => document.querySelectorAll('nav .menu a').forEach((a) => out.push(a.getAttribute('href'))); const m = [...document.querySelectorAll('nav .mods button:not(.fold)')]; if (!m.length) take(); for (const b of m) { b.click(); await sleep(60); document.querySelectorAll('nav .part[aria-expanded=false]').forEach((x) => x.click()); await sleep(40); take(); } return [...new Set(out)]; });
   for (const u of paths) {
     const n = L.errors.length; await p.go(u); await p.waitForTimeout(phone ? 350 : 450);
     const r = await p.evaluate(() => ({ at: location.pathname, h: document.querySelector('main h1, .main h1, .page h1')?.textContent?.trim(), wide: document.documentElement.scrollWidth - innerWidth, on: document.querySelector('nav .menu a.on')?.getAttribute('href') }));

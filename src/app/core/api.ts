@@ -10,7 +10,7 @@ export interface Def { name: string; label: string; one: string; empty: string; 
 /** A field that the company added by itself. */
 export interface OwnField { id: number; entity: string; key: string; name: string; kind: string; options: string[]; required: boolean; in_list: boolean; help: string; }
 const OWN: Record<string, string> = { number: 'num', yes_no: 'bool', choice: 'enum', choices: 'tags', link: 'text' };
-export interface MenuItem { key: string; label: string; icon: string; path: string; group: string; module?: string; }
+export interface MenuItem { key: string; label: string; icon: string; path: string; group: string; part?: string; module?: string; }
 
 /** Session, requests and the schema that lists and forms are made from. */
 @Injectable({ providedIn: 'root' })
