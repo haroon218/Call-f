@@ -36,6 +36,8 @@
   --s2: light-dark(#d0700f, #c9772a);
   --s3: light-dark(#7d4cc9, #9b72e6);
   --s4: light-dark(#c23b73, #cf5f8c);
+  --s5: light-dark(#0b87b5, #2f9cc9);
+  --s0: light-dark(#9aa5bb, #66728c); /* all others */
   --shadow: 0 1px 2px rgb(16 26 52 / .06), 0 6px 18px rgb(16 26 52 / .07);
   --pop: 0 1px 3px rgb(10 18 38 / .14), 0 16px 44px rgb(10 18 38 / .22);
   --r: 8px;

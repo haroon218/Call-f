@@ -109,7 +109,7 @@ export class MeState {
         @for (g of groups(); track g[0]) { <button [class.on]="here() === g[0]" [class.look]="shown() === g[0]" [attr.aria-pressed]="shown() === g[0]" [attr.aria-label]="g[0]" (click)="look(g[0])"><sy-icon [name]="mod[g[0]]?.[0] ?? 'grid'" [size]="21" /><span>{{ mod[g[0]]?.[1] ?? g[0] }}</span>@if (count(g[1]); as b) { <em class="num">{{ b > 99 ? '99+' : b }}</em> }</button> }
         <button class="fold" (click)="fold()" [attr.aria-label]="slim() ? 'Keep the menu open' : 'Narrow menu'"><sy-icon [name]="slim() ? 'right' : 'left'" [size]="18" /></button></div>
       <div class="menu"><h2>{{ solo() ? brand : shown() }}</h2>
-        @for (x of pages(); track x.key) { @if (x.icon === 'chart' && $index && pages()[$index - 1].icon !== 'chart' && !x.key.startsWith('p-')) { <h3>Reports</h3> }<a [routerLink]="x.path" routerLinkActive="on" [routerLinkActiveOptions]="{ exact: x.path === '/platform' || x.path === '/portal' }" (click)="drawer.set(false); peek.set(false)"><sy-icon [name]="x.icon" /><span>{{ x.label }}</span>@if (badge(x.key); as b) { <em class="num">{{ b }}</em> }</a> }
+        @for (x of pages(); track x.key) { @if (x.icon === 'chart' && $index && shown() !== 'Reports' && pages()[$index - 1].icon !== 'chart' && !x.key.startsWith('p-')) { <h3>Reports</h3> }<a [routerLink]="x.path" routerLinkActive="on" [routerLinkActiveOptions]="{ exact: x.path === '/platform' || x.path === '/portal' }" (click)="drawer.set(false); peek.set(false)"><sy-icon [name]="x.icon" /><span>{{ x.label }}</span>@if (badge(x.key); as b) { <em class="num">{{ b }}</em> }</a> }
       </div>
     </nav>
     @if (drawer()) { <div class="veil" (click)="drawer.set(false)"></div> }
