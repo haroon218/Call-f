@@ -64,7 +64,9 @@ export class Chart {
     if (w < 60 || !rows.length) return null;
     const line = this.mode() === 'line';
     const max = Math.max(...rows.map((r) => (line ? Math.max(...ss.map((s) => +r[s.key] || 0)) : ss.reduce((a, s) => a + (+r[s.key] || 0), 0))), this.goal(), 0), tk = ticks(max, rows.every((r) => ss.every((s) => !((+r[s.key] || 0) % 1)))), top = tk[tk.length - 1];
-    const step = (w - L) / rows.length, x = (i: number) => L + step * (i + 0.5), y = (v: number) => h - (v / top) * (h - 8);
+    // a line may go below zero: the steps go on downwards
+    const low = line ? Math.min(...rows.flatMap((r) => ss.map((s) => +r[s.key] || 0)), 0) : 0, gap = tk[1] - tk[0]; let floor = 0; while (floor > low) { floor = +(floor - gap).toPrecision(12); tk.unshift(floor); }
+    const step = (w - L) / rows.length, x = (i: number) => L + step * (i + 0.5), y = (v: number) => h - ((v - floor) / (top - floor)) * (h - 8);
     const bw = Math.min(24, Math.max(2, step * 0.68)), bars: { d: string; color: string }[] = [];
     if (!line) rows.forEach((r, i) => {
       let base = 0; const on = ss.filter((s) => +r[s.key] > 0);
@@ -73,7 +75,7 @@ export class Chart {
         bars.push({ color: s.color, d: `M${X} ${bot}V${b + q}q0 ${-q} ${q} ${-q}h${bw - 2 * q}q${q} 0 ${q} ${q}V${bot}z` });
       });
     });
-    const lines = line ? ss.map((s) => { const ys = rows.map((r) => y(+r[s.key] || 0)), d = 'M' + ys.map((v, i) => x(i).toFixed(1) + ' ' + v.toFixed(1)).join('L'); return { color: s.color, y: ys, d, area: `${d}L${x(rows.length - 1)} ${h}L${x(0)} ${h}z` }; }) : [];
+    const lines = line ? ss.map((s) => { const ys = rows.map((r) => y(+r[s.key] || 0)), d = 'M' + ys.map((v, i) => x(i).toFixed(1) + ' ' + v.toFixed(1)).join('L'); return { color: s.color, y: ys, d, area: `${d}L${x(rows.length - 1)} ${y(0)}L${x(0)} ${y(0)}z` }; }) : [];
     const every = Math.ceil(rows.length / Math.max(1, Math.floor((w - L) / 62)));
     return { ticks: tk, x, y, step, bars, lines, labels: rows.map((r, i) => ({ i, t: this.name(r) })).filter((l) => l.i % every === 0) };
   });

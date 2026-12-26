@@ -7,6 +7,7 @@ import { Row, fromLocal, now, pct, toLocal, when } from '../core/util';
 import { KIT } from '../kit';
 import { CHARTS } from '../kit/charts';
 import { CouponPick } from '../kit/coupon';
+import { SurveyPick } from '../kit/survey';
 import { LANGS } from '../kit/record';
 import { ClickMap, MailAi, MailCheck, MailDesigns, MailParts, MailStyle } from './mailkit';
 import { DATES, KINDS, OutLook, Put, RoboKeys, STATE, WAYS, Way, clean } from './outkit';
@@ -51,7 +52,7 @@ const FRESH: Row = { name: '', kind: 'campaign', segment_id: null, everyone: fal
 
 /** One campaign: what it says while it is a draft, and what came of it afterwards. */
 @Component({
-  selector: 'sy-out', imports: [...KIT, ...CHARTS, ClickMap, CouponPick, MailAi, MailCheck, MailDesigns, MailParts, MailStyle, OutLook, Put, RoboKeys], changeDetection: ChangeDetectionStrategy.OnPush,
+  selector: 'sy-out', imports: [...KIT, ...CHARTS, ClickMap, CouponPick, MailAi, MailCheck, MailDesigns, MailParts, MailStyle, OutLook, Put, RoboKeys, SurveyPick], changeDetection: ChangeDetectionStrategy.OnPush,
   template: `<div class="page">@if (o(); as o) { @let w = way(); @let c = o['content'];
     <div class="head"><div><a class="back" [routerLink]="path()">{{ title() }}</a><h1>{{ o['name'] || (o['kind'] === 'reminder' ? 'New reminder' : 'New campaign') }}</h1><p>@if (o['id']) { <span [class]="'tag ' + st[o['status']][1]">{{ st[o['status']][0] }}</span> }{{ line() }}</p>@if (rest(); as r) { <p class="note" style="margin-top:8px">{{ r }}</p> }@if (o['why']) { <p class="note bad" style="margin-top:8px">It paused by itself. {{ o['why'] }}</p> }</div>
       @if (can) { <div class="row wrap">@if (open()) { @if (o['id']) { <button class="btn" (click)="copy(o)"><sy-icon name="copy" [size]="15" />Copy</button> }<button class="btn" [disabled]="busy()" (click)="ask()"><sy-icon name="eye" [size]="15" />Send a test</button><button class="btn" [disabled]="busy()" (click)="keep()">Save</button><button class="btn main" [disabled]="busy()" (click)="start()"><sy-icon [name]="o['kind'] === 'campaign' ? 'send' : 'bolt'" [size]="15" />{{ go() }}</button> }
@@ -73,7 +74,7 @@ const FRESH: Row = { name: '', kind: 'campaign', segment_id: null, everyone: fal
         <div class="field half"><span>Only for a customer group</span><sy-pick ref="segments" label="Customer group" placeholder="Everybody with this date" [value]="o['segment_id']" [text]="o['segment_id_label'] ?? ''" (chosen)="put({ segment_id: $event?.['id'] ?? null, segment_id_label: $event?.['label'] ?? '', everyone: !$event })" /></div></section> }
 
       <section class="panel pad"><div class="row wrap"><h2 class="grow">{{ w === 'call' ? 'What the call says' : 'What it says' }}</h2>@if (w === 'email') { <button type="button" class="btn small" (click)="pick.set(true)"><sy-icon name="image" [size]="14" />Designs</button> }@if (w !== 'call' && api.mod('ai')) { <button type="button" class="btn small" (click)="ai.set(true)"><sy-icon name="bolt" [size]="14" />Write with the AI</button> }</div>
-      @if (w !== 'call') { <sy-coupon [value]="o['coupon_id']" [text]="spoken()" (chosen)="put({ coupon_id: $event })" (put)="code($event)" /> }
+      @if (w !== 'call') { <sy-coupon [value]="o['coupon_id']" [text]="spoken()" (chosen)="put({ coupon_id: $event })" (put)="code($event)" /> }@if (w === 'sms') { <sy-survey [text]="spoken()" (put)="say({ text: ((c['text'] ?? '') + ' ' + $event).trim() })" /> }
       @switch (w) {
         @case ('email') { <label class="field"><span>Subject</span><input #s class="in" [ngModel]="c['subject']" (ngModelChange)="say({ subject: $event })" placeholder="New lamps, {{ '{' + '{first_name}' + '}' }}"></label><sy-put [to]="s" [dates]="o['kind'] === 'reminder'" [coupon]="!!o['coupon_id']" />
           @if (api.mod('ai') && spoken().trim().length > 40) { <div class="ideas">@for (x of ideas(); track x) { <button type="button" class="btn small" (click)="say({ subject: x })">{{ x }}</button> }<button type="button" class="lnk" [disabled]="busy()" (click)="more()">{{ ideas().length ? 'Other ideas' : 'Ideas for the subject' }}</button></div> }

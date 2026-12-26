@@ -55,7 +55,7 @@ export class OutLook {
   constructor() { effect((off) => { const way = this.way(), content = this.content(), coupon_id = this.coupon() || null, contact_id = this.who(); untracked(() => { clearTimeout(this.t); if (way === 'call') return; const n = ++this.n; this.t = setTimeout(() => this.api.post('/outreach-preview', { channel: way, content: clean(content), coupon_id, contact_id }).then((r) => n === this.n && this.d.set(r), () => 0), 250); }); off(() => clearTimeout(this.t)); }); }
 }
 /** Without names that are only for the page, and without parts of an email that were left empty. */
-export const clean = (c: Row): Row => Object.fromEntries(Object.entries(c).map(([k, v]) => [k, k === 'blocks' && Array.isArray(v) ? v.filter((b: Row) => ['line', 'coupon', 'products'].includes(b['type']) || b['text']?.trim() || b['url']?.trim() || b['cols']?.some((c: Row) => Object.values(c).some((x) => x))) : v] as [string, any]).filter(([k, v]) => !k.endsWith('_label') && v !== null && v !== undefined));
+export const clean = (c: Row): Row => Object.fromEntries(Object.entries(c).map(([k, v]) => [k, k === 'blocks' && Array.isArray(v) ? v.filter((b: Row) => ['line', 'coupon', 'products'].includes(b['type']) || b['survey'] || b['text']?.trim() || b['url']?.trim() || b['cols']?.some((c: Row) => Object.values(c).some((x) => x))) : v] as [string, any]).filter(([k, v]) => !k.endsWith('_label') && v !== null && v !== undefined));
 
 /** What each key of a robo call does. */
 @Component({

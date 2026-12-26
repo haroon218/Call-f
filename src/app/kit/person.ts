@@ -56,7 +56,7 @@ export function ownFacts(api: Api, res: string, c: Row): string[][] {
   return [...l, ...Object.entries(v).map(([k, x]) => [words(k), say(x)])];
 }
 
-const ICON: Row = { call: 'phone', note: 'edit', ticket: 'ticket', deal: 'columns', task: 'check', order: 'bag', message: 'chat', email: 'mail', sms: 'chat', meeting: 'calendar' };
+const ICON: Row = { call: 'phone', note: 'edit', ticket: 'ticket', deal: 'columns', task: 'check', order: 'bag', message: 'chat', email: 'mail', sms: 'chat', meeting: 'calendar', survey: 'star' };
 
 /** Everything about one contact. Used on the contact page and beside a live call. */
 @Component({
@@ -118,9 +118,9 @@ export class Person {
   sub = (c: Row) => [c['job_title'], c['organization'], c['city']].filter(Boolean).join(', ');
   facts(c: Row): string[][] { return [['Phone', c['phone']], ['Second phone', c['alt_phone']], ['Email', c['email']], ['Address', c['address']], ['Owner', c['owner_id_label']], ['Came from', c['source'] === 'crm' ? 'Another CRM' : words(c['source'])], ...ownFacts(this.api, 'contacts', c)].filter((f) => f[1]) as string[][]; }
   head(i: Row) { switch (i['type']) { case 'call': return words(i['a']) + ' call' + (i['n'] ? ', ' + span(i['n']) : ''); case 'note': return 'Note'; case 'message': return (i['a'] === 'in' ? 'Message on ' : 'Sent on ') + words(i['b']); case 'email': return i['b']; case 'sms': return i['a'] === 'in' ? 'Text from the customer' : 'Text sent'; case 'deal': case 'order': return i['text'] + ', ' + money(i['n'], i['b']); default: return i['text']; } }
-  state(i: Row) { return ({ email: i['a'] === 'pending' ? 'sending' : i['a'], sms: i['a'] === 'in' ? '' : i['b'] === 'pending' ? 'sending' : i['b'], meeting: i['b'], call: i['b'], ticket: i['a'], deal: i['a'], task: i['b'], order: i['a'] } as Row)[i['type']]; }
-  open = (i: Row) => ['call', 'ticket', 'deal', 'task', 'message', 'email', 'meeting'].includes(i['type']);
-  async go(i: Row) { if (i['type'] === 'email') this.mail.set((await this.ui.run(this.api.get('/email/' + i['id']))) ?? null); else if (i['type'] === 'meeting') this.meeting.set(i['id']); else if (i['type'] === 'call') this.callId.set(i['id']); else if (i['type'] === 'message') this.router.navigate(['/inbox'], { queryParams: { open: i['n'] } }); else if (i['type'] === 'ticket') this.router.navigate(['/tickets', i['id']]); else this.form.set({ res: i['type'] + 's', id: i['id'] }); }
+  state(i: Row) { return ({ email: i['a'] === 'pending' ? 'sending' : i['a'], sms: i['a'] === 'in' ? '' : i['b'] === 'pending' ? 'sending' : i['b'], meeting: i['b'], call: i['b'], ticket: i['a'], deal: i['a'], task: i['b'], order: i['a'], survey: i['a'] } as Row)[i['type']]; }
+  open = (i: Row) => ['call', 'ticket', 'deal', 'task', 'message', 'email', 'meeting', 'survey'].includes(i['type']) && (i['type'] !== 'survey' || this.api.has('survey_answers'));
+  async go(i: Row) { if (i['type'] === 'email') this.mail.set((await this.ui.run(this.api.get('/email/' + i['id']))) ?? null); else if (i['type'] === 'meeting') this.meeting.set(i['id']); else if (i['type'] === 'call') this.callId.set(i['id']); else if (i['type'] === 'message') this.router.navigate(['/inbox'], { queryParams: { open: i['n'] } }); else if (i['type'] === 'survey') this.router.navigate(['/survey-answers'], { queryParams: { open: i['id'] } }); else if (i['type'] === 'ticket') this.router.navigate(['/tickets', i['id']]); else this.form.set({ res: i['type'] + 's', id: i['id'] }); }
   async patch(b: Row) { await this.ui.run(this.api.patch('/r/contacts/' + this.id(), b)); this.load(); }
   async note() { const t = this.text().trim(); if (!t) return; if (await this.ui.run(this.api.post('/r/notes', { contact_id: this.id(), body: t }).then(() => true))) { this.text.set(''); this.load(); } }
 }
