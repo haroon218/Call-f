@@ -139,6 +139,7 @@ export class Table {
   low = (s: string) => (/^[A-Z]{2}/.test(s) ? s : s.toLowerCase());
   cell(f: Field, r: Row): string {
     const v = this.val(f, r);
+    if (f.name === 'contact_id' && !v && (this.res() === 'visitors' || this.res() === 'carts')) return 'Unknown visitor';
     if (v === null || v === undefined || v === '') return '';
     if (f.name === 'mac') return v.toUpperCase().match(/../g).join(':');
     if (f.name === 'call_id') return r['contact'] || 'Call ' + v;

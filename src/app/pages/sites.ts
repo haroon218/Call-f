@@ -1,0 +1,93 @@
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, input, signal, viewChild } from '@angular/core';
+import { Api } from '../core/api';
+import { Live } from '../core/live';
+import { Ui } from '../core/ui';
+import { Row, ago, money, pct, since, span } from '../core/util';
+import { KIT, Table } from '../kit';
+import { CHARTS } from '../kit/charts';
+import { CartItems, WEBWAY, Web } from '../kit/web';
+
+const END = '</' + 'script>';
+/** The websites of the company, and how the script gets onto them. */
+@Component({
+  selector: 'sy-sites', imports: KIT, changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `<div class="page"><div class="head"><div><h1>Websites</h1><p>One line on your website shows who visits, what they look at, what stays in the cart, and which campaign brought them.</p></div>@if (can) { <button class="btn main" (click)="form.set({ id: null })"><sy-icon name="plus" [size]="16" />Add website</button> }</div>
+    @if (rows(); as l) { @if (l.length) { <div class="cards">@for (s of l; track s['id']) { <article class="panel"><header><span class="logo"><sy-icon name="globe" [size]="20" /></span><div class="grow"><h2>{{ s['name'] }}</h2><small>{{ s['domains'].join(', ') }}</small></div><span [class]="'tag ' + state(s)[1]">{{ state(s)[0] }}</span></header>
+        <dl><div><dt>Visits in 7 days</dt><dd class="num">{{ s['visits_7d'] | money }}</dd></div><div><dt>Last sign of life</dt><dd>{{ s['last_event_at'] ? ago(s['last_event_at']) : 'Never' }}</dd></div><div><dt>Visitors are asked</dt><dd>{{ s['ask'] ? 'Yes' : 'No' }}</dd></div></dl>
+        <footer>@if (can) { <button [class]="'btn small' + (s['last_event_at'] ? '' : ' main')" (click)="show(s)"><sy-icon name="code" [size]="15" />Put it on the website</button><button class="btn small" (click)="form.set({ id: s['id'] })">Settings</button> }<a class="btn small quiet" routerLink="/visitors">Visitors</a></footer></article> }</div> }
+      @else { <div class="panel empty"><sy-icon name="globe" [size]="32" /><h3>No website yet</h3><p>Add the address of your website or shop. You then get one line of code. It works with Shopify, WooCommerce, WordPress and every other website.</p>@if (can) { <button class="btn main" (click)="form.set({ id: null })">Add website</button> }</div> } }
+    @else { <div class="skeleton" style="height:220px"></div> }
+    @if (form(); as f) { <sy-record res="sites" [id]="f.id" [preset]="{ enabled: true, carts: true, respect: true, make_contacts: true, cart_minutes: 60, keep_days: 365 }" (close)="form.set(null)" (saved)="saved($event)" /> }
+    @if (one(); as s) { <sy-drawer [title]="'Put it on ' + s['name']" [width]="680" (close)="stop()"><div class="docs">
+      <div [class]="'wait ' + (s['last_event_at'] ? 'ok' : '')">@if (s['last_event_at']) { <sy-icon name="check" [size]="18" /><span><b>It works.</b> We heard from this website {{ ago(s['last_event_at']) }}.</span> } @else { <span class="spin"></span><span><b>Waiting for the first visit.</b> Add the line, then open your website once. This changes by itself.</span> }</div>
+      <h3>1. Add this line</h3><p>Put it into every page, just before <code>&lt;/head&gt;</code>.</p><div class="code"><pre>{{ line(s) }}</pre><button class="btn small" (click)="ui.copy(line(s))">Copy</button></div>
+      <div class="seg" role="group" aria-label="Kind of website">@for (w of where; track w[0]) { <button type="button" [class.on]="kind() === w[0]" (click)="kind.set(w[0])">{{ w[1] }}</button> }</div>
+      @switch (kind()) {
+        @case ('shopify') { <ol><li>Open Online Store, Themes, then the three dots and “Edit code”.</li><li>Open <b>theme.liquid</b> and add the line above <code>&lt;/head&gt;</code>. Products and carts are found by themselves.</li><li>Orders: connect the shop under <a routerLink="/online-shops">Online shops</a>. An order that arrives there closes the cart of the same customer.</li></ol> }
+        @case ('woo') { <ol><li>Use a plugin for “header and footer code”, or your theme, and add the line to the header.</li><li>Products, carts and the page after an order are found by themselves.</li></ol> }
+        @case ('gtm') { <ol><li>In Google Tag Manager make a new tag “Custom HTML” with the line, and the trigger “All pages”.</li><li>Events for Google Analytics 4 such as view_item, add_to_cart and purchase are understood too.</li></ol> }
+        @default { <p>Pages, sources and forms are counted by themselves. Products are found when the page describes them for Google (schema.org or Open Graph). For everything else, tell us in one line:</p><div class="code"><pre>{{ calls }}</pre><button class="btn small" (click)="ui.copy(calls)">Copy</button></div> }
+      }
+      <h3>2. Say who is signed in</h3><p>A visitor becomes known when they fill in one of our forms, open a link in one of your campaigns, or when your website says so:</p><div class="code"><pre>{{ who() }}</pre><button class="btn small" (click)="ui.copy(who())">Copy</button></div>
+      <p>Anybody can write such a line in their own browser. So without a signature it never changes a contact. @if (s['secret_set'] || secret()) { Sign the email on your server: <code>HMAC-SHA256(secret, email)</code>, as hex. }</p>
+      @if (secret()) { <div class="copy"><code>{{ secret() }}</code><button class="btn small" (click)="ui.copy(secret())">Copy</button></div><p class="note">Keep it on your server. It is shown only now.</p> } @else { <button class="btn small" (click)="key(s)">{{ s['secret_set'] ? 'Make a new secret' : 'Make a secret for signatures' }}</button> }
+      <h3>3. Leave yourself out</h3><p>Open your website once with <code>#sy-off</code> at the end of the address, in each of your own browsers. <code>#sy-on</code> brings it back.</p></div></sy-drawer> }</div>`,
+  styles: `.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(420px,1fr));gap:16px}article{display:grid;gap:16px;padding:18px}article header{display:flex;gap:12px;align-items:center;padding:0;border:0}h2{font-size:16px}small{color:var(--ink-3);overflow-wrap:anywhere}.grow{flex:1;min-width:0}.logo{width:42px;height:42px;border-radius:9px;display:grid;place-items:center;background:var(--accent-soft);color:var(--accent);flex:none}dl{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:0}dt{font-size:12.5px;color:var(--ink-3)}dd{margin:2px 0 0;font-weight:600}article footer{display:flex;gap:8px;flex-wrap:wrap}.docs{display:grid;gap:10px}.docs h3{margin-top:14px;font-size:15px}.docs p{color:var(--ink-2)}ol{margin:0;padding-left:20px;display:grid;gap:6px;color:var(--ink-2);list-style:decimal}.code{position:relative;min-width:0}.code pre{background:var(--rail);color:#e1e7f5;padding:14px 76px 14px 16px;border-radius:10px;overflow-x:auto;font:13px/1.6 ui-monospace,Menlo,Consolas,monospace;margin:0;white-space:pre-wrap;overflow-wrap:anywhere}.code .btn{position:absolute;top:8px;right:8px}.copy{display:flex;gap:8px;align-items:center}.copy code{flex:1;min-width:0;overflow-wrap:anywhere;background:var(--sunk);padding:8px 10px;border-radius:8px}.docs>.btn{justify-self:start}.wait{display:flex;gap:12px;align-items:center;padding:13px 15px;border-radius:9px;background:var(--sunk)}.wait.ok{background:var(--accent-soft);color:var(--accent)}.spin{width:16px;height:16px;border-radius:50%;border:2px solid var(--line-2,#c3cbd9);border-top-color:var(--accent);animation:t 1s linear infinite;flex:none}@keyframes t{to{transform:rotate(1turn)}}@media(max-width:700px){.cards{grid-template-columns:minmax(0,1fr)}dl{grid-template-columns:1fr 1fr}}@media(prefers-reduced-motion:reduce){.spin{animation:none}}`,
+})
+export class Sites {
+  private api = inject(Api); ui = inject(Ui); can = this.api.can('outreach.edit'); rows = signal<Row[] | null>(null); form = signal<{ id: number | null } | null>(null); one = signal<Row | null>(null); kind = signal('own'); secret = signal(''); ago = ago; private timer: any;
+  where = [['own', 'My own website'], ['shopify', 'Shopify'], ['woo', 'WooCommerce'], ['gtm', 'Tag Manager']];
+  calls = `switchyard('product', { id: 'NW-101', name: 'Oslo sofa', price: 89000, currency: 'PKR', image: '/oslo.jpg' })\nswitchyard('cart', { url: '/cart', items: [{ id: 'NW-101', name: 'Oslo sofa', qty: 1, price: 89000 }] })\nswitchyard('order', { number: '1084', total: 89000, currency: 'PKR' })\nswitchyard('event', 'Room planner used', { room: 'kitchen' })`;
+  who = computed(() => `switchyard('who', { email: 'rabia@example.com', name: 'Rabia Sheikh'${this.secret() || this.one()?.['secret_set'] ? ", signature: '…from your server…'" : ''} })`);
+  line = (s: Row) => `<script>window.switchyard=window.switchyard||function(){(switchyard.q=switchyard.q||[]).push(arguments)}${END}\n<script async src="${location.origin}/w/${s['public_id']}.js">${END}`;
+  constructor() { this.load(); inject(DestroyRef).onDestroy(() => clearInterval(this.timer)); }
+  async load() { const r = await this.api.get('/r/sites?size=100').catch(this.ui.err); if (r) { this.rows.set(r.rows); const o = this.one(); if (o) this.one.set(r.rows.find((x: Row) => x['id'] === o['id']) ?? null); } }
+  state(s: Row): string[] { return !s['enabled'] ? ['Off', ''] : !s['last_event_at'] ? ['Not on the website yet', 'ring'] : since(s['last_event_at']) > 3 * 86400 ? ['Quiet for days', 'bad'] : ['Works', 'free']; }
+  show(s: Row) { this.secret.set(''); this.kind.set('own'); this.one.set(s); clearInterval(this.timer); this.timer = setInterval(() => this.load(), 4000); }
+  stop() { clearInterval(this.timer); this.one.set(null); }
+  async saved(r: Row) { const fresh = !this.form()?.id && !r['deleted']; await this.load(); const s = this.rows()?.find((x) => x['id'] === r['id']); if (fresh && s) this.show(s); }
+  async key(s: Row) { if (s['secret_set'] && !(await this.ui.confirm('Make a new secret?', 'Signatures made with the old one are refused from now on.', 'Make a new one'))) return; const r = await this.ui.run(this.api.post(`/sites/${s['id']}/secret`)); if (r) this.secret.set(r.secret); }
+}
+
+/** Who is on the websites now and who was there. */
+@Component({
+  selector: 'sy-visitors', imports: [...KIT, Web], changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `<div class="page"><div class="head"><div><h1>Visitors</h1><p>Everybody who came to your websites. Once somebody is known, all of their visits join their contact.</p></div></div>
+    @if (n(); as n) { <div class="now"><section class="panel"><span><i [class.on]="n['now']"></i>On the website now</span><b class="num">{{ n['now'] | money }}</b></section><section class="panel"><span>Visits in 24 hours</span><b class="num">{{ n['day'] | money }}</b></section><section class="panel"><span>Known people</span><b class="num">{{ n['known'] | money }}</b><small>of {{ n['people'] | money }}</small></section>
+      <section class="panel pg"><span>Open right now</span>@for (p of n['pages']; track p.path) { <p><em>{{ p.path }}</em><b class="num">{{ p.n }}</b></p> } @empty { <small>Nobody is on the website at this moment.</small> }</section></div> }
+    <sy-table res="visitors" start="-last_at" [custom]="true" (opened)="one.set($event['id'])"><ng-template #actions let-r>@if (r['cart'] != null) { <span class="tag ring">Cart {{ r['cart'] | money }}</span> }@if (r['bought']) { <span class="tag accent">Bought {{ r['bought'] | money }}</span> }</ng-template></sy-table>
+    @if (one()) { <sy-web [visitor]="one()" (close)="one.set(0)" /> }</div>`,
+  styles: `.now{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) minmax(0,2fr);gap:12px;margin-bottom:16px}.now section{padding:14px 16px;display:grid;gap:3px;align-content:start}.now span{color:var(--ink-2);font-size:13px;display:flex;gap:8px;align-items:center}.now section>b{font-size:25px;font-weight:640}small{color:var(--ink-3)}i{width:8px;height:8px;border-radius:50%;background:var(--ink-3)}i.on{background:var(--accent);animation:b 1.8s ease-in-out infinite}@keyframes b{50%{opacity:.35}}.pg p{display:flex;justify-content:space-between;gap:12px;font-size:14px}.pg em{font-style:normal;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}@media(max-width:900px){.now{grid-template-columns:1fr 1fr}.pg{grid-column:1/-1}}@media(prefers-reduced-motion:reduce){i.on{animation:none}}`,
+})
+export class Visitors {
+  private api = inject(Api); n = signal<Row | null>(null); one = signal(0); private table = viewChild(Table);
+  constructor() { const l = () => this.api.get('/site-live').then((n) => this.n.set(n)).catch(() => 0); l(); const t = setInterval(l, 10000), live = inject(Live).on('changed', (d: Row) => { if (d?.['res'] === 'visitors') l(); }) as any; inject(DestroyRef).onDestroy(() => { clearInterval(t); typeof live === 'function' && live(); }); }
+}
+
+/** Carts of the websites. */
+@Component({
+  selector: 'sy-carts', imports: [...KIT, CartItems], changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `<div class="page"><div class="head"><div><h1>Carts</h1><p>What visitors put into the cart. An automation can remind known customers of a cart they left.</p></div>@if (auto) { <a class="btn" routerLink="/automations"><sy-icon name="bolt" [size]="16" />Automations</a> }</div>
+    <sy-table res="carts" start="-updated_at" live="changed" [custom]="true" (opened)="one.set($event)" />
+    @if (one(); as c) { <sy-drawer [title]="c['contact_id_label'] || 'Cart of an unknown visitor'" [width]="480" (close)="one.set(null)"><p class="row" style="margin-bottom:10px"><span [class]="'tag ' + (c['status'] === 'left' ? 'ring' : c['status'] === 'ordered' ? 'accent' : '')">{{ names[c['status']] }}</span><span class="faint">{{ ago(c['updated_at']) }}{{ c['checkout'] ? ', reached the checkout' : '' }}</span></p><sy-cart-items [c]="c" />
+      @if (c['told_at']) { <p class="note" style="margin-top:14px">Automations heard about it {{ ago(c['told_at']) }}.</p> } @else if (c['status'] === 'left' && !c['contact_id']) { <p class="note" style="margin-top:14px">We do not know who this is, so nobody can be reminded.</p> }
+      <ng-container foot>@if (c['url']) { <button class="btn" (click)="ui.copy(c['url'])">Copy link to the cart</button> }@if (c['contact_id']) { <a class="btn main" [routerLink]="['/contacts', c['contact_id']]">Open the contact</a> }</ng-container></sy-drawer> }</div>`,
+})
+export class Carts { private api = inject(Api); ui = inject(Ui); one = signal<Row | null>(null); ago = ago; auto = this.api.can('automations.view') || this.api.can('settings.view'); names: Row = { open: 'Still open', left: 'Left behind', ordered: 'Ordered', empty: 'Emptied' }; }
+
+/** Visits, what happened in them, and which source brought money. */
+@Component({
+  selector: 'sy-web-report', imports: [...KIT, ...CHARTS], changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `<div class="tiles">@for (x of tiles(); track x[0]) { <div class="panel"><span>{{ x[0] }}</span><b class="num">{{ x[1] }}</b><small>{{ x[2] }}</small></div> }</div>
+    <div class="g"><section class="panel"><header><h2>Visits by day</h2></header><div class="pad"><sy-chart [rows]="d()['series']" [series]="line" label="Visits by day" [height]="230" /></div></section>
+      <section class="panel"><header><h2>From visit to order</h2></header><div class="pad fun">@for (f of d()['funnel']; track f.name; let i = $index) { <div><p><span>{{ f.name }}</span><b class="num">{{ f.n | money }}</b></p><i [style.width.%]="share(f.n)"></i>@if (i) { <small>{{ rate(f.n) }} of all visits</small> }</div> }</div></section></div>
+    <section class="panel"><header><h2>Where visitors come from</h2></header>@if (d()['rows'].length) { <div class="grid-table"><table><thead><tr><th>Way</th><th>Source</th><th>Campaign</th><th class="r">Visits</th><th class="r">People</th><th class="r">Only one page</th><th class="r">Orders</th><th class="r">Order rate</th><th class="r">Sales in {{ d()['money'].currency }}</th></tr></thead><tbody>@for (r of d()['rows']; track $index) { <tr><td><b>{{ ways[r.way] ?? r.way }}</b></td><td>{{ r.name }}</td><td>{{ r.campaign }}</td><td class="r num">{{ r.visits | money }}</td><td class="r num">{{ r.people | money }}</td><td class="r num">{{ pct(r.one_page, r.visits) }}%</td><td class="r num">{{ r.orders | money }}</td><td class="r num">{{ (r.visits ? (r.orders / r.visits) * 100 : 0).toFixed(1) }}%</td><td class="r num">{{ r.amount | money }}</td></tr> }</tbody></table></div> } @else { <p class="pad faint">Nobody visited in this period.</p> }</section>
+    <div class="g three">@for (b of lists(); track b[0]) { <section class="panel"><header><h2>{{ b[0] }}</h2></header><div class="pad">@if (b[1].length) { <sy-hbars [rows]="b[1]" [color]="b[2]" /> } @else { <p class="faint">{{ b[3] }}</p> }</div></section> }</div>`,
+  styles: `:host{display:grid;gap:16px}.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px}.tiles .panel{padding:14px 16px;display:grid;gap:2px}.tiles span{color:var(--ink-2);font-size:13px}.tiles b{font-size:25px;font-weight:640;letter-spacing:-.02em}small{color:var(--ink-3)}.g{display:grid;grid-template-columns:2fr 1fr;gap:16px}.three{grid-template-columns:repeat(3,minmax(0,1fr))}.r{text-align:right}.fun{display:grid;gap:13px}.fun p{display:flex;justify-content:space-between;font-size:14px}.fun i{display:block;height:9px;min-width:2px;border-radius:3px;background:var(--s1);margin-top:5px}@media(max-width:1000px){.g,.three{grid-template-columns:minmax(0,1fr)}}`,
+})
+export class WebReport {
+  d = input.required<Row>(); ways = WEBWAY; pct = pct; line = [{ key: 'visits', label: 'Visits', color: 'var(--s1)' }];
+  share = (n: number) => pct(n, this.d()['funnel'][0]?.n); rate = (n: number) => { const a = this.d()['funnel'][0]?.n; return (a ? (n / a) * 100 : 0).toFixed(1) + '%'; };
+  tiles = computed<[string, string, string][]>(() => { const { totals: t, money: m, carts: c } = this.d() as any; return [['Visits', money(t.visits), money(t.people) + ' people, ' + pct(t.one_page, t.visits) + '% saw one page'], ['Page views', money(t.views), +t.unknown ? money(t.unknown) + ' without a name' : 'usual visit ' + span(t.seconds)], ['Became known', money(t.known), 'now joined with a contact'], ['Orders', money(m.orders), money(m.amount, m.currency)], ['Left carts', money(c.lost), money(c.amount, m.currency) + ' still open'], ['Came back and bought', money(c.back), money(c.back_amount, m.currency)]]; });
+  lists = computed<[string, Row[], string, string][]>(() => { const d = this.d(); return [['Pages', d['pages'], 'var(--s1)', 'No page was opened.'], ['Products they looked at', d['products'], 'var(--s2)', 'No product was looked at.'], ['Searched on the website', d['searches'], 'var(--s3)', 'Nobody searched.']]; });
+}
