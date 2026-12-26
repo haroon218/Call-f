@@ -9,6 +9,7 @@ import { Ui } from '../core/ui';
 import { PIPES, Row, day, money, span, tone, words } from '../core/util';
 import { Drawer, Player } from './basic';
 import { CallSteps } from './callsteps';
+import { Consent } from './consent';
 import { Meeting, Slots } from './meeting';
 import { Record_ } from './record';
 import { NewTicket } from './newticket';
@@ -56,7 +57,7 @@ const ICON: Row = { call: 'phone', note: 'edit', ticket: 'ticket', deal: 'column
 
 /** Everything about one contact. Used on the contact page and beside a live call. */
 @Component({
-  selector: 'sy-person', imports: [Drawer, Icon, Meeting, RouterLink, FormsModule, Record_, CallDetail, Slots, SmsWrite, Write, NewTicket, ...PIPES], changeDetection: ChangeDetectionStrategy.OnPush,
+  selector: 'sy-person', imports: [Drawer, Icon, Meeting, RouterLink, FormsModule, Record_, CallDetail, Slots, SmsWrite, Write, NewTicket, Consent, ...PIPES], changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (d(); as d) { @let c = d['contact'];
       <div class="panel top" [class.slim]="compact()">
@@ -74,7 +75,8 @@ const ICON: Row = { call: 'phone', note: 'edit', ticket: 'ticket', deal: 'column
           } @empty { <li class="faint">Nothing yet. Calls, messages and orders appear here by themselves.</li> }</ul>
         </section>
         <aside class="stack">
-          <section class="panel pad"><h2>Details</h2><dl>@for (f of facts(c); track f[0]) { <dt>{{ f[0] }}</dt><dd>{{ f[1] }}</dd> }</dl>@if (crm && c.email && (c.email_off_at || edit)) { <p class="off">{{ c.email_off_at ? 'Gets no automatic emails since ' + day(c.email_off_at) + '.' : 'Gets automatic emails.' }}@if (edit) { <button class="lnk" (click)="emails(!!c.email_off_at)">{{ c.email_off_at ? 'Allow again' : 'Stop' }}</button> }</p> }@if (texts && c.phone) { <p class="off">{{ c.sms_off_at ? 'Gets no texts of campaigns since ' + day(c.sms_off_at) + '.' : 'Gets texts of campaigns.' }}<button class="lnk" (click)="smses(!!c.sms_off_at)">{{ c.sms_off_at ? 'Allow again' : 'Stop' }}</button></p> }</section>
+          <section class="panel pad"><h2>Details</h2><dl>@for (f of facts(c); track f[0]) { <dt>{{ f[0] }}</dt><dd>{{ f[1] }}</dd> }</dl></section>
+          <sy-consent [id]="c.id" (changed)="load()" />
           @if (edit) { <section class="panel pad"><h2>Add next step</h2><div class="next"><button class="btn small" (click)="form.set({ res: 'tasks', pre: { contact_id: c.id, title: 'Call ' + c.name, kind: 'call' } })"><sy-icon name="check" [size]="15" />Task</button>@if (crm) { <button class="btn small" (click)="meet(c)"><sy-icon name="calendar" [size]="15" />Meeting</button><button class="btn small" (click)="slots.set(true)"><sy-icon name="clock" [size]="15" />Free time</button> }@if (api.can('deals.edit')) { <button class="btn small" (click)="form.set({ res: 'deals', pre: { contact_id: c.id, title: c.name, ...(c.org_id ? { org_id: c.org_id, org_id_label: c.organization } : {}) } })"><sy-icon name="columns" [size]="15" />Deal</button><button class="btn small" (click)="form.set({ res: 'quotes', pre: { contact_id: c.id } })"><sy-icon name="file" [size]="15" />Quote</button> }@if (api.can('tickets.edit')) { <button class="btn small" (click)="ticket.set(true)"><sy-icon name="ticket" [size]="15" />Ticket</button> }</div></section> }
         </aside>
       </div>
@@ -84,7 +86,7 @@ const ICON: Row = { call: 'phone', note: 'edit', ticket: 'ticket', deal: 'column
       @if (callId(); as k) { <sy-call-detail [id]="k" [close]="shut" /> }
     } @else { <div class="skeleton" style="height:110px"></div> }`,
   styles: `.seg{overflow-x:auto;max-width:100%;scrollbar-width:none}.seg button{flex:none}.top.slim{flex-wrap:wrap}.top.slim .acts{flex-basis:100%}.top.slim .acts .btn{flex:1}.top.slim .st{width:auto;min-width:110px}
-    li p.cl{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;line-height:1.55}.off{margin-top:12px;padding-top:10px;border-top:1px solid var(--line);font-size:13px;color:var(--ink-2)}.lnk{color:var(--accent);font-weight:560;margin-left:6px}[data-t=meeting]{background:var(--accent-soft);color:var(--accent)}[data-t=sms]{background:var(--free-bg);color:var(--free)}[data-t=email]{background:var(--busy-bg);color:var(--busy)}
+    li p.cl{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;line-height:1.55}[data-t=meeting]{background:var(--accent-soft);color:var(--accent)}[data-t=sms]{background:var(--free-bg);color:var(--free)}[data-t=email]{background:var(--busy-bg);color:var(--busy)}
     :host{display:grid;gap:14px}.top{display:flex;gap:16px;padding:18px;align-items:flex-start;flex-wrap:wrap}.big{width:54px;height:54px;font-size:18px}h1{font-size:21px}h1 a{color:inherit}.chips{margin-top:9px;gap:6px}.st{width:auto;height:28px;padding:0 6px;font-size:13px;font-weight:560}.acts{display:flex;gap:7px;flex-wrap:wrap}
     .cols{display:grid;grid-template-columns:minmax(0,1fr) 270px;gap:14px;align-items:start}ul{padding:6px 16px}li{display:flex;gap:12px;padding:11px 0;border-bottom:1px solid var(--line)}li:last-child{border:0}li.go{cursor:pointer}li.go:hover b{color:var(--accent)}li p{display:flex;gap:8px;align-items:center;flex-wrap:wrap}b{font-weight:580}.tx{white-space:pre-wrap;color:var(--ink-2);overflow-wrap:anywhere}small{color:var(--ink-3);font-size:12.500px}
     .ic{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--sunk);color:var(--ink-2);flex:none}[data-t=call]{background:var(--busy-bg);color:var(--busy)}[data-t=order]{background:var(--ring-bg);color:var(--ring)}[data-t=message]{background:var(--free-bg);color:var(--free)}[data-t=deal]{background:var(--accent-soft);color:var(--accent)}[data-t=ticket]{background:var(--wrap-bg);color:var(--wrap)}
@@ -96,8 +98,6 @@ export class Person {
   others = signal<Row[]>([]); d = signal<Row | null>(null); kind = signal(''); text = signal(''); form = signal<Row | null>(null); ticket = signal(false); callId = signal<number | null>(null);
   crm = !!this.api.def('meetings'); writes = this.api.can('contacts.edit') && !!this.api.def('email_texts'); write = signal(false); texts = this.api.can('contacts.edit') && this.api.mod('outreach'); sms = signal(false); mail = signal<Row | null>(null); slots = signal(false); meeting = signal<number | null>(null); day = day;
   meet(c: Row) { const t = Math.ceil((Date.now() + 36e5) / 18e5) * 18e5; this.form.set({ res: 'meetings', pre: { title: c['name'], contact_id: c['id'], contact_id_label: c['name'], user_id: this.api.me()?.['id'], starts_at: new Date(t).toISOString(), ends_at: new Date(t + 18e5).toISOString() } }); }
-  async emails(on: boolean) { if (await this.ui.run(this.api.put(`/contacts/${this.id()}/emails`, { on }).then(() => true), on ? 'Automatic emails are allowed again.' : 'No more automatic emails.')) this.load(); }
-  async smses(on: boolean) { if (await this.ui.run(this.api.put(`/contacts/${this.id()}/texts`, { on }).then(() => true), on ? 'Texts are allowed again.' : 'No more texts of campaigns.')) this.load(); }
   async unsend(m: Row) { if (await this.ui.run(this.api.del('/email/' + m['id']).then(() => true), 'It will not be sent.')) { this.mail.set(null); this.load(); } }
   icon = ICON; tone = tone; edit = this.api.can('contacts.edit'); stages = ['new', 'contacted', 'qualified', 'customer', 'lost'];
   kinds = computed(() => ['', ...new Set<string>((this.d()?.['items'] ?? []).map((i: Row) => i['type']))]);

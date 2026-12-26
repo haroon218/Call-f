@@ -24,7 +24,7 @@ exports.api = (p, method, url, body) => p.evaluate(async ([m, u, b]) => {
   const r = await fetch('/api' + u, { method: m, headers: { Authorization: 'Bearer ' + t }, body: b ? JSON.stringify(b) : undefined }); const j = await r.json().catch(() => null); if (!r.ok) throw new Error(u + ' ' + r.status + ' ' + JSON.stringify(j)); return j;
 }, [method, url, body]);
 exports.callIn = (number, does, from) => execFileSync(B + '/tests/world/call.sh', [number, does, from]);
-exports.sql = (q) => execFileSync('psql', [fs.readFileSync(B + '/run/dev.env', 'utf8').match(/^DB_SYS_URL=(.*)$/m)[1].replace(/^['"]|['"]$/g, '').split('?')[0], '-Atc', q]).toString().trim();
+exports.sql = (q) => { try { return execFileSync('psql', [fs.readFileSync(B + '/run/dev.env', 'utf8').match(/^DB_SYS_URL=(.*)$/m)[1].replace(/^['"]|['"]$/g, '').split('?')[0], '-Atc', q], { stdio: ['ignore', 'pipe', 'pipe'] }).toString().trim(); } catch (e) { throw new Error('SQL: ' + (e.stderr ?? '')); } }; // the message of node would show the address with the password
 exports.pbx = (c) => execFileSync('asterisk', ['-C', B + '/run/etc/asterisk.conf', '-rx', c]).toString();
 /** A new automation with one step, open for editing. The card of the step is returned. */
 exports.autoStep = async (a, step, start) => {

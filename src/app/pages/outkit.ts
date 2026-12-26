@@ -17,7 +17,7 @@ export const STATE: Record<string, [string, string]> = { draft: ['Draft', ''], s
 export const DATES: [string, string][] = [['meeting', 'A meeting with your team'], ['booking', 'A booking from the chat or the phone'], ['payment', 'A payment that is still open'], ['quote', 'The last day of a quote'], ['deal', 'The day a deal should close'], ['joined', 'The day somebody became a contact']];
 /** What a reminder says when it starts. */
 export const ACTS: [string, string][] = [['yes', 'Yes, agrees'], ['no', 'No, does not want it'], ['agent', 'Talk to an agent'], ['sms', 'Send them a text'], ['repeat', 'Hear it again'], ['stop', 'Never call again']];
-export const VALUES: [string, string][] = [['first_name', 'First name'], ['name', 'Full name'], ['company', 'Your company'], ['city', 'City'], ['organization', 'Their company']];
+export const VALUES: [string, string][] = [['first_name', 'First name'], ['name', 'Full name'], ['company', 'Your company'], ['city', 'City'], ['organization', 'Their company'], ['choice_link', 'Link to the choice page']];
 export const DATEVALUES: [string, string][] = [['title', 'What it is about'], ['date', 'Date'], ['time', 'Time'], ['amount', 'Amount'], ['link', 'Link']];
 
 /** Puts a value like {{first_name}} into the text at the cursor. */

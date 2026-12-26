@@ -30,7 +30,8 @@ const GUESS: Record<string, RegExp> = { name: /^(full.?)?name|customer|contact$/
         <div class="stack"><p class="muted">Check which column goes where.</p>
           @for (k of fields(); track k) { <div class="m"><label [for]="'m-' + k">{{ names()[k] || says[k] || words(k) }}</label><select class="in" [id]="'m-' + k" [ngModel]="map()[k] ?? ''" (ngModelChange)="put(k, $event)"><option value="">Not in the file</option>@for (h of head(); track $index) { <option [value]="h">{{ h }}</option> }</select><span class="faint cut">{{ sample(k) }}</span></div> }
           @if (others().length && tagged()) { <p class="note">Also kept with each person: {{ others().join(', ') }}</p> }
-          @if (tagged()) { <label class="field"><span>Tag for everyone in this file</span><input class="in" [(ngModel)]="tag" placeholder="For example expo-2026"></label> }
+          @if (tagged()) { <label class="field"><span>Tag for everyone in this file</span><input class="in" [(ngModel)]="tag" placeholder="For example expo-2026"></label>
+            @if (offers()) { <div class="field"><span>Did these people agree to get offers from you?</span><div class="row wrap">@for (w of [['email', 'Yes, by email'], ['sms', 'Yes, by SMS'], ['whatsapp', 'Yes, on WhatsApp']]; track w[0]) { <label class="row"><input type="checkbox" [checked]="agreed().includes(w[0])" (change)="tick(w[0])">{{ w[1] }}</label> }</div></div>@if (agreed().length) { <label class="field"><span>Where and when did they agree?</span><input class="in" [(ngModel)]="from" placeholder="Newsletter of our old shop, 2024"><small class="help">It goes into the consent record. People who said no before stay out.</small></label> } } }
           <ng-content />
           @if (error()) { <p class="err">{{ error() }}</p> }
         </div>
@@ -44,7 +45,7 @@ export class Import {
   private api = inject(Api); private ui = inject(Ui); words = words;
   title = input('Import contacts'); path = input('/contacts/import'); fields = input(['name', 'phone', 'email', 'organization', 'job_title', 'city', 'address', 'alt_phone']); tagged = input(true); extra = input<Row>({}); need = input<string[]>([]);
   close = output<void>(); imported = output<void>();
-  head = signal<string[]>([]); rows = signal<string[][]>([]); map = signal<Row>({}); done = signal<Row | null>(null); busy = signal(false); error = signal(''); tag = ''; private csv = '';
+  head = signal<string[]>([]); rows = signal<string[][]>([]); map = signal<Row>({}); done = signal<Row | null>(null); busy = signal(false); error = signal(''); tag = ''; from = ''; agreed = signal<string[]>([]); offers = computed(() => this.path() === '/contacts/import' && this.api.mod('outreach|meta')); private csv = '';
   others = computed(() => this.head().filter((h) => h && !Object.values(this.map()).includes(h)));
   async read(f?: File) {
     if (!f) return;
@@ -55,6 +56,7 @@ export class Import {
   }
   ready = () => (this.need().length ? this.need().every((k) => k.split('|').some((x) => this.map()[x])) : !!(this.map()['phone'] || this.map()['name']));
   put(k: string, v: string) { this.map.update((m) => ({ ...m, [k]: v })); }
+  tick(w: string) { this.agreed.update((l) => (l.includes(w) ? l.filter((x) => x !== w) : [...l, w])); }
   sample(k: string) { const i = this.head().indexOf(this.map()[k]); return i < 0 ? '' : this.rows().map((r) => r[i]).filter(Boolean).slice(0, 2).join(', '); }
-  async go() { this.busy.set(true); try { this.done.set((await this.api.post(this.path(), { csv: this.csv, map: this.map(), tag: this.tag, ...this.extra() })) ?? {}); this.imported.emit(); } catch (e) { this.error.set((e as Error).message); } this.busy.set(false); }
+  async go() { this.busy.set(true); try { this.done.set((await this.api.post(this.path(), { csv: this.csv, map: this.map(), tag: this.tag, ...(this.agreed().length ? { agreed: this.agreed(), agreed_from: this.from } : {}), ...this.extra() })) ?? {}); this.imported.emit(); } catch (e) { this.error.set((e as Error).message); } this.busy.set(false); }
 }
