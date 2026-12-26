@@ -4,6 +4,7 @@ import { inject } from '@angular/core';
 import { Api } from '../core/api';
 import { Row, words } from '../core/util';
 import { Pick, Words } from './basic';
+import { CouponPick } from './coupon';
 
 export const DOES: [string, string][] = [['add_tag', 'Add a tag'], ['set_stage', 'Change the stage'], ['add_score', 'Add points to the lead score'], ['create_task', 'Create a task'], ['create_deal', 'Create a deal'], ['create_ticket', 'Open a ticket'], ['add_to_campaign', 'Add to a dialer campaign'], ['send_template', 'Send a WhatsApp template'], ['start_sequence', 'Start a message series'], ['notify', 'Notify someone'], ['send_email', 'Send an email'], ['send_sms', 'Send an SMS'], ['robo_call', 'Start a campaign on demand, for example a robo call']];
 /** What has to be there for an action. */
@@ -11,7 +12,7 @@ const NEEDS: Row = { create_deal: 'stages', create_ticket: 'tickets', add_to_cam
 
 /** One thing that Switchyard does by itself. Every change gives a new value. */
 @Component({
-  selector: 'sy-action', imports: [FormsModule, Pick, Words], changeDetection: ChangeDetectionStrategy.OnPush,
+  selector: 'sy-action', imports: [CouponPick, FormsModule, Pick, Words], changeDetection: ChangeDetectionStrategy.OnPush,
   template: `@let x = value();
     @if (!bare()) { <div class="row"><select class="in grow" aria-label="Action" [ngModel]="x['type']" (ngModelChange)="put({ type: $event })">@for (d of does(); track d[0]) { <option [value]="d[0]">{{ d[1] }}</option> }</select><ng-content /></div> }
     @if (['add_tag','create_task','create_deal','create_ticket','notify'].includes(x['type'])) { <input class="in" [placeholder]="x['type'] === 'add_tag' ? 'Tag' : x['type'] === 'notify' ? 'Message, for example {{name}} called' : 'Title, for example Call {{name}}'" aria-label="Text" [ngModel]="x['text']" (ngModelChange)="put({ text: $event })"> }
@@ -29,6 +30,7 @@ const NEEDS: Row = { create_deal: 'stages', create_ticket: 'tickets', add_to_cam
       @case ('send_email') { <select class="in" aria-label="Who gets it" [ngModel]="x['to']" (ngModelChange)="put({ to: $event })"><option [ngValue]="undefined" hidden>Who gets it</option><option value="contact">The contact</option><option value="person">A person of your team</option><option value="address">Another address</option></select>
         @if (x['to'] === 'person') { <sy-pick ref="users" placeholder="Person" label="Person" [value]="x['user_id']" (valueChange)="put({ user_id: $event })" /> } @if (x['to'] === 'address') { <input class="in" type="email" placeholder="name@example.com" aria-label="Address" [ngModel]="x['address']" (ngModelChange)="put({ address: $event })"> }
         <input class="in" placeholder="Subject, for example Thank you, {{ '{' + '{name}' + '}' }}" aria-label="Subject" [ngModel]="x['subject']" (ngModelChange)="put({ subject: $event })"><textarea class="in" rows="5" placeholder="Text. An empty line starts a new paragraph." aria-label="Text of the email" [ngModel]="x['text']" (ngModelChange)="put({ text: $event })"></textarea> } }
+    @if (['send_sms','send_email','send_template'].includes(x['type'])) { <sy-coupon [value]="x['coupon_id']" [text]="(x['subject'] ?? '') + ' ' + (x['text'] ?? '') + ' ' + (x['vars'] ?? []).join(' ')" (chosen)="put({ coupon_id: $event })" (put)="x['type'] === 'send_template' ? put({ vars: [...(x['vars'] ?? []), $event] }) : put({ text: ((x['text'] ?? '') + ' ' + $event).trim() })" /> }
     @if (['create_task','create_deal','create_ticket','notify'].includes(x['type'])) { <sy-pick ref="users" [placeholder]="x['type'] === 'notify' ? 'Everyone who supervises' : 'For: nobody yet'" label="Person" [value]="x['user_id']" (valueChange)="put({ user_id: $event })" /> }`,
   styles: ':host{display:grid;gap:8px;min-width:0}.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}',
 })

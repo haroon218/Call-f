@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, model, signal, untracked } from '@angular/core';
 import { DomSanitizer } from '@angular/platform-browser';
 import { Api } from '../core/api';
+import { COUPONVALUES } from '../kit/coupon';
 import { Row } from '../core/util';
 import { KIT } from '../kit';
 import { Phone } from './chatrules';
@@ -27,7 +28,7 @@ export const DATEVALUES: [string, string][] = [['title', 'What it is about'], ['
   styles: ':host{display:flex;flex-wrap:wrap;gap:5px;align-items:center;font-size:12.5px;color:var(--ink-3)}button{border:1px solid var(--line);border-radius:6px;padding:2px 8px;color:var(--ink-2);background:var(--surface)}button:hover{border-color:var(--accent);color:var(--accent)}',
 })
 export class Put {
-  dates = input(false); to = input.required<HTMLInputElement | HTMLTextAreaElement>(); list = computed(() => (this.dates() ? [...DATEVALUES, ...VALUES] : VALUES));
+  dates = input(false); coupon = input(false); to = input.required<HTMLInputElement | HTMLTextAreaElement>(); list = computed(() => [...(this.coupon() ? COUPONVALUES : []), ...(this.dates() ? DATEVALUES : []), ...VALUES]);
   put(k: string) { const e = this.to(), a = e.selectionStart ?? e.value.length, b = e.selectionEnd ?? a, t = `{{${k}}}`; e.value = e.value.slice(0, a) + t + e.value.slice(b); e.focus(); e.setSelectionRange(a + t.length, a + t.length); e.dispatchEvent(new Event('input', { bubbles: true })); }
 }
 
@@ -36,14 +37,14 @@ const PARTS: [string, string, string][] = [['heading', 'Heading', 'edit'], ['tex
   selector: 'sy-mail-parts', imports: [...KIT, Put], changeDetection: ChangeDetectionStrategy.OnPush,
   template: `<ol>@for (b of value(); track $index; let i = $index) { <li><div class="hd"><b>{{ name(b['type']) }}</b><span class="grow"></span><button type="button" class="icon" [attr.aria-label]="'Move part ' + (i + 1) + ' up'" [disabled]="!i" (click)="move(i, -1)"><sy-icon name="undo" [size]="14" style="rotate:90deg" /></button><button type="button" class="icon" [attr.aria-label]="'Remove part ' + (i + 1)" (click)="drop(i)"><sy-icon name="x" [size]="15" /></button></div>
       @switch (b['type']) { @case ('heading') { <input class="in" #h [attr.aria-label]="'Heading ' + (i + 1)" placeholder="What is it about?" [ngModel]="b['text']" (ngModelChange)="set(i, { text: $event })"> }
-        @case ('text') { <textarea class="in" #t rows="5" [attr.aria-label]="'Text ' + (i + 1)" placeholder="Write here. An empty line starts a new paragraph." [ngModel]="b['text']" (ngModelChange)="set(i, { text: $event })"></textarea><sy-put [to]="t" [dates]="dates()" /> }
+        @case ('text') { <textarea class="in" #t rows="5" [attr.aria-label]="'Text ' + (i + 1)" placeholder="Write here. An empty line starts a new paragraph." [ngModel]="b['text']" (ngModelChange)="set(i, { text: $event })"></textarea><sy-put [to]="t" [dates]="dates()" [coupon]="coupon()" /> }
         @case ('button') { <div class="two"><input class="in" [attr.aria-label]="'Words on button ' + (i + 1)" placeholder="See the offer" [ngModel]="b['text']" (ngModelChange)="set(i, { text: $event })"><input class="in" type="url" [attr.aria-label]="'Address of button ' + (i + 1)" placeholder="https://" [ngModel]="b['url']" (ngModelChange)="set(i, { url: $event })"></div> }
         @case ('image') { <div class="two"><input class="in" type="url" [attr.aria-label]="'Address of picture ' + (i + 1)" placeholder="https://…/picture.jpg" [ngModel]="b['url']" (ngModelChange)="set(i, { url: $event })"><input class="in" [attr.aria-label]="'What picture ' + (i + 1) + ' shows'" placeholder="What it shows" [ngModel]="b['text']" (ngModelChange)="set(i, { text: $event })"></div> } }</li> }</ol>
     <div class="add"><span>Add</span>@for (p of parts; track p[0]) { <button type="button" class="btn small" (click)="add(p[0])"><sy-icon [name]="p[2]" [size]="14" />{{ p[1] }}</button> }</div>`,
   styles: 'ol{list-style:none;margin:0;padding:0;display:grid;gap:10px}li{border:1px solid var(--line);border-radius:10px;padding:8px 12px 12px;display:grid;gap:8px;background:var(--surface)}.hd{display:flex;align-items:center;gap:2px;font-size:12.5px;color:var(--ink-2)}.hd .icon:disabled{opacity:.3}.two{display:grid;grid-template-columns:1fr 1.3fr;gap:8px}.add{display:flex;flex-wrap:wrap;gap:7px;align-items:center;margin-top:10px;color:var(--ink-3);font-size:13px}@media(max-width:600px){.two{grid-template-columns:1fr}}',
 })
 export class MailParts {
-  value = model<Row[]>([]); dates = input(false); parts = PARTS; name = (t: string) => PARTS.find((p) => p[0] === t)?.[1] ?? t;
+  value = model<Row[]>([]); dates = input(false); coupon = input(false); parts = PARTS; name = (t: string) => PARTS.find((p) => p[0] === t)?.[1] ?? t;
   set(i: number, v: Row) { this.value.update((l) => l.map((b, n) => (n === i ? { ...b, ...v } : b))); }
   drop(i: number) { this.value.update((l) => l.filter((_, n) => n !== i)); }
   move(i: number, d: number) { this.value.update((l) => { const c = [...l]; [c[i], c[i + d]] = [c[i + d], c[i]]; return c; }); }
@@ -66,11 +67,11 @@ export class MailParts {
     .way{list-style:none;margin:0;padding:6px 16px;border:1px solid var(--line);border-radius:12px;background:var(--surface);width:100%}.way li{display:grid;grid-template-columns:26px 1fr;gap:10px;padding:11px 0;border-bottom:1px solid var(--line);align-items:start}.way li:last-child{border:0}.way b{display:block;font-size:13.5px}.way small{color:var(--ink-2);white-space:pre-wrap;overflow-wrap:anywhere}.way sy-icon{color:var(--accent);margin-top:2px}.k{margin-left:18px}kbd{width:24px;height:24px;border-radius:6px;border:1px solid var(--edge);display:grid;place-items:center;font:600 13px inherit;background:var(--ground)}`,
 })
 export class OutLook {
-  private api = inject(Api); private safe = inject(DomSanitizer); way = input.required<Way>(); content = input.required<Row>(); d = signal<Row | null>(null); private t: any; private n = 0;
+  private api = inject(Api); private safe = inject(DomSanitizer); way = input.required<Way>(); content = input.required<Row>(); coupon = input<number | null | undefined>(null); d = signal<Row | null>(null); private t: any; private n = 0;
   page = computed(() => (this.d()?.['html'] ? this.safe.bypassSecurityTrustHtml(this.d()!['html']) : null));
   said = computed(() => (this.content()['text'] ?? '').replace(/\{\{\s*first_name\s*\}\}/g, 'Ayesha').replace(/\{\{\s*name\s*\}\}/g, 'Ayesha Khan')); act = (a: string) => ACTS.find((x) => x[0] === a)?.[1] ?? a;
   does = (k: Row) => ({ yes: 'Saved as a yes', no: 'Saved as a no', agent: 'Goes into the queue ' + (this.content()['queue_label'] ?? ''), sms: 'Gets: ' + (k['text'] || 'nothing yet'), repeat: 'It starts again', stop: 'Onto the do-not-call list' } as Row)[k['action']] + (k['tag'] ? ', gets the tag ' + k['tag'] : '');
-  constructor() { effect((off) => { const way = this.way(), content = this.content(); untracked(() => { clearTimeout(this.t); if (way === 'call') return; const n = ++this.n; this.t = setTimeout(() => this.api.post('/outreach-preview', { channel: way, content: clean(content) }).then((r) => n === this.n && this.d.set(r), () => 0), 250); }); off(() => clearTimeout(this.t)); }); }
+  constructor() { effect((off) => { const way = this.way(), content = this.content(), coupon_id = this.coupon() ?? 0; untracked(() => { clearTimeout(this.t); if (way === 'call') return; const n = ++this.n; this.t = setTimeout(() => this.api.post('/outreach-preview', { channel: way, content: clean(content), coupon_id }).then((r) => n === this.n && this.d.set(r), () => 0), 250); }); off(() => clearTimeout(this.t)); }); }
 }
 /** Without the names that only the screen needs. */
 /** Without names that are only for the page, and without parts of an email that were left empty. */
