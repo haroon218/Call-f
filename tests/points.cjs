@@ -12,7 +12,7 @@ const cases = {
   },
   async person(a) {
     const k = L.sql("SELECT s.contact_id FROM contact_scores s JOIN contact_value v USING(contact_id) WHERE s.company_id=1 AND v.orders>2 ORDER BY (SELECT count(*) FROM contact_points p WHERE p.contact_id=s.contact_id) DESC,s.total DESC LIMIT 1"); await a.goto(L.URL + '/contacts/' + k); const b = a.locator('sy-points-box'); await b.locator('li').first().waitFor(); await a.waitForTimeout(500); await a.shot('77-contact');
-    const all = b.getByRole('button', { name: /^Show all/ }); if (await all.count()) await all.click(); const sum = (await b.locator('li b').allInnerTexts()).reduce((x, y) => x + +y, 0); const top = +(await b.locator('.top b').first().innerText()); L.ok(sum === top, sum + ' of ' + top + ': the reasons add up to the points'); L.ok(await b.getByText('As a customer').isVisible(), 'and what the person is worth');
+    const all = b.getByRole('button', { name: /^Show all/ }); if (await all.count()) { await all.click(); await all.waitFor({ state: 'detached' }); } const sum = (await b.locator('li b').allInnerTexts()).reduce((x, y) => x + +y, 0); const top = +(await b.locator('.top b').first().innerText()); L.ok(sum === top, sum + ' of ' + top + ': the reasons add up to the points'); L.ok(await b.getByText('As a customer').isVisible(), 'and what the person is worth');
     const g = await L.open('ayesha'); await g.goto(L.URL + '/contacts/' + k); await g.locator('sy-points-box li').first().waitFor(); L.ok(true, 'agents see it too'); await g.context().close();
   },
   async value(a, d) {

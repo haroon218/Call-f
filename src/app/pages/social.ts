@@ -58,7 +58,7 @@ export class PostEdit {
   async save() {
     const id = this.post()['id'], w = this.when(); if (w !== 'now' && !this.at() && w === 'later') return this.ui.say('Choose a time.', 'error');
     this.busy.set(true); const b = { ...this.f(), texts: Object.fromEntries(Object.entries(this.f().texts).filter(([k]) => this.f().accounts.includes(+k))), files: this.files().map((x) => x['id']), at: w === 'now' || !this.at() ? null : new Date(this.at()).toISOString(), draft: w === 'draft' };
-    const r = await this.ui.run(id ? this.api.put('/social/posts/' + id, b) : this.api.post('/social/posts', b), w === 'now' ? 'On its way.' : w === 'later' ? 'Scheduled.' : 'Draft saved.'); this.busy.set(false); if (r) this.closed.emit(true);
+    const r = await this.ui.run(id ? this.api.put('/social/posts/' + id, b) : this.api.post('/social/posts', b), undefined); this.busy.set(false); if (r) this.ui.say(r['waiting'] ? 'Somebody has to approve it first. They were told.' : w === 'now' ? 'On its way.' : w === 'later' ? 'Scheduled.' : 'Draft saved.'); if (r) this.closed.emit(true);
   }
   async drop() { if (await this.ui.confirm('Delete this post?', 'It is not published yet.', 'Delete')) { await this.ui.run(this.api.del('/social/posts/' + this.post()['id']).then(() => true), 'Deleted.'); this.closed.emit(true); } }
 }
