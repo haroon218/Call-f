@@ -21,7 +21,7 @@ const MEANS: Row = { full_name: 'Full name', first_name: 'First name', last_name
         <div class="nm"><div><b class="num">{{ x['month'] | money }}</b><small>leads in 30 days</small></div><div><b class="num">{{ x['leads'] | money }}</b><small>in all</small></div></div>
         @if (x['problem']) { <p class="note warn">{{ x['problem'] }} <small>{{ x['problem_at'] | ago }}</small></p> }
         <small>{{ state(x) }}</small>
-        @if (edit) { <div class="row wrap"><button class="btn small" (click)="connect(x)">Address and key</button><button class="btn small" (click)="match(x)">Match fields</button><button class="btn small quiet" (click)="open(x)">Change</button></div> }</article> }
+        @if (edit) { <div class="row wrap"><button class="btn small" (click)="connect(x)">Address and key</button><button class="btn small" (click)="match(x)">Match fields</button>@if (x['kind'] !== 'other') { <a class="btn small" routerLink="/ad-results" [queryParams]="{ setup: x['id'] }">Tell it about sales</a> }<button class="btn small quiet" (click)="open(x)">Change</button></div> }</article> }
       @empty { <div class="panel empty wide"><sy-icon name="plug" [size]="32" /><h3>No other network yet</h3><p>Connect the lead forms of Google Ads directly, and TikTok or LinkedIn through a tool such as Make or Zapier.</p></div> }</div>
       @if (l.length) { <p class="more"><a routerLink="/ad-leads">See all leads from ads</a></p> } } @else { <div class="skeleton" style="height:220px"></div> }</div>
 

@@ -1,9 +1,9 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
 import { Api } from '../core/api';
 import { Live } from '../core/live';
 import { Ui } from '../core/ui';
 import { Row } from '../core/util';
-import { KIT, Table } from '../kit';
+import { KIT } from '../kit';
 
 const HEADS = `.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:16px}.wide{grid-column:1/-1}article{display:grid;gap:12px;align-content:start}small{color:var(--ink-3);display:block}.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}.field .in{width:100%}section{border-top:1px solid var(--line);padding-top:14px;display:grid;gap:12px}h3{font-size:14px}@media(max-width:600px){.two,.cards{grid-template-columns:1fr}}`;
 
@@ -111,22 +111,4 @@ export class AdRules {
   async save(f: Row) { const b = Object.fromEntries(Object.keys(RULE).map((k) => [k, f[k]])); if (await this.ui.run((f['id'] ? this.api.patch('/r/ad_rules/' + f['id'], b) : this.api.post('/r/ad_rules', b)).then(() => true), 'Saved.')) { this.f_.set(null); this.load(); } }
   async flip(r: Row) { await this.ui.run(this.api.patch('/r/ad_rules/' + r['id'], { enabled: !r['enabled'] })); this.load(); }
   async drop(f: Row) { if (await this.ui.confirm('Delete this rule?', f['name'], 'Delete')) { await this.ui.run(this.api.del('/r/ad_rules/' + f['id']), 'Deleted.'); this.f_.set(null); this.load(); } }
-}
-
-/** Tells Meta which people from ads became customers. */
-@Component({
-  selector: 'sy-adresults', imports: KIT, changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `<div class="page"><div class="head"><div><h1>Results for Meta</h1><p>Tell Meta which people from your ads became good leads or bought something. Then it looks for more people like them, and not just for clicks.</p></div></div>
-    <div class="cards">@for (a of rows(); track a['id']) { <article class="panel pad"><div class="row"><sy-icon [name]="a['channel']" [size]="20" /><div class="grow"><h2>{{ a['name'] }}</h2><small>{{ a['channel'] === 'whatsapp' ? 'Chats that began with an ad' : 'Lead forms, and Messenger chats from ads' }}</small></div>@if (edit) { <button class="sw" role="switch" [attr.aria-checked]="!!a['results_since']" [attr.aria-label]="'Send results of ' + a['name']" (click)="flip(a)"><i></i></button> }</div>
-        @if (a['results_since']) { <div class="nm"><div><b class="num">{{ a['sent'] | money }}</b><small>results sent in 30 days</small></div>@if (+a['amount']) { <div><b class="num">{{ a['amount'] | money: a['currency'] }}</b><small>in sales</small></div> }</div>@if (a['failed']) { <p class="note warn">{{ a['failed'] }} could not be sent.</p> }<small>Dataset {{ a['dataset_id'] }}. You see the events in Meta Events Manager under this number.</small> } @else { <small>Off. Nothing is sent.</small> }</article> }
-      @empty { @if (rows()) { <div class="panel empty wide"><h3>Nothing to report from</h3><p>Connect a WhatsApp number or a Facebook page.</p></div> } }</div>
-    <p class="note" style="margin:16px 0">Meta gets the result, the time, the amount and the number that Meta itself gave the click or the lead. Names, phone numbers and what people wrote are not sent. People who did not come from an ad are never reported.</p>
-    <sy-table res="ad_results" heading="Sent results" /></div>`,
-  styles: HEADS + `.nm{display:flex;gap:28px}.nm b{font-size:24px;font-weight:640;line-height:1.1}`,
-})
-export class AdResults {
-  private api = inject(Api); private ui = inject(Ui); edit = this.api.can('ads.edit'); rows = signal<Row[] | null>(null); table = viewChild(Table);
-  constructor() { this.load(); }
-  load() { this.api.get('/ads/results').then((r) => this.rows.set(r.rows)).catch(this.ui.err); }
-  async flip(a: Row) { const on = !a['results_since']; if (on && !(await this.ui.confirm('Send results to Meta?', 'From now on Meta learns which people from your ads became good leads or bought something. Your privacy policy must say so.', 'Send results'))) return; await this.ui.run(this.api.post('/ads/results/' + a['id'], { on }), on ? 'Switched on.' : 'Switched off.'); this.load(); this.table()?.load(); }
 }
