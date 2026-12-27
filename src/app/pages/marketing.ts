@@ -130,7 +130,7 @@ export class MktCalendar {
   step(n: number) { this.at.update((m) => { const d = new Date(m + '-15T12:00Z'); d.setUTCMonth(d.getUTCMonth() + n); return d.toISOString().slice(0, 7); }); }
   grab(e: DragEvent, x: Row) { this.held = x; e.dataTransfer!.effectAllowed = 'move'; e.dataTransfer!.setData('text/plain', x['name'] ?? ''); }
   hover(e: DragEvent, d: string) { if (!this.held || d < this.today()) return; e.preventDefault(); this.over.set(d); }
-  async put(e: DragEvent, d: string) { e.preventDefault(); this.over.set(''); const x = this.held; this.held = null; if (!x || x['day'] === d) return; await this.ui.run(this.api.post('/marketing-calendar/move', { kind: x['kind'], id: x['id'], day: d }).then(() => true), 'Moved to ' + day(d) + '.'); this.load(); }
+  async put(e: DragEvent, d: string) { e.preventDefault(); this.over.set(''); const x = this.held; this.held = null; if (!x || x['day'] === d) return; await this.ui.run(this.api.post('/marketing-calendar/move', { kind: x['kind'], id: x['id'], day: d }).then(() => true), 'Moved to ' + day(d) + '.'); if (this.of(d).length >= 4) this.all.set(d); this.load(); }
 }
 
 /** What waits until somebody says yes, and what was decided. */
