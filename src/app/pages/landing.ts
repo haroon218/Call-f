@@ -4,6 +4,7 @@ import { Router } from '@angular/router';
 import { Api } from '../core/api';
 import { Ui } from '../core/ui';
 import { Row, pct } from '../core/util';
+import { Qr } from '../kit/qr';
 import { KIT } from '../kit';
 
 const PARTS: [string, string, string][] = [['hero', 'Big start', 'star'], ['heading', 'Heading', 'edit'], ['text', 'Text', 'list'], ['image', 'Picture', 'image'], ['button', 'Button', 'link'], ['points', 'Reasons', 'grid'], ['quote', 'Customer voice', 'chat'], ['questions', 'Questions', 'info'], ['form', 'Form', 'form']];
@@ -12,9 +13,9 @@ const slug = (t: string) => t.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(
 
 /** One page for one offer, with visits and entries. */
 @Component({
-  selector: 'sy-landings', imports: KIT, changeDetection: ChangeDetectionStrategy.OnPush,
+  selector: 'sy-landings', imports: [...KIT, Qr], changeDetection: ChangeDetectionStrategy.OnPush,
   template: `<div class="page"><div class="head"><div><h1>Landing pages</h1><p>One page for one offer. Send people there from an email, a text or an ad, and see how many leave their number.</p></div>@if (edit) { <a class="btn main" routerLink="/landing-pages/new"><sy-icon name="plus" [size]="16" />New page</a> }</div>
-    @if (rows(); as l) { @if (l.length) { <div class="panel grid-table"><table><thead><tr><th>Page</th><th>Address</th><th class="r">Visits</th><th class="r">Entries</th><th class="r">Of the visits</th><th>Online</th><th></th></tr></thead><tbody>@for (p of l; track p['id']) { <tr class="go" tabindex="0" [routerLink]="'/landing-pages/' + p['id']"><td><b>{{ p['name'] }}</b>@if (p['testing']) { <span class="tag accent">Test runs</span> }</td><td class="cut">/lp/{{ p['slug'] }}</td><td class="r num">{{ p['visits'] | money }}</td><td class="r num">{{ p['leads'] | money }}</td><td class="r num">{{ p['visits'] ? pct(p['leads'], p['visits']) + '%' : '–' }}</td><td (click)="$event.stopPropagation()"><button class="sw" role="switch" [disabled]="!edit" [attr.aria-checked]="p['enabled']" [attr.aria-label]="p['name'] + ' is online'" (click)="flip(p)"><i></i></button></td><td class="r" (click)="$event.stopPropagation()"><button class="btn small" (click)="ui.copy(url(p))"><sy-icon name="copy" [size]="14" />Address</button></td></tr> }</tbody></table></div> }
+    @if (rows(); as l) { @if (l.length) { <div class="panel grid-table"><table><thead><tr><th>Page</th><th>Address</th><th class="r">Visits</th><th class="r">Entries</th><th class="r">Of the visits</th><th>Online</th><th></th></tr></thead><tbody>@for (p of l; track p['id']) { <tr class="go" tabindex="0" [routerLink]="'/landing-pages/' + p['id']"><td><b>{{ p['name'] }}</b>@if (p['testing']) { <span class="tag accent">Test runs</span> }</td><td class="cut">/lp/{{ p['slug'] }}</td><td class="r num">{{ p['visits'] | money }}</td><td class="r num">{{ p['leads'] | money }}</td><td class="r num">{{ p['visits'] ? pct(p['leads'], p['visits']) + '%' : '–' }}</td><td (click)="$event.stopPropagation()"><button class="sw" role="switch" [disabled]="!edit" [attr.aria-checked]="p['enabled']" [attr.aria-label]="p['name'] + ' is online'" (click)="flip(p)"><i></i></button></td><td class="r" (click)="$event.stopPropagation()"><button class="btn small" (click)="ui.copy(url(p))"><sy-icon name="copy" [size]="14" />Address</button><sy-qr [url]="url(p)" [name]="p['name']" /></td></tr> }</tbody></table></div> }
       @else { <div class="panel empty"><sy-icon name="globe" [size]="32" /><h3>No pages yet</h3><p>Make a page for one offer. Entries become contacts, with the campaign that they came from.</p></div> } } @else { <div class="skeleton" style="height:240px"></div> }</div>`,
   styles: '.r{text-align:right}',
 })

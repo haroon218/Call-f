@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '
 import { Api } from '../core/api';
 import { Ui } from '../core/ui';
 import { Row, span, words } from '../core/util';
+import { Qr } from '../kit/qr';
 import { KIT } from '../kit';
 
 const FROM: Row = { api: 'website and API', leadads: 'lead ads', manual: 'added by hand', call: 'phone calls', order: 'orders', import: 'imports', whatsapp: 'WhatsApp', messenger: 'Messenger', instagram: 'Instagram' };
@@ -33,10 +34,10 @@ export class LeadRules {
 
 /** Public pages on which customers choose a time. */
 @Component({
-  selector: 'sy-booking-pages', imports: KIT, changeDetection: ChangeDetectionStrategy.OnPush,
+  selector: 'sy-booking-pages', imports: [...KIT, Qr], changeDetection: ChangeDetectionStrategy.OnPush,
   template: `<div class="page"><div class="head"><div><h1>Booking pages</h1><p>Send customers a link. They choose a free time, and the meeting is in the calendar of the right person.</p></div><button class="btn main" (click)="form.set({})"><sy-icon name="plus" [size]="16" />Add booking page</button></div>
     @if (rows(); as l) { <div class="g">@for (p of l; track p['id']) { <section class="panel"><header><h2>{{ p['name'] }}</h2>@if (!p['enabled']) { <span class="tag">Off</span> }</header><div class="pad stack"><p class="muted">{{ p['minutes'] }} minutes, {{ place[p['place']] }}. {{ p['people'].length }} {{ p['people'].length === 1 ? 'person' : 'people' }}, {{ p['how'] === 'guest' ? 'the guest chooses one' : 'shared fairly' }}.</p>
-          <div class="ad"><code class="cut">{{ url(p) }}</code><button class="btn small" (click)="ui.copy(url(p))"><sy-icon name="copy" [size]="15" />Copy</button></div><div class="two"><div><b class="num">{{ p['coming'] }}</b><small>coming</small></div><div><b class="num">{{ p['booked'] }}</b><small>booked in 30 days</small></div></div></div>
+          <div class="ad"><code class="cut">{{ url(p) }}</code><button class="btn small" (click)="ui.copy(url(p))"><sy-icon name="copy" [size]="15" />Copy</button><sy-qr [url]="url(p)" [name]="p['name']" /></div><div class="two"><div><b class="num">{{ p['coming'] }}</b><small>coming</small></div><div><b class="num">{{ p['booked'] }}</b><small>booked in 30 days</small></div></div></div>
           <footer><a class="btn small" [class.dead]="!p['enabled']" [href]="url(p)" target="_blank" rel="noopener"><sy-icon name="link" [size]="15" />Open</a><button class="btn small" (click)="code.set(p)"><sy-icon name="code" [size]="15" />Put on your site</button><span class="grow"></span><button class="btn small" (click)="form.set({ id: p['id'] })">Edit</button></footer></section> }
         @empty { <section class="panel empty"><h3>No booking page yet</h3><p>Customers book by themselves, day and night. They get an email with the time, a reminder, and a link to move it.</p><button class="btn main" (click)="form.set({})">Add booking page</button></section> }</div> } @else { <div class="skeleton" style="height:220px"></div> }</div>
     @if (form(); as f) { <sy-record res="booking_pages" [id]="f['id'] ?? null" [preset]="{ people: [api.me()?.['id']] }" [width]="620" (close)="form.set(null)" (saved)="load()" /> }

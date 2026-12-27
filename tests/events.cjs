@@ -58,6 +58,15 @@ const cases = {
     const id = L.sql("SELECT id FROM mkt_events WHERE company_id=1 AND name='Workshop: light at home' ORDER BY id LIMIT 1"); await a.goto(L.URL + '/events/' + id); await a.getByRole('button', { name: 'Invite by email' }).click(); await a.waitForURL(/email-campaigns\/\d+/); await a.waitForTimeout(500); L.ok(L.sql("SELECT content->'blocks'->1->>'event' FROM outreach WHERE name LIKE 'Invitation: Workshop%' ORDER BY id DESC LIMIT 1") === id, 'the invitation is ready');
     const g = await L.open('hamza'); await g.goto(L.URL + '/events'); await g.waitForTimeout(900); L.ok(!(await g.getByRole('button', { name: 'New event' }).count()), 'agents make no events'); await g.context().close();
   },
+  async code(a, d) {
+    const read = require('jsqr').default ?? require('jsqr'), id = L.sql("SELECT id FROM mkt_events WHERE company_id=1 AND state='open' ORDER BY id LIMIT 1"), s = L.sql("SELECT id FROM surveys WHERE company_id=1 ORDER BY id LIMIT 1");
+    for (const [at, want] of [['/events/' + id, /\/event\/\w+$/], ['/event-page', /\/events-of\//], ['/surveys/' + s, /\/survey\//], ['/landing-pages', /\/lp\//], ['/booking-pages', /\/book\//]]) {
+      await a.goto(L.URL + at); await a.getByRole('button', { name: 'QR code' }).first().click(); await d.locator('svg[role=img]').waitFor(); if (at === '/events/' + id) { await a.waitForTimeout(300); await a.shot('83-qr'); }
+      const [f] = await Promise.all([a.waitForEvent('download'), d.getByRole('button', { name: 'Save as picture' }).click()]), png = require('fs').readFileSync(await f.path()).toString('base64'), url = await d.locator('code').innerText();
+      const x = await a.evaluate(async (b) => { const i = new Image(); i.src = 'data:image/png;base64,' + b; await i.decode(); const c = document.createElement('canvas'); c.width = c.height = 480; const g = c.getContext('2d'); g.drawImage(i, 0, 0, 480, 480); return { w: 480, h: 480, d: [...g.getImageData(0, 0, 480, 480).data] }; }, png); const got = read(new Uint8ClampedArray(x.d), x.w, x.h)?.data;
+      L.ok(got === url && want.test(got), `the saved picture leads to ${got}`); const [v] = await Promise.all([a.waitForEvent('download'), d.getByRole('button', { name: 'Save for printing' }).click()]); L.ok(/\.svg$/.test(v.suggestedFilename()), v.suggestedFilename());
+    }
+  },
   async phone(a, d) {
     await a.setViewportSize({ width: 390, height: 844 }); const id = L.sql("SELECT id FROM mkt_events WHERE company_id=1 AND name='An evening with the designer' ORDER BY id LIMIT 1");
     for (const p of ['/events', '/events/' + id, '/event-people', '/event-door', '/event-page', '/reports/events']) { await a.goto(L.URL + p); await a.locator('.panel, tbody tr').first().waitFor(); await a.waitForTimeout(500); await wide(a); if (p === '/events/' + id) await a.shot('82-phone'); }

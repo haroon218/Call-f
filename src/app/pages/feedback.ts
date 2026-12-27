@@ -5,6 +5,7 @@ import { Api } from '../core/api';
 import { Live } from '../core/live';
 import { Ui } from '../core/ui';
 import { Row, money, pct } from '../core/util';
+import { Qr } from '../kit/qr';
 import { KIT } from '../kit';
 import { CHARTS } from '../kit/charts';
 import { Questions } from '../kit/questions';
@@ -116,7 +117,7 @@ export class Surveys {
 
 /** One survey: the result, how it changes, and what people answered to each question. */
 @Component({
-  selector: 'sy-survey-page', imports: [...KIT, ...CHARTS, SurveyEdit, Moods], changeDetection: ChangeDetectionStrategy.OnPush,
+  selector: 'sy-survey-page', imports: [...KIT, ...CHARTS, Qr, SurveyEdit, Moods], changeDetection: ChangeDetectionStrategy.OnPush,
   template: `<div class="page">@if (d(); as d) { @let v = d['survey']; @let t = d['totals']; <div class="head"><div><a class="back" routerLink="/surveys"><sy-icon name="left" [size]="14" />Surveys</a><h1>{{ v.name }}@if (!v.enabled) { <span class="tag">Off</span> }</h1><p>{{ line(v) }}</p></div><div class="row wrap"><div class="seg">@for (x of [[30, '30 days'], [90, '90 days'], [365, 'One year']]; track x[0]) { <button type="button" [class.on]="days() === x[0]" (click)="days.set(+x[0])">{{ x[1] }}</button> }</div>
         @if (edit) { <button class="btn" (click)="asking.set(true)"><sy-icon name="send" [size]="15" />Ask somebody</button><button class="btn main" (click)="form.set(v)"><sy-icon name="edit" [size]="15" />Change</button> }</div></div>
       <div class="tiles"><div class="panel big"><span>{{ v.kind === 'recommend' ? 'Would recommend you' : 'Are happy' }}</span><b class="num">{{ result(v.kind, t.score) }}</b><sy-moods [r]="t" /></div><div class="panel"><span>Answers</span><b class="num">{{ t.answers | money }}</b><small>{{ t.asked ? pct(t.asked_done, t.asked) + '% of ' + t.asked + ' who were asked' : 'nobody was asked yet' }}</small></div>
@@ -127,7 +128,7 @@ export class Surveys {
           @if ($index === firstText() && sum()) { <div class="sum"><b>What {{ sum()!['answers'] }} people wrote, summed up by the AI</b><p>{{ sum()!['text'] }}</p></div> }
           @if (!q.rows.length) { <p class="pad faint">Nobody answered this yet.</p> } @else if (q.type === 'text') { <ul class="says">@for (r of q.rows; track r.id) { <li><i [class]="r.mood"></i><div><p>{{ r.text }}</p><small>{{ r.name || 'Somebody' }}, {{ r.at | ago }}</small></div></li> }</ul> } @else { <div class="pad"><sy-hbars [rows]="q.rows" /></div> }</section> }
       <div class="g"><section class="panel"><header><h2>By person</h2></header>@if (d['people'].length) { <div class="grid-table"><table><thead><tr><th>Name</th><th class="r">Answers</th><th class="r">Result</th><th class="r">Unhappy</th></tr></thead><tbody>@for (r of d['people']; track r.name) { <tr><td><b>{{ r.name }}</b></td><td class="r num">{{ r.n }}</td><td class="r num">{{ result(v.kind, r.score) }}</td><td class="r num">{{ r.bad }}</td></tr> }</tbody></table></div> } @else { <p class="pad faint">When a survey asks after calls, tickets, meetings or orders from the chat, you see here whom customers talk about.</p> }</section>
-        <section class="panel"><header><h2>Where to ask</h2></header><div class="pad ways"><p>Put the survey into an email campaign, a message series or an automation. Or share this link, for example as a QR code on the receipt:</p><div class="row"><input class="in" readonly aria-label="Link of the survey" [value]="d['link']"><button class="btn small" (click)="ui.copy(d['link'])">Copy</button></div>@if (d['why'].length) { <h3>Why some were not asked</h3><sy-hbars [rows]="d['why']" color="var(--ring)" /> }</div></section></div>
+        <section class="panel"><header><h2>Where to ask</h2></header><div class="pad ways"><p>Put the survey into an email campaign, a message series or an automation. Or share this link, for example as a QR code on the receipt:</p><div class="row"><input class="in" readonly aria-label="Link of the survey" [value]="d['link']"><button class="btn small" (click)="ui.copy(d['link'])">Copy</button><sy-qr [url]="d['link']" [name]="v.name" /></div>@if (d['why'].length) { <h3>Why some were not asked</h3><sy-hbars [rows]="d['why']" color="var(--ring)" /> }</div></section></div>
       @if (edit) { <button class="lnk del" (click)="drop(v)">Delete this survey and its answers</button> } } @else { <div class="skeleton" style="height:300px"></div> }</div>
   @if (form(); as f) { <sy-survey-edit [start]="f" (done)="form.set(null); $event && load()" /> }
   @if (asking()) { <sy-drawer [mid]="true" [width]="420" title="Ask somebody" (close)="asking.set(false)"><div class="field"><span>Contact</span><sy-pick ref="contacts" label="Contact" placeholder="Search by name or number" [value]="who()" (chosen)="who.set($event?.['id'] ?? null)" /></div><ng-container foot><button class="btn main" [disabled]="!who() || busy()" (click)="ask()">Send now</button></ng-container></sy-drawer> }`,
