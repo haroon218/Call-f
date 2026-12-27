@@ -25,6 +25,12 @@ export class Live {
     ref?.onDestroy(off);
     return off;
   }
+  /** Loads again shortly after one of these lists changed. Many changes at once are one, and nothing happens after the page was left. */
+  soon(lists: string[], fn: () => void, ref: DestroyRef, ms = 800) {
+    let t: any;
+    this.on('changed', (e) => { if (lists.includes(e?.res)) { clearTimeout(t); t = setTimeout(fn, ms); } }, ref);
+    ref.onDestroy(() => clearTimeout(t));
+  }
   private close() { clearTimeout(this.timer); const w = this.ws; this.ws = undefined; w?.close(); this.up.set(false); }
   private open() {
     if (this.ws || !this.api.token) return;

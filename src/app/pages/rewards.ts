@@ -66,7 +66,7 @@ export class Rewards {
   titles: Row = { orders: 'Points for orders', friends: 'Friends', page: 'What customers see', team: 'Points by hand', way: 'A way to get points' };
   free = computed<Row[]>(() => (this.d()?.['acts'] ?? []).filter((a: Row) => !this.d()!['ways'].some((w: Row) => w['act'] === a['key'])));
   tiles = computed(() => { const t = this.d()!['totals'], b = +this.d()!['worth'].best, m = this.d()!['money']; return [['Members', money(t.members), '', '/reward-members'], ['Points they can use', money(t.open), b ? `worth up to ${m} ${short(t.open * b)}` : '', '/reward-members'], ['Points that wait', money(t.waiting), 'for orders on the way', '/reward-history'], ['Gifts to hand over', money(t.hand_over), '', '/reward-history'], ['Friends to look at', money(t.look_at), '', '/reward-friends']]; });
-  constructor() { this.load(); let t: any; inject(Live).on('changed', (e) => { if (e.res === 'reward_members') { clearTimeout(t); t = setTimeout(() => this.load(), 1200); } }, inject(DestroyRef)); }
+  constructor() { this.load(); inject(Live).soon(['reward_members'], () => this.load(), inject(DestroyRef), 1200); }
   load() { return this.api.get('/rewards').then((d) => this.d.set(d)).catch(this.ui.err); }
   private act = (k: string): Row => this.d()!['acts'].find((a: Row) => a['key'] === k) ?? { name: k, help: '' }; name = (k: string) => this.act(k)['name']; help = (k: string) => this.act(k)['help']; once = (k: string) => ['join', 'first', 'birthday', 'profile'].includes(k);
   often = (w: Row) => (this.once(w['act']) ? this.help(w['act']) : w['at_most'] === 1 ? 'Once in a year.' : `At most ${w['at_most']} times in a year.`);

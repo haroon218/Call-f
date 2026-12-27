@@ -47,7 +47,7 @@ export class Points {
   names = computed<Row>(() => Object.fromEntries((this.d()?.['acts'] ?? []).map((a: Row) => [a['key'], a['label']])));
   parts = computed<[string, Row[]][]>(() => { const m = new Map<string, Row[]>(); for (const a of this.d()?.['acts'] ?? []) m.set(a.part, [...(m.get(a.part) ?? []), a]); return [...m]; });
   levels = computed(() => { const l = this.d()!['levels'] ?? {}, s = this.d()!['setup'] ?? { warm: 30, hot: 60 }; return [{ key: 'hot', name: 'Hot', n: l.hot ?? 0, about: `${s.hot} points or more` }, { key: 'warm', name: 'Warm', n: l.warm ?? 0, about: `${s.warm} to ${s.hot - 1} points` }, { key: 'cold', name: 'Cold', n: Math.max(0, (l.people ?? 0) - (l.hot ?? 0) - (l.warm ?? 0)), about: `less than ${s.warm}` }]; });
-  constructor() { this.load(); let t: any; inject(Live).on('changed', (e) => { if (e.res === 'point_rules') { clearTimeout(t); t = setTimeout(() => this.load(), 1500); } }, inject(DestroyRef)); }
+  constructor() { this.load(); inject(Live).soon(['point_rules'], () => this.load(), inject(DestroyRef), 1500); }
   load() { return this.api.get('/points').then((d) => this.d.set(d)).catch(this.ui.err); }
   private soon() { this.load(); setTimeout(() => this.load(), 2500); }
   of = (k: string): Row[] => this.d()!['rules'].filter((r: Row) => r['kind'] === k); detail = (k: string) => this.d()!['acts'].find((a: Row) => a['key'] === k)?.['detail'];

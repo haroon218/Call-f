@@ -16,7 +16,7 @@ const COLORS = `[data-c='1']{--c:var(--s1)}[data-c='2']{--c:var(--s2)}[data-c='3
 const BAR = `.mt{height:7px;border-radius:4px;background:var(--sunk);overflow:hidden;display:block}.mt i{display:block;height:100%;border-radius:4px;background:var(--accent)}.mt.near i{background:var(--ring)}.mt.over i{background:var(--bad)}`;
 const TILES = `.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:12px;margin-bottom:16px}.tiles .panel{padding:14px 16px;display:grid;gap:2px;align-content:start}.tiles span{color:var(--ink-2);font-size:13px}.tiles b{font-size:25px;font-weight:640;letter-spacing:-.02em}.tiles small{color:var(--ink-3);font-size:12.5px}.minus{color:var(--bad)}`;
 /** Where one can look at a thing that a plan or a report names. */
-export function placeOf(p: Row): string { const k = p['kind'], id = p['ref'] ?? p['id'], w = p['way']; return k === 'campaign' ? `/${w === 'sms' ? 'sms-campaigns' : w === 'call' ? 'robo-calls' : 'email-campaigns'}/${id}` : ({ broadcast: '/broadcasts', series: '/message-series', ad: '/ads', post: '/posts', link: '/chat-links', form: '/website-forms', coupon: '/coupons' } as Row)[k] ?? ''; }
+export function placeOf(p: Row): string { const k = p['kind'], id = p['ref'] ?? p['id'], w = p['way']; return k === 'campaign' ? `/${w === 'sms' ? 'sms-campaigns' : w === 'push' ? 'push-campaigns' : w === 'call' ? 'robo-calls' : 'email-campaigns'}/${id}` : ({ broadcast: '/broadcasts', series: '/message-series', ad: '/ads', post: '/posts', link: '/chat-links', form: '/website-forms', coupon: '/coupons', event: '/events/' + id } as Row)[k] ?? ''; }
 /** What is left after the goods and the marketing are paid. */
 const profit = (p: Row, margin: number) => (+p['amount'] || 0) * margin / 100 - (+p['spent'] || 0);
 const goalOf = (p: Row) => (p['goal'] === 'sales' ? p['amount'] : p['goal'] === 'orders' ? p['orders'] : p['leads']);
@@ -40,13 +40,13 @@ const goalName: Row = { sales: 'sales', orders: 'orders', leads: 'new contacts' 
 export class Plans {
   private api = inject(Api); private ui = inject(Ui); private router = inject(Router); edit = this.api.can(EDIT); d = signal<Row | null>(null); form = signal<Row | null>(null); tune = signal(false); pct = pct; num = num; sh = (n: number) => short(Math.round(n)); goals = goalName; goalOf = goalOf;
   groups = computed(() => ([['running', 'Running now'], ['coming', 'Coming'], ['over', 'Over']] as const).map(([k, n]) => [k, n, this.d()!['plans'].filter((p: Row) => p['state'] === k)] as [string, string, Row[]]).filter((g) => g[2].length));
-  constructor() { this.load(); let t: any; inject(Live).on('changed', (e) => { if (['mkt_plans', 'mkt_costs'].includes(e.res)) { clearTimeout(t); t = setTimeout(() => this.load(), 900); } }, inject(DestroyRef)); }
+  constructor() { this.load(); inject(Live).soon(['mkt_plans', 'mkt_costs'], () => this.load(), inject(DestroyRef), 900); }
   load() { return this.api.get('/marketing-plans').then((d) => this.d.set(d)).catch(this.ui.err); }
   span = (p: Row) => day(p['starts']) + ' to ' + day(p['ends']); gain = (p: Row) => profit(p, this.d()!['setup'].margin); cap = (a: number, b: number) => Math.min(100, Math.max(0, (a / b) * 100));
   made(r: any) { this.form.set(null); const id = r?.['id'] ?? r; if (id) this.router.navigateByUrl('/marketing-plans/' + id); else this.load(); }
 }
 
-const KINDS: [string, string][] = [['campaign', 'Email, SMS and robo calls'], ['broadcast', 'WhatsApp broadcasts'], ['series', 'Message series'], ['ad', 'Ads'], ['post', 'Posts'], ['link', 'Chat links'], ['form', 'Forms'], ['coupon', 'Coupons'], ['utm', 'Names in the address (utm_campaign)'], ['source', 'Website sources']];
+const KINDS: [string, string][] = [['campaign', 'Email, SMS and robo calls'], ['broadcast', 'WhatsApp broadcasts'], ['series', 'Message series'], ['ad', 'Ads'], ['post', 'Posts'], ['link', 'Chat links'], ['form', 'Forms'], ['coupon', 'Coupons'], ['event', 'Events'], ['utm', 'Names in the address (utm_campaign)'], ['source', 'Website sources']];
 
 /** One plan: what is in it, what each part costs and brings, and how it goes from day to day. */
 @Component({
@@ -82,7 +82,7 @@ export class Plan {
     t.push({ name: 'Profit in ' + c, value: num(g), bad: g < 0, about: s.margin < 100 ? `${s.margin}% of the sales, less the costs` : 'sales less costs' }, { name: 'New contacts', value: num(p['leads']), about: p['leads'] && p['spent'] ? `${num(p['spent'] / p['leads'])} ${c} each` : '' });
     if (p['spent']) t.push({ name: 'Each 1 spent brings', value: (p['amount'] / p['spent']).toFixed(1), about: 'in sales' }); return t; });
   found = computed(() => { const q = this.q().toLowerCase(); return KINDS.map(([k, n]) => [k, n, this.list()!.filter((x) => x['kind'] === k && x['plan_id'] !== +this.id() && (x['name'] ?? '').toLowerCase().includes(q)).slice(0, 40)] as [string, string, Row[]]).filter((g) => g[2].length); });
-  constructor() { effect(() => { this.id(); untracked(() => this.load()); }); let t: any; inject(Live).on('changed', (e) => { if (['mkt_plans', 'mkt_costs'].includes(e.res)) { clearTimeout(t); t = setTimeout(() => this.load(), 900); } }, inject(DestroyRef)); }
+  constructor() { effect(() => { this.id(); untracked(() => this.load()); }); inject(Live).soon(['mkt_plans', 'mkt_costs'], () => this.load(), inject(DestroyRef), 900); }
   load() { return this.api.get('/marketing-plans/' + this.id()).then((d) => this.d.set(d), (e) => { if (e.status === 404) { this.d.set(null); this.gone.set(true); } else this.ui.err(e); }); }
   async choose() { const l = await this.ui.run(this.api.get(`/marketing-plans/${this.id()}/choices`)); if (l) { this.on.set(new Set()); this.q.set(''); this.list.set(l); } }
   flip(x: Row) { this.on.update((s) => { const n = new Set(s), k = x['kind'] + ' ' + x['ref']; if (!n.delete(k)) n.add(k); return n; }); }
@@ -124,8 +124,8 @@ export class MktCalendar {
   private by = computed(() => { const m = new Map<string, Row[]>(); for (const x of (this.d()?.['items'] ?? []).filter(this.fits)) m.set(x.day, [...(m.get(x.day) ?? []), x]); return m; });
   of = (d: string) => this.by().get(d) ?? []; open = computed<Row[]>(() => (this.d()?.['open'] ?? []).filter(this.fits)); special = (d: string): Row[] => (this.d()?.['special'] ?? []).filter((s: Row) => s['day'] <= d && s['until'] >= d); notes = (d: string): Row[] => (this.d()?.['notes'] ?? []).filter((s: Row) => s['day'] === d);
   colour = (x: Row) => this.d()?.['plans'].find((p: Row) => p['id'] === x['plan_id'])?.['color'] ?? null;
-  free = (x: Row) => x['state'] !== 'sent' && this.api.can(x['kind'] === 'campaign' ? 'outreach.edit' : 'meta.edit');
-  constructor() { effect(() => { this.days(); untracked(() => { this.all.set(''); this.load(); }); }); let t: any; inject(Live).on('changed', (e) => { if (['outreach', 'wa_broadcasts', 'posts', 'mkt_plans', 'mkt_days', 'mkt_checks'].includes(e.res)) { clearTimeout(t); t = setTimeout(() => this.load(), 900); } }, inject(DestroyRef)); }
+  free = (x: Row) => x['state'] !== 'sent' && this.api.can(x['kind'] === 'campaign' ? 'outreach.edit' : x['kind'] === 'event' ? EDIT : 'meta.edit');
+  constructor() { effect(() => { this.days(); untracked(() => { this.all.set(''); this.load(); }); }); inject(Live).soon(['outreach', 'wa_broadcasts', 'posts', 'mkt_events', 'mkt_plans', 'mkt_days', 'mkt_checks'], () => this.load(), inject(DestroyRef), 900); }
   load() { const l = this.days(), n = ++this.n; return this.api.get(`/marketing-calendar?from=${l[0]}&to=${plusDays(l[l.length - 1], 1)}`).then((d) => n === this.n && this.d.set(d)).catch(this.ui.err); }
   step(n: number) { this.at.update((m) => { const d = new Date(m + '-15T12:00Z'); d.setUTCMonth(d.getUTCMonth() + n); return d.toISOString().slice(0, 7); }); }
   grab(e: DragEvent, x: Row) { this.held = x; e.dataTransfer!.effectAllowed = 'move'; e.dataTransfer!.setData('text/plain', x['name'] ?? ''); }
@@ -156,7 +156,7 @@ export class MktCalendar {
 export class Approvals {
   private api = inject(Api); private ui = inject(Ui); private router = inject(Router); edit = this.api.can(EDIT); d = signal<Row | null>(null); tune = signal(false); o_ = signal<Row | null>(null); o = this.o_.asReadonly(); err = signal(''); busy = signal(false); answer = ''; way = way; icon = wayIcon; place = placeOf; num = num;
   st: Record<string, [string, string]> = { approved: ['Approved', 'free'], returned: ['Sent back', 'ring'], withdrawn: ['Taken back', ''] };
-  constructor() { this.load().then(() => { const id = +(new URLSearchParams(location.search).get('id') ?? 0), c = this.d()?.['waiting'].find((x: Row) => x['id'] === id); if (c) this.look(c); }); let t: any; inject(Live).on('changed', (e) => { if (e.res === 'mkt_checks') { clearTimeout(t); t = setTimeout(() => this.load(), 500); } }, inject(DestroyRef)); }
+  constructor() { this.load().then(() => { const id = +(new URLSearchParams(location.search).get('id') ?? 0), c = this.d()?.['waiting'].find((x: Row) => x['id'] === id); if (c) this.look(c); }); inject(Live).soon(['mkt_checks'], () => this.load(), inject(DestroyRef), 500); }
   load() { return this.api.get('/marketing-checks').then((d) => this.d.set(d)).catch(this.ui.err); }
   async look(c: Row) { this.err.set(''); this.answer = ''; const o = await this.ui.run(this.api.get('/marketing-checks/' + c['id'])); if (o) this.o_.set(o); }
   buttons = (t: Row) => (t['buttons'] ?? []).map((b: Row) => b['text']);

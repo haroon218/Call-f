@@ -1,6 +1,6 @@
 // Websites: a small shop on another port loads the script in a real browser; then the pages of the panel. Usage: node tests/sites.cjs [case]
 const L = require('./lib.cjs'), http = require('http');
-const T = 'st' + Date.now().toString(36), PORT = 9900, SHOP = `http://localhost:${PORT}`; let pub = '', id = 0, form = '';
+const T = 'st' + Date.now().toString(36), PORT = 9902, SHOP = `http://localhost:${PORT}`; let pub = '', id = 0, form = '';
 const html = (path) => `<!doctype html><html lang="en"><head><title>${{ '/': 'Oslo shop', '/p/oslo': 'Oslo sofa', '/p/lamp': 'Lamp', '/thanks': 'Thank you', '/contact': 'Contact' }[path] ?? 'Page'}</title><meta name="viewport" content="width=device-width">
   <script>window.switchyard=window.switchyard||function(){(switchyard.q=switchyard.q||[]).push(arguments)}</script><script async src="${L.URL}/w/${pub}.js"></script>
   ${path === '/p/oslo' ? `<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Product","name":"Oslo sofa ${T}","sku":"${T}-1","image":["/oslo.jpg"],"offers":{"@type":"Offer","price":"89,000.00","priceCurrency":"PKR","availability":"https://schema.org/InStock"}}]}</script>` : ''}

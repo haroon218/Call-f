@@ -6,10 +6,11 @@ import { Row } from '../core/util';
 import { KIT } from '../kit';
 import { Phone } from './chatrules';
 
-export type Way = 'email' | 'sms' | 'call';
+export type Way = 'email' | 'sms' | 'push' | 'call';
 export const WAYS: Record<Way, { title: string; about: string; path: string; one: string; icon: string; empty: string }> = {
   email: { title: 'Email campaigns', about: 'Send news and offers to a customer group, and see who opened them and who bought.', path: '/email-campaigns', one: 'Email', icon: 'mail', empty: 'Write an email, choose a customer group, and send it now or later.' },
   sms: { title: 'SMS campaigns', about: 'Short texts to many customers. Answers come back to you, and STOP works by itself.', path: '/sms-campaigns', one: 'SMS', icon: 'chat', empty: 'Write a text, choose a customer group, and send it now or later.' },
+  push: { title: 'Notification campaigns', about: 'Short messages on the phone or computer of everybody who allowed them on your website, also visitors without a name.', path: '/push-campaigns', one: 'Notification', icon: 'bell', empty: 'Write a title and a line of text. It appears on the screen even when your website is closed.' },
   call: { title: 'Robo calls', about: 'The system calls, says your message, and does what the pressed key means.', path: '/robo-calls', one: 'Robo call', icon: 'phone', empty: 'Write what the call says, and what each key does.' },
 };
 export const KINDS: Record<string, string> = { campaign: 'Campaign', reminder: 'Reminder', demand: 'On demand' };
@@ -33,12 +34,25 @@ export class Put {
   put(k: string) { const e = this.to(), a = e.selectionStart ?? e.value.length, b = e.selectionEnd ?? a, t = `{{${k}}}`; e.value = e.value.slice(0, a) + t + e.value.slice(b); e.focus(); e.setSelectionRange(a + t.length, a + t.length); e.dispatchEvent(new Event('input', { bubbles: true })); }
 }
 
+/** How a notification looks on a phone and on a computer. Each system draws it in its own way. */
+@Component({
+  selector: 'sy-push-look', changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `<div class="scr"><small>{{ time }}</small><article><header><i>{{ mark() }}</i><span>{{ company }}</span><em>now</em></header><div class="b"><div><b>{{ title() || 'Your title' }}</b><p>{{ text() }}</p></div></div>@if (content()['image']; as src) { <img [src]="src" alt=""> }</article>
+      @if (two()) { <article><header><i>{{ mark() }}</i><span>Second version</span></header><div class="b"><div><b>{{ d()?.['title_b'] }}</b><p>{{ d()?.['text_b'] }}</p></div></div></article> }</div><p>Phones show about 45 letters of the title and 110 of the text. iPhones and Safari show no picture.</p>`,
+  styles: ':host{display:grid;gap:9px;width:100%}.scr{border-radius:14px;padding:26px 14px 90px;background:linear-gradient(165deg,#24335c,#475a8d 60%,#7d8db8);display:grid;gap:10px;box-shadow:var(--shadow)}.scr>small{color:#fff;font-size:38px;font-weight:300;text-align:center;margin-bottom:14px;font-variant-numeric:tabular-nums}article{background:rgb(255 255 255/.94);color:#141c30;border-radius:13px;padding:11px 13px;display:grid;gap:6px;min-width:0}header{display:flex;gap:7px;align-items:center;font-size:12px;color:#4b5670}header i{width:18px;height:18px;border-radius:5px;background:#1f4fd1;color:#fff;display:grid;place-items:center;font:600 11px system-ui}header span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}em{font-style:normal}.b b{font-size:14px;font-weight:620;display:block;overflow-wrap:anywhere}.b p{font-size:13.5px;line-height:1.4;white-space:pre-wrap;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}img{width:100%;max-height:150px;object-fit:cover;border-radius:8px}:host>p{font-size:12.5px;color:var(--ink-3)}',
+})
+export class PushLook {
+  private api = inject(Api); d = input<Row | null>(null); content = input.required<Row>(); company = this.api.company()?.name ?? 'Your company'; time = new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+  mark = () => this.company.slice(0, 1).toUpperCase(); title = computed(() => this.d()?.['title'] ?? this.content()['subject']); text = computed(() => this.d()?.['text'] ?? this.content()['text']); two = computed(() => !!(this.content()['subject_b'] || this.content()['text_b']));
+}
+
 /** What the customer sees: the real email from the server, the text on a phone, or the way of the call. */
 @Component({
-  selector: 'sy-out-look', imports: [...KIT, Phone], changeDetection: ChangeDetectionStrategy.OnPush,
+  selector: 'sy-out-look', imports: [...KIT, Phone, PushLook], changeDetection: ChangeDetectionStrategy.OnPush,
   template: `@switch (way()) {
     @case ('email') { <div class="mail"><div class="hd"><b class="cut">{{ d()?.['subject'] || 'No subject yet' }}</b><small class="cut">{{ content()['preview'] || 'to Ayesha Khan' }}</small></div>@if (page(); as p) { <div class="fr" [class.wide]="wide()"><iframe title="Preview of the email" sandbox="" [srcdoc]="p"></iframe></div> } @else { <p class="faint none">The email appears here while you write.</p> }</div><div class="as"><div class="seg"><button type="button" [class.on]="!wide()" (click)="wide.set(false)">Phone</button><button type="button" [class.on]="wide()" (click)="wide.set(true)">Computer</button></div>@if (people) { <sy-pick ref="contacts" label="See it as" placeholder="See it as a contact" [value]="who() || null" (chosen)="who.set($event?.['id'] ?? 0)" /> }</div> }
     @case ('sms') { <sy-phone [answer]="d()?.['text'] || 'Your text appears here.'" /><p class="faint cnt">@if (d(); as d) { {{ d['parts'] }} {{ d['parts'] === 1 ? 'part' : 'parts' }} for each person. A text of more than 160 letters, or 70 with other alphabets, costs more parts. }</p> }
+    @case ('push') { <sy-push-look [d]="d()" [content]="content()" /> }
     @case ('call') { <ol class="way"><li><sy-icon name="phone" [size]="15" /><div><b>The phone rings</b><small>{{ content()['caller_id'] ? 'from ' + content()['caller_id'] : 'from your usual number' }}</small></div></li>
       @if (content()['flow_id']) { <li><sy-icon name="flow" [size]="15" /><div><b>A call flow takes over</b><small>{{ content()['flow_label'] }}</small></div></li> } @else {
         <li><sy-icon name="volume" [size]="15" /><div><b>{{ content()['audio_id'] ? 'Your recording' : 'It says' }}</b><small>{{ content()['audio_id'] ? content()['audio_label'] : said() || 'Nothing yet' }}</small></div></li>
@@ -56,7 +70,7 @@ export class OutLook {
   constructor() { effect((off) => { const way = this.way(), content = this.content(), coupon_id = this.coupon() || null, contact_id = this.who(); untracked(() => { clearTimeout(this.t); if (way === 'call') return; const n = ++this.n; this.t = setTimeout(() => this.api.post('/outreach-preview', { channel: way, content: clean(content), coupon_id, contact_id }).then((r) => n === this.n && this.d.set(r), () => 0), 250); }); off(() => clearTimeout(this.t)); }); }
 }
 /** Without names that are only for the page, and without parts of an email that were left empty. */
-export const clean = (c: Row): Row => Object.fromEntries(Object.entries(c).map(([k, v]) => [k, k === 'blocks' && Array.isArray(v) ? v.filter((b: Row) => ['line', 'coupon', 'products'].includes(b['type']) || b['survey'] || b['text']?.trim() || b['url']?.trim() || b['cols']?.some((c: Row) => Object.values(c).some((x) => x))) : v] as [string, any]).filter(([k, v]) => !k.endsWith('_label') && v !== null && v !== undefined));
+export const clean = (c: Row): Row => Object.fromEntries(Object.entries(c).map(([k, v]) => [k, k === 'blocks' && Array.isArray(v) ? v.filter((b: Row) => ['line', 'coupon', 'products'].includes(b['type']) || b['survey'] || b['event'] || b['text']?.trim() || b['url']?.trim() || b['cols']?.some((c: Row) => Object.values(c).some((x) => x))) : v] as [string, any]).filter(([k, v]) => !k.endsWith('_label') && v !== null && v !== undefined));
 
 /** What each key of a robo call does. */
 @Component({

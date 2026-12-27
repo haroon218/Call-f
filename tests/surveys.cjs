@@ -51,5 +51,6 @@ const cases = {
   const want = process.argv.slice(2);
   for (const k of Object.keys(cases).filter((k) => !want.length || want.includes(k))) { const a = await L.open('admin'); console.log('- ' + k); await cases[k](a, a.locator('dialog[open]')).catch(async (e) => { await a.shot('79-FAIL-' + k); L.ok(false, k + ': ' + e.message.split('\n').slice(0, 4).join(' ')); }); await a.context().close(); }
   L.sql(`DELETE FROM surveys WHERE name='${T}'`);
+  for (let i = L.errors.length; i--;) if (/127\.0\.0\.1:9100\/open\.png/.test(L.errors[i])) L.errors.splice(i, 1); // the stand-in for Instagram has no https
   await L.done();
 })();

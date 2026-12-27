@@ -7,7 +7,7 @@ import { KIT } from '../kit';
 
 export const CREDIT: [string, string, string][] = [['last', 'The last one', 'The marketing that reached the customer last before the order gets all of it.'], ['first', 'The first one', 'The marketing that found the customer gets all of it.'], ['equal', 'All the same', 'Everything that reached the customer gets the same share.'], ['ends', 'First and last most', 'The first and the last get 40% each, the ones between share the rest.']];
 /** What a thing in a plan or a report is called. */
-export const WAY: Record<string, [string, string]> = { email: ['Email', 'mail'], sms: ['SMS', 'chat'], call: ['Robo call', 'phone'], broadcast: ['WhatsApp broadcast', 'whatsapp'], whatsapp: ['WhatsApp broadcast', 'whatsapp'], series: ['Message series', 'flow'], ad: ['Ad', 'ads'], post: ['Post', 'image'], link: ['Chat link', 'link'], form: ['Form', 'form'], coupon: ['Coupon', 'tag'], utm: ['Name in the address', 'globe'], source: ['Website source', 'globe'] };
+export const WAY: Record<string, [string, string]> = { email: ['Email', 'mail'], sms: ['SMS', 'chat'], call: ['Robo call', 'phone'], broadcast: ['WhatsApp broadcast', 'whatsapp'], whatsapp: ['WhatsApp broadcast', 'whatsapp'], series: ['Message series', 'flow'], ad: ['Ad', 'ads'], post: ['Post', 'image'], link: ['Chat link', 'link'], form: ['Form', 'form'], coupon: ['Coupon', 'tag'], event: ['Event', 'calendar'], utm: ['Name in the address', 'globe'], source: ['Website source', 'globe'] };
 export const way = (k: string) => WAY[k]?.[0] ?? k;
 export const wayIcon = (k: string) => WAY[k]?.[1] ?? 'dots';
 

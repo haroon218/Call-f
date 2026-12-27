@@ -5,8 +5,8 @@ import { Ui } from '../core/ui';
 import { Row, day, when } from '../core/util';
 import { Drawer } from './basic';
 
-export const WAYNAME: Row = { email: 'Email', sms: 'SMS', whatsapp: 'WhatsApp', topic: 'Topic', pause: 'Break' };
-const SAID: Row = { page: 'on the choice page', link: 'with the link in an email', form: 'in a form', confirm: 'by confirming the address', customer: 'by a message', team: 'to your team', import: 'before the import', api: 'to another system', spam: 'by marking an email as spam', meta: 'in WhatsApp', merge: 'joined with another contact', before: 'before the record began', system: 'by the system' };
+export const WAYNAME: Row = { email: 'Email', sms: 'SMS', whatsapp: 'WhatsApp', push: 'Notifications', topic: 'Topic', pause: 'Break' };
+const SAID: Row = { page: 'on the choice page', link: 'with the link in an email', form: 'in a form', confirm: 'by confirming the address', customer: 'by a message', browser: 'in the browser', team: 'to your team', import: 'before the import', api: 'to another system', spam: 'by marking an email as spam', meta: 'in WhatsApp', merge: 'joined with another contact', before: 'before the record began', system: 'by the system' };
 
 /** What one person agreed to, topic by topic, with the record of it. */
 @Component({
@@ -25,7 +25,7 @@ export class Consent {
   edit = ['contacts.edit', 'inbox.reply', 'outreach.edit', 'meta.edit'].some((p) => this.api.can(p));
   constructor() { effect(() => { this.id(); untracked(() => { this.d.set(null); this.load(); }); }); }
   load() { const id = this.id(); this.api.get(`/contacts/${id}/consent`).then((d) => id === this.id() && this.d.set(d)).catch(() => 0); }
-  state(w: Row) { return w['waiting'] ? 'Waits for the confirmation' : w['on'] ? (w['said'] && w['since'] ? 'Yes, since ' + day(w['since']) : 'Not asked, gets campaigns') : w['said'] ? 'No, since ' + day(w['since']) : 'Not asked, gets no campaigns'; }
+  state(w: Row) { if (w['way'] === 'push') return w['on'] ? 'Allowed in the browser' : 'Stopped'; return w['waiting'] ? 'Waits for the confirmation' : w['on'] ? (w['said'] && w['since'] ? 'Yes, since ' + day(w['since']) : 'Not asked, gets campaigns') : w['said'] ? 'No, since ' + day(w['since']) : 'Not asked, gets no campaigns'; }
   async put(b: Row) { if (await this.ui.run(this.api.put(`/contacts/${this.id()}/consent`, b).then(() => true), 'Saved.')) { this.ask.set(null); this.load(); this.changed.emit(); } }
   async stop(w: Row) { if (await this.ui.confirm(`Stop ${this.names[w['way']]}?`, 'This person gets no more campaigns this way. Answers from your team still arrive.', 'Stop')) this.put({ way: w['way'], on: false }); }
   topic(t: Row) { if (t['on']) this.put({ topic_id: t['id'], on: false }); else { this.from = ''; this.ask.set({ topic_id: t['id'], name: t['name'] }); } }

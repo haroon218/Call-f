@@ -18,7 +18,7 @@ export class Tickets {
   private api = inject(Api); router = inject(Router); t = viewChild.required(Table); open = input<string>(); add = signal(false); edit = this.api.can('tickets.edit'); n = signal<Row | null>(null);
   views = [['open', 'Not solved yet'], ['asked', 'Wait for our answer'], ['soon', 'Due within an hour'], ['late', 'Late'], ['nobody', 'Nobody has it'], ['mine', 'Mine']]; view = signal('open');
   only: Record<string, Row> = { open: { status: '!resolved' }, asked: { is: 'asked' }, soon: { is: 'soon' }, late: { is: 'late' }, nobody: { assignee_id: 'null', status: 'open' }, mine: { assignee_id: 'me', status: '!resolved' } };
-  constructor() { this.count(); let w: any; inject(Live).on('changed', (c) => { if (c?.res === 'tickets') { clearTimeout(w); w = setTimeout(() => this.count(), 600); } }, inject(DestroyRef)); }
+  constructor() { this.count(); inject(Live).soon(['tickets'], () => this.count(), inject(DestroyRef), 600); }
   ngOnInit() { if (this.open()) this.router.navigate(['/tickets', this.open()], { replaceUrl: true }); }
   pick(v: string) { this.view.set(this.view() === v ? '' : v); }
   async count() { this.n.set(await this.api.get('/tickets/counts').catch(() => null)); }

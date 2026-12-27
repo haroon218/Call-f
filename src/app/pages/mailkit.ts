@@ -7,7 +7,7 @@ import { KIT } from '../kit';
 import { Many } from '../kit/many';
 import { Put } from './outkit';
 
-const PARTS: [string, string, string][] = [['heading', 'Heading', 'edit'], ['text', 'Text', 'list'], ['button', 'Button', 'link'], ['image', 'Picture', 'image'], ['products', 'Products', 'bag'], ['columns', 'Columns', 'columns'], ['coupon', 'Coupon', 'tag'], ['survey', 'Survey', 'star'], ['links', 'Links', 'globe'], ['line', 'Line', 'minus']];
+const PARTS: [string, string, string][] = [['heading', 'Heading', 'edit'], ['text', 'Text', 'list'], ['button', 'Button', 'link'], ['image', 'Picture', 'image'], ['products', 'Products', 'bag'], ['columns', 'Columns', 'columns'], ['coupon', 'Coupon', 'tag'], ['survey', 'Survey', 'star'], ['event', 'Event', 'calendar'], ['links', 'Links', 'globe'], ['line', 'Line', 'minus']];
 /** Which products an email shows. The last three are different for each person. */
 export const FROM: [string, string][] = [['chosen', 'The ones I choose'], ['best', 'Favourites: sold and looked at most'], ['new', 'The newest'], ['cheaper', 'Cheaper than before'], ['looked', 'What this person looked at'], ['like', 'Similar to what this person looked at'], ['cart', 'What is in this person’s cart']];
 const MADE: Record<string, Row> = { products: { from: 'best', count: 4, wide: 2 }, columns: { cols: [{}, {}] }, links: { cols: [{ title: 'Instagram' }, { title: 'Facebook' }] }, coupon: { text: 'Your code' } };
@@ -39,6 +39,7 @@ export class MailPic {
         @case ('image') { <sy-mail-pic [label]="'Address of picture ' + n" [value]="b['url'] ?? ''" (valueChange)="set(i, { url: $event })" /><div class="two"><input class="in" [attr.aria-label]="'What picture ' + n + ' shows'" placeholder="What it shows" [ngModel]="b['text']" (ngModelChange)="set(i, { text: $event })"><input class="in" type="text" inputmode="url" [attr.aria-label]="'Where picture ' + n + ' leads'" placeholder="Leads to https:// (optional)" [ngModel]="b['link']" (ngModelChange)="set(i, { link: $event })"></div> }
         @case ('coupon') { <input class="in" [attr.aria-label]="'Words above the code ' + n" placeholder="Your code" [ngModel]="b['text']" (ngModelChange)="set(i, { text: $event })"><small class="help">{{ coupon() ? 'The code of each person, what it gives and until when.' : 'Choose the coupon above.' }}</small> }
         @case ('survey') { <sy-pick ref="surveys" [label]="'Survey of part ' + n" placeholder="Choose a survey" [value]="b['survey'] || null" (chosen)="set(i, { survey: $event?.['id'] ?? 0 })" /><small class="help">The main question stands in the email. One tap answers it, and the answer has a name.</small> }
+        @case ('event') { <sy-pick ref="mkt_events" [label]="'Event of part ' + n" placeholder="Choose an event" [value]="b['event'] || null" (chosen)="set(i, { event: $event?.['id'] ?? 0 })" /><input class="in" [attr.aria-label]="'Words on the button ' + n" placeholder="Register" [ngModel]="b['text']" (ngModelChange)="set(i, { text: $event })"><small class="help">Picture, time and place come from the event, always as they are when the email goes out.</small> }
         @case ('products') { <div class="three"><label class="field"><span>Which</span><select class="in" [attr.aria-label]="'Which products in part ' + n" [ngModel]="b['from']" (ngModelChange)="set(i, { from: $event })">@for (f of from; track f[0]) { <option [value]="f[0]">{{ f[1] }}</option> }</select></label>
             @if (b['from'] !== 'chosen') { <label class="field"><span>How many</span><select class="in" [attr.aria-label]="'How many products in part ' + n" [ngModel]="b['count'] || 4" (ngModelChange)="set(i, { count: $event })">@for (x of [1, 2, 3, 4, 6, 8, 9, 12]; track x) { <option [ngValue]="x">{{ x }}</option> }</select></label> }
             <label class="field"><span>In a row</span><select class="in" [attr.aria-label]="'Products in a row in part ' + n" [ngModel]="b['wide'] || 2" (ngModelChange)="set(i, { wide: $event })"><option [ngValue]="2">2</option><option [ngValue]="3">3</option></select></label><label class="field"><span>On the button</span><input class="in" [attr.aria-label]="'Words on the product buttons in part ' + n" placeholder="See it" [ngModel]="b['text']" (ngModelChange)="set(i, { text: $event })"></label></div>
@@ -53,7 +54,7 @@ export class MailPic {
     .add{display:flex;flex-wrap:wrap;gap:7px;align-items:center;margin-top:10px;color:var(--ink-3);font-size:13px}@media(max-width:600px){.two,.cols{grid-template-columns:minmax(0,1fr)}.three .field:first-child{grid-column:1/-1}}`,
 })
 export class MailParts {
-  private api = inject(Api); private ui = inject(Ui); value = model<Row[]>([]); dates = input(false); coupon = input(false); parts = PARTS.filter((p) => p[0] !== 'survey' || this.api.has('surveys')); from = FROM; ai = this.api.mod('ai'); more = signal(-1); busy = signal(-1); into = signal(-1); cats = signal<Row[]>([]); groups = signal<Row>({}); private open = signal<Record<number, string>>({});
+  private api = inject(Api); private ui = inject(Ui); value = model<Row[]>([]); dates = input(false); coupon = input(false); parts = PARTS.filter((p) => (p[0] !== 'survey' || this.api.has('surveys')) && (p[0] !== 'event' || this.api.has('mkt_events'))); from = FROM; ai = this.api.mod('ai'); more = signal(-1); busy = signal(-1); into = signal(-1); cats = signal<Row[]>([]); groups = signal<Row>({}); private open = signal<Record<number, string>>({});
   name = (t: string) => PARTS.find((p) => p[0] === t)?.[1] ?? t;
   constructor() {
     this.api.get('/outreach-products').then((r) => this.cats.set(r.categories)).catch(() => 0);
@@ -116,14 +117,14 @@ export class MailDesigns {
 /** Lets the AI write a first draft. */
 @Component({
   selector: 'sy-mail-ai', imports: KIT, changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `<sy-drawer [mid]="true" [width]="520" [title]="way() === 'sms' ? 'Write a text with the AI' : 'Write an email with the AI'" (close)="done.emit(null)"><div class="stack"><label class="field"><span>What is it about?</span><textarea class="in" rows="5" [(ngModel)]="about" placeholder="Our new brass lamps are here. The showroom is open on Sunday from 12 to 6."></textarea><small class="help">Write the facts: the AI makes nothing up.</small></label>
+  template: `<sy-drawer [mid]="true" [width]="520" [title]="way() === 'sms' ? 'Write a text with the AI' : way() === 'push' ? 'Write a notification with the AI' : 'Write an email with the AI'" (close)="done.emit(null)"><div class="stack"><label class="field"><span>What is it about?</span><textarea class="in" rows="5" [(ngModel)]="about" placeholder="Our new brass lamps are here. The showroom is open on Sunday from 12 to 6."></textarea><small class="help">Write the facts: the AI makes nothing up.</small></label>
       <div class="g"><label class="field"><span>Tone</span><select class="in" [(ngModel)]="tone">@for (t of tones; track t[0]) { <option [value]="t[0]">{{ t[1] }}</option> }</select></label><label class="field"><span>Language (optional)</span><input class="in" [(ngModel)]="language" placeholder="The one you write in"></label></div>
       @if (way() === 'email') { <label class="row chk"><input type="checkbox" [(ngModel)]="products">Show favourite products from the shop</label> }@if (coupon()) { <p class="help">It uses the coupon that you chose.</p> }</div>
     <ng-container foot><button class="btn main" type="button" [disabled]="busy() || !about.trim()" (click)="go()">{{ busy() ? 'Writing…' : 'Write it' }}</button></ng-container></sy-drawer>`,
   styles: '.g{display:grid;grid-template-columns:1fr 1fr;gap:12px}.chk{font-size:13.5px}',
 })
 export class MailAi {
-  private api = inject(Api); private ui = inject(Ui); way = input<'email' | 'sms' | 'call'>('email'); coupon = input<number | null | undefined>(null); done = output<Row | null>(); about = ''; tone = 'friendly'; language = ''; products = false; tones = TONES; busy = signal(false);
+  private api = inject(Api); private ui = inject(Ui); way = input<'email' | 'sms' | 'push' | 'call'>('email'); coupon = input<number | null | undefined>(null); done = output<Row | null>(); about = ''; tone = 'friendly'; language = ''; products = false; tones = TONES; busy = signal(false);
   async go() { this.busy.set(true); const r = await this.ui.run(this.api.post('/outreach-write', { do: this.way(), about: this.about, tone: this.tone, language: this.language, products: this.products, coupon_id: this.coupon() ?? 0 })); this.busy.set(false); if (r) this.done.emit(r); }
 }
 
