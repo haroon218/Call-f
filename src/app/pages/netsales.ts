@@ -7,8 +7,11 @@ import { Row } from '../core/util';
 import { KIT, Table } from '../kit';
 
 const NET: Row = { google: { name: 'Google', ads: 'Google Ads', from: 'Search, YouTube and Discover' }, linkedin: { name: 'LinkedIn', ads: 'LinkedIn', from: 'Ads and lead gen forms' }, tiktok: { name: 'TikTok', ads: 'TikTok', from: 'Ads and instant forms' } };
+const APP: Row = { google: ['Google', 'Results of ads, YouTube, Google Business and its reviews'], linkedin: ['LinkedIn, for ads', 'Results of ads'], linkedin_pages: ['LinkedIn, for pages', 'Posts on company pages'], tiktok: ['TikTok', 'Posts'] };
 const STEPS: Row = {
-  google: ['In Google Cloud, make a project and switch on the “Data Manager API”.', 'Fill in the consent screen and add the scope that ends with auth/datamanager. Publish it. Google looks at the app before people outside your company can use it.', 'Under Credentials, make an OAuth client of the type “Web application”. Enter the address below as the redirect address.', 'Copy the client ID and the client secret to here.'],
+  google: ['In Google Cloud, make a project and switch on the “Data Manager API”.', 'To post videos on YouTube, switch on the “YouTube Data API v3”. For Google Business, first ask Google for access to its Business Profile APIs, then switch them on.', 'Fill in the consent screen and add the scopes that you need: auth/datamanager for results, auth/youtube.upload and auth/youtube.readonly for YouTube, auth/business.manage for Google Business. Publish it. Google looks at the app before people outside your company can use it.', 'Under Credentials, make an OAuth client of the type “Web application”. Enter the address below as the redirect address.', 'Copy the client ID and the client secret to here.'],
+  linkedin_pages: ['On the developer page of LinkedIn, make another app for your company page. LinkedIn gives the right to post only to an app that has no other product.', 'Under Products, ask for the Community Management API. LinkedIn looks at the app, which can take some weeks.', 'Under Auth, enter the address below as the redirect address.', 'Copy the client ID and the client secret to here.'],
+  tiktok: ['On the developer page of TikTok, make an app and add “Login Kit” and the “Content Posting API” with direct posting.', 'Enter the address below as the redirect address, and ask for the scopes user.info.basic and video.publish.', 'For posts with pictures, confirm the address of this server under “URL properties”.', 'Let TikTok check the app. Until it is approved, posts can be seen by yourself only. TikTok approves apps for many different customers, not tools that a company makes for its own accounts.', 'Copy the client key and the client secret to here.'],
   linkedin: ['On the developer page of LinkedIn, make an app for your company page.', 'Under Products, ask for the Conversions API.', 'Under Auth, enter the address below as the redirect address.', 'Copy the client ID and the client secret to here.'],
 };
 
@@ -17,7 +20,7 @@ const STEPS: Row = {
   selector: 'sy-netapp', imports: KIT, changeDetection: ChangeDetectionStrategy.OnPush,
   template: `<div class="stack"><ol>@for (t of steps(); track t) { <li>{{ t }}</li> }</ol>
     <div class="field"><span>Redirect address</span><div class="row"><input class="in grow" readonly aria-label="Redirect address" [value]="back()"><button type="button" class="btn" (click)="ui.copy(back())">Copy</button></div></div>
-    <label class="field"><span>Client ID</span><input class="in" autocomplete="off" [ngModel]="client() ?? row()['client_id'] ?? ''" (ngModelChange)="client.set($event)"></label>
+    <label class="field"><span>{{ row()['provider'] === 'tiktok' ? 'Client key' : 'Client ID' }}</span><input class="in" autocomplete="off" [ngModel]="client() ?? row()['client_id'] ?? ''" (ngModelChange)="client.set($event)"></label>
     <label class="field"><span>Client secret</span><input class="in" type="password" autocomplete="new-password" [placeholder]="row()['set'] ? 'Saved. Enter a new one to change it' : ''" [ngModel]="secret()" (ngModelChange)="secret.set($event)"></label>
     <div class="row"><button type="button" class="btn main" (click)="save()">Save the app</button>@if (row()['set']) { <button type="button" class="btn danger" (click)="drop()">Remove</button> }</div></div>`,
   styles: `ol{margin:0;padding-left:20px;display:grid;gap:7px;color:var(--ink-2)}.field .in{width:100%}`,
@@ -32,26 +35,30 @@ export class NetApp {
 /** For the super admin: one app at each network, so that companies only press a button. */
 @Component({
   selector: 'sy-netapps', imports: [...KIT, NetApp], changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `<div class="page"><div class="head"><div><h1>Network apps</h1><p>Google and LinkedIn want every service to register an app. Do it once here, and your companies only press “Sign in”. A company can also use its own app.</p></div></div>
-    @if (rows(); as l) { <div class="cards">@for (r of l; track r['provider']) { <article class="panel pad"><div class="row"><div class="grow"><h2>{{ net[r['provider']].ads }}</h2><small>{{ r['set'] ? (r['logins'] === 1 ? '1 sign-in uses it' : r['logins'] + ' sign-ins use it') : 'No app yet. Companies need their own one.' }}</small></div><span class="tag" [class.on]="r['set']">{{ r['set'] ? 'Ready' : 'Missing' }}</span></div><sy-netapp base="/platform/net-apps" [row]="r" [back]="back()" [done]="load" /></article> }</div>
-      <p class="note" style="margin-top:16px">TikTok needs no app for results. Each company enters the access token of its own pixel.</p> } @else { <div class="skeleton" style="height:320px"></div> }</div>`,
+  template: `<div class="page"><div class="head"><div><h1>Network apps</h1><p>Google, LinkedIn and TikTok want every service to register an app. Do it once here, and your companies only press “Sign in”. A company can also use its own app.</p></div></div>
+    @if (rows(); as l) { <div class="cards">@for (r of l; track r['provider']) { <article class="panel pad"><div class="row"><div class="grow"><h2>{{ app[r['provider']][0] }}</h2><small>{{ app[r['provider']][1] }}</small><small>{{ r['set'] ? (r['logins'] === 1 ? '1 sign-in uses it' : r['logins'] + ' sign-ins use it') : 'No app yet. Companies need their own one.' }}</small></div><span class="tag" [class.on]="r['set']">{{ r['set'] ? 'Ready' : 'Missing' }}</span></div><sy-netapp base="/platform/net-apps" [row]="r" [back]="back()" [done]="load" /></article> }</div>
+      <p class="note" style="margin-top:16px">To send results, TikTok needs no app. Each company enters the access token of its own pixel.</p> } @else { <div class="skeleton" style="height:320px"></div> }</div>`,
   styles: `.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(420px,100%),1fr));gap:16px}article{display:grid;gap:16px;align-content:start}small{color:var(--ink-3);display:block}.tag.on{background:var(--accent-soft);color:var(--accent)}`,
 })
 export class NetApps {
-  private api = inject(Api); private ui = inject(Ui); net = NET; rows = signal<Row[] | null>(null); back = signal('');
+  private api = inject(Api); private ui = inject(Ui); app = APP; rows = signal<Row[] | null>(null); back = signal('');
   load = () => { this.api.get('/platform/net-apps').then((r) => { this.rows.set(r.rows); this.back.set(r.back); }).catch(this.ui.err); };
   constructor() { this.load(); }
 }
 
+/** The page where somebody pressed “Sign in”, to go back to it if it fails. */
+export const signedFrom = (page?: string) => { try { if (page) sessionStorage.setItem('signin', page); return sessionStorage.getItem('signin') || '/ad-results'; } catch { return page || '/ad-results'; } };
+
 /** Where a person lands after the sign-in page of a network. */
 @Component({
   selector: 'sy-signedin', imports: KIT, changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `<div class="page"><div class="panel empty">@if (bad(); as t) { <sy-icon name="alert" [size]="32" /><h3>It did not work</h3><p>{{ t }}</p><a class="btn main" routerLink="/ad-results">Back to the results</a> } @else { <h3>One moment</h3><p>The sign-in is being finished.</p> }</div></div>`,
+  template: `<div class="page"><div class="panel empty">@if (bad(); as t) { <sy-icon name="alert" [size]="32" /><h3>It did not work</h3><p>{{ t }}</p><a class="btn main" [routerLink]="from">Back</a> } @else { <h3>One moment</h3><p>The sign-in is being finished.</p> }</div></div>`,
 })
 export class SignedIn {
-  private api = inject(Api); private ui = inject(Ui); private router = inject(Router); state = input(''); code = input(''); error = input(''); bad = signal('');
+  private api = inject(Api); private ui = inject(Ui); private router = inject(Router); state = input(''); code = input(''); error = input(''); bad = signal(''); from = signedFrom();
   async ngOnInit() {
-    try { const r = await this.api.post('/net/signin/finish', { state: this.state(), code: this.code(), error: this.error() }); this.ui.say(`Signed in at ${r.network}.`); this.router.navigate(['/ad-results'], { queryParams: { setup: r.ref }, replaceUrl: true }); }
+    try { const r = await this.api.post('/net/signin/finish', { state: this.state(), code: this.code(), error: this.error() }); if (r.goal !== 'sales') { this.ui.say(r.found > 5 ? `We found ${r.found}. Switch on those that you want to use.` : `Signed in at ${r.network}.`); this.router.navigate(['/channels'], { replaceUrl: true }); return; }
+      this.ui.say(`Signed in at ${r.network}.`); this.router.navigate(['/ad-results'], { queryParams: { setup: r.ref }, replaceUrl: true }); }
     catch (e: any) { this.bad.set(e?.message || 'Try it again.'); }
   }
 }
@@ -127,6 +134,7 @@ export class AdResults {
   async save(f: Row, on?: boolean) { const r = await this.ui.run(this.api.put(`/networks/${f['id']}/sales`, { ...this.body(f), ...(on ? { on: true } : {}) }), on ? (f['on'] ? 'Saved.' : 'Switched on.') : ''); if (!r) return false; if (on) this.f_.set(null); else this.f_.update((x) => ({ ...x!, ...r, newkey: '' })); this.load(); return true; }
   async test(f: Row) { if (!(await this.save(f))) return; const r = await this.ui.run(this.api.post(`/networks/${f['id']}/sales/test`, { code: f['code'] ?? '' })); if (r) this.set('ok', r.text); }
   async signin(n: Row) {
+    signedFrom('/ad-results');
     if (n['sales'] && !(await this.save(n))) return; // what was typed stays
     const r = await this.ui.run(this.api.post('/net/signin', { provider: n['kind'], goal: 'sales', ref: n['id'] })); if (r) location.href = r.url;
   }

@@ -57,6 +57,10 @@ const P: Record<string, string> = {
 };
 const BRAND: Record<string, string> = {
   whatsapp: '<path fill="#3f69cf" d="M12 2a10 10 0 0 0-8.600 15L2 22l5.200-1.400A10 10 0 1 0 12 2z"/><path fill="#fff" d="M8.900 6.900c-.2-.5-.4-.5-.7-.5h-.6c-.2 0-.5.100-.8.400-1 1-1.200 2.500-.3 4.200 1.700 3.200 4.500 5.400 7.700 6 1.700.300 3.200-.600 3.500-1.900.100-.5.100-.900 0-1l-2.700-1.300c-.3-.1-.5-.1-.7.200l-.9 1.100c-.2.200-.4.200-.7.100-1.700-.7-3-1.800-4-3.500-.2-.3 0-.5.100-.6l.6-.7.300-.6c.1-.2 0-.4 0-.5z"/>',
+  linkedin: '<rect x="2" y="2" width="20" height="20" rx="4" fill="#0a66c2"/><circle cx="7.300" cy="7.300" r="1.500" fill="#fff"/><path fill="#fff" d="M6 10h2.600v8H6zM10.300 10h2.500v1.100c.5-.8 1.400-1.300 2.500-1.300 2.100 0 3 1.300 3 3.500V18h-2.600v-4.200c0-1.100-.4-1.800-1.300-1.800-1 0-1.500.7-1.500 1.800V18h-2.600z"/>',
+  tiktok: '<rect x="2" y="2" width="20" height="20" rx="6" fill="#111318"/><path fill="none" stroke="#fff" stroke-width="2.100" stroke-linecap="round" d="M13 6v8.700a2.800 2.800 0 1 1-2.800-2.800M13 6c.3 2.200 1.700 3.500 3.800 3.700"/>',
+  youtube: '<rect x="1.500" y="5" width="21" height="14" rx="4.500" fill="#e02f2f"/><path fill="#fff" d="m10 9 5.200 3L10 15z"/>',
+  business: '<path fill="#1a63d8" d="M4.500 3h15L21.500 9a3 3 0 0 1-1.500 2.600V20a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-8.400A3 3 0 0 1 2.500 9z"/><path fill="#fff" d="M9.500 14h5v7h-5z"/><path fill="none" stroke="#fff" stroke-width="1.400" d="M3 9.200h18"/>',
   facebook: '<circle cx="12" cy="12" r="10" fill="#1877f2"/><path fill="#fff" d="M13.400 21.900v-7.600h2.500l.5-3h-3V9.400c0-.9.400-1.600 1.700-1.600h1.400V5.200s-1.200-.2-2.400-.2c-2.500 0-4 1.500-4 4.100v2.200H7.500v3h2.600v7.600z"/>',
   instagram: '<rect x="2" y="2" width="20" height="20" rx="6" fill="#d62f7f"/><rect x="6" y="6" width="12" height="12" rx="4" fill="none" stroke="#fff" stroke-width="1.800"/><circle cx="12" cy="12" r="2.800" fill="none" stroke="#fff" stroke-width="1.800"/><circle cx="15.800" cy="8.200" r="1" fill="#fff"/>',
   ads: '<rect x="2" y="2" width="20" height="20" rx="6" fill="#4a63c9"/><path d="M7 13.500v-3l8-4v11l-8-4zm2 0v4M17.500 10v4" fill="none" stroke="#fff" stroke-width="1.800" stroke-linecap="round" stroke-linejoin="round"/>',
@@ -64,13 +68,14 @@ const BRAND: Record<string, string> = {
 
 @Component({
   selector: 'sy-icon', changeDetection: ChangeDetectionStrategy.OnPush,
-  template: '<svg viewBox="0 0 24 24" [attr.width]="size()" [attr.height]="size()" fill="none" stroke="currentColor" stroke-width="1.800" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" [innerHTML]="inner()"></svg>',
+  template: '<svg viewBox="0 0 24 24" [attr.width]="size()" [attr.height]="size()" fill="none" [attr.stroke]="stroke()" stroke-width="1.800" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" [innerHTML]="inner()"></svg>',
   styles: ':host{display:inline-grid;place-items:center;flex:none}svg{display:block}',
 })
 export class Icon {
   name = input.required<string>();
   size = input(18);
   private san = inject(DomSanitizer);
+  stroke = computed(() => (this.name() in BRAND ? null : 'currentColor'));
   // Only the constants above end up here, never data.
   inner = computed(() => this.san.bypassSecurityTrustHtml(BRAND[this.name()] ?? `<path d="${P[this.name()] ?? P['info']}"/>`));
 }
