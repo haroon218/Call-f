@@ -7,9 +7,9 @@ import { Pick, Words } from './basic';
 import { CouponPick } from './coupon';
 import { SurveyPick } from './survey';
 
-export const DOES: [string, string][] = [['add_tag', 'Add a tag'], ['set_stage', 'Change the stage'], ['add_score', 'Add points to the lead score'], ['create_task', 'Create a task'], ['create_deal', 'Create a deal'], ['create_ticket', 'Open a ticket'], ['add_to_campaign', 'Add to a dialer campaign'], ['send_template', 'Send a WhatsApp template'], ['start_sequence', 'Start a message series'], ['notify', 'Notify someone'], ['send_email', 'Send an email'], ['send_sms', 'Send an SMS'], ['robo_call', 'Start a campaign on demand, for example a robo call']];
+export const DOES: [string, string][] = [['add_tag', 'Add a tag'], ['set_stage', 'Change the stage'], ['add_score', 'Add points to the lead score'], ['give_points', 'Give points of the rewards program'], ['create_task', 'Create a task'], ['create_deal', 'Create a deal'], ['create_ticket', 'Open a ticket'], ['add_to_campaign', 'Add to a dialer campaign'], ['send_template', 'Send a WhatsApp template'], ['start_sequence', 'Start a message series'], ['notify', 'Notify someone'], ['send_email', 'Send an email'], ['send_sms', 'Send an SMS'], ['robo_call', 'Start a campaign on demand, for example a robo call']];
 /** What has to be there for an action. */
-const NEEDS: Row = { create_deal: 'stages', create_ticket: 'tickets', add_to_campaign: 'campaigns', send_template: 'wa_templates', start_sequence: 'sequences', send_sms: 'outreach', robo_call: 'outreach' };
+const NEEDS: Row = { give_points: 'reward_members', create_deal: 'stages', create_ticket: 'tickets', add_to_campaign: 'campaigns', send_template: 'wa_templates', start_sequence: 'sequences', send_sms: 'outreach', robo_call: 'outreach' };
 
 /** One thing that Switchyard does by itself. Every change gives a new value. */
 @Component({
@@ -19,6 +19,7 @@ const NEEDS: Row = { create_deal: 'stages', create_ticket: 'tickets', add_to_cam
     @if (['add_tag','create_task','create_deal','create_ticket','notify'].includes(x['type'])) { <input class="in" [placeholder]="x['type'] === 'add_tag' ? 'Tag' : x['type'] === 'notify' ? 'Message, for example {{name}} called' : 'Title, for example Call {{name}}'" aria-label="Text" [ngModel]="x['text']" (ngModelChange)="put({ text: $event })"> }
     @switch (x['type']) {
       @case ('set_stage') { <select class="in" aria-label="Stage" [ngModel]="x['stage']" (ngModelChange)="put({ stage: $event })"><option [ngValue]="undefined" hidden>Choose a stage</option>@for (s of stages; track s) { <option [value]="s">{{ say(s) }}</option> }</select> }
+      @case ('give_points') { <div class="two"><input class="in" type="number" placeholder="Points" aria-label="Points" [ngModel]="x['points']" (ngModelChange)="put({ points: $event })"><input class="in" placeholder="What for? The customer reads it" aria-label="What for" [ngModel]="x['text']" (ngModelChange)="put({ text: $event })"></div> }
       @case ('add_score') { <input class="in" type="number" placeholder="Points" aria-label="Points" [ngModel]="x['points']" (ngModelChange)="put({ points: $event })"> }
       @case ('create_deal') { <div class="two"><sy-pick ref="stages" placeholder="First stage" label="Stage" [value]="x['stage_id']" (valueChange)="put({ stage_id: $event })" /><input class="in" type="number" placeholder="Amount" aria-label="Amount" [ngModel]="x['amount']" (ngModelChange)="put({ amount: $event })"></div> }
       @case ('create_task') { <label class="row"><span>Due after</span><input class="in" style="width:90px" type="number" min="0" aria-label="Minutes" [ngModel]="x['minutes']" (ngModelChange)="put({ minutes: $event })"><span>minutes</span></label> }

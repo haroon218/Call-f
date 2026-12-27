@@ -14,6 +14,7 @@ import { Consent } from './consent';
 import { CouponBox } from './coupon';
 import { Meeting, Slots } from './meeting';
 import { PointsBox } from './pointsbox';
+import { RewardBox } from './rewardbox';
 import { Record_ } from './record';
 import { NewTicket } from './newticket';
 import { SmsWrite } from './smswrite';
@@ -56,11 +57,11 @@ export function ownFacts(api: Api, res: string, c: Row): string[][] {
   return [...l, ...Object.entries(v).map(([k, x]) => [words(k), say(x)])];
 }
 
-const ICON: Row = { call: 'phone', note: 'edit', ticket: 'ticket', deal: 'columns', task: 'check', order: 'bag', message: 'chat', email: 'mail', sms: 'chat', meeting: 'calendar', survey: 'star' };
+const ICON: Row = { call: 'phone', note: 'edit', ticket: 'ticket', deal: 'columns', task: 'check', order: 'bag', message: 'chat', email: 'mail', sms: 'chat', meeting: 'calendar', survey: 'star', reward: 'coins' };
 
 /** Everything about one contact. Used on the contact page and beside a live call. */
 @Component({
-  selector: 'sy-person', imports: [Drawer, Icon, Meeting, RouterLink, FormsModule, Record_, CallDetail, Slots, SmsWrite, Write, NewTicket, CouponBox, Consent, PointsBox, Web, ...PIPES], changeDetection: ChangeDetectionStrategy.OnPush,
+  selector: 'sy-person', imports: [Drawer, Icon, Meeting, RouterLink, FormsModule, Record_, CallDetail, Slots, SmsWrite, Write, NewTicket, CouponBox, Consent, PointsBox, RewardBox, Web, ...PIPES], changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (d(); as d) { @let c = d['contact'];
       <div class="panel top" [class.slim]="compact()">
@@ -80,6 +81,7 @@ const ICON: Row = { call: 'phone', note: 'edit', ticket: 'ticket', deal: 'column
         <aside class="stack">
           <section class="panel pad"><h2>Details</h2><dl>@for (f of facts(c); track f[0]) { <dt>{{ f[0] }}</dt><dd>{{ f[1] }}</dd> }</dl></section>
           <sy-points-box [contact]="c.id" [stamp]="stamp()" />
+          <sy-reward-box [contact]="c.id" [stamp]="stamp()" />
           <sy-consent [id]="c.id" (changed)="load()" />
           <sy-coupon-box [contact]="c.id" />
           <sy-web [contact]="c.id" />

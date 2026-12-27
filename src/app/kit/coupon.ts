@@ -5,6 +5,7 @@ import { Row, day } from '../core/util';
 import { Pick } from './basic';
 
 export const COUPONVALUES: [string, string][] = [['coupon', 'Code'], ['coupon_gives', 'What the code gives'], ['coupon_until', 'Last day of the code']];
+export const REWARDVALUES: [string, string][] = [['points', 'Points to use'], ['points_waiting', 'Points that wait'], ['reward_level', 'Level in the rewards'], ['rewards_link', 'Own page with points and gifts'], ['friend_link', 'Link for friends']];
 const USES = /\{\{\s*coupon(_\w+)?\s*\}\}/;
 
 /** Which coupon a message gives. The code of each person goes where {{coupon}} is written. */

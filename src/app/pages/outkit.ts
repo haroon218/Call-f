@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, model, signal, untracked } from '@angular/core';
 import { DomSanitizer } from '@angular/platform-browser';
 import { Api } from '../core/api';
-import { COUPONVALUES } from '../kit/coupon';
+import { COUPONVALUES, REWARDVALUES } from '../kit/coupon';
 import { Row } from '../core/util';
 import { KIT } from '../kit';
 import { Phone } from './chatrules';
@@ -28,7 +28,8 @@ export const DATEVALUES: [string, string][] = [['title', 'What it is about'], ['
   styles: ':host{display:flex;flex-wrap:wrap;gap:5px;align-items:center;font-size:12.5px;color:var(--ink-3)}button{border:1px solid var(--line);border-radius:6px;padding:2px 8px;color:var(--ink-2);background:var(--surface)}button:hover{border-color:var(--accent);color:var(--accent)}',
 })
 export class Put {
-  dates = input(false); coupon = input(false); to = input.required<HTMLInputElement | HTMLTextAreaElement>(); list = computed(() => [...(this.coupon() ? COUPONVALUES : []), ...(this.dates() ? DATEVALUES : []), ...VALUES]);
+  private rewards = inject(Api).has('reward_members');
+  dates = input(false); coupon = input(false); to = input.required<HTMLInputElement | HTMLTextAreaElement>(); list = computed(() => [...(this.coupon() ? COUPONVALUES : []), ...(this.dates() ? DATEVALUES : []), ...VALUES, ...(this.coupon() && this.rewards ? REWARDVALUES : [])]);
   put(k: string) { const e = this.to(), a = e.selectionStart ?? e.value.length, b = e.selectionEnd ?? a, t = `{{${k}}}`; e.value = e.value.slice(0, a) + t + e.value.slice(b); e.focus(); e.setSelectionRange(a + t.length, a + t.length); e.dispatchEvent(new Event('input', { bubbles: true })); }
 }
 
