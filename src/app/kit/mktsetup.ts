@@ -7,7 +7,7 @@ import { KIT } from '../kit';
 
 export const CREDIT: [string, string, string][] = [['last', 'The last one', 'The marketing that reached the customer last before the order gets all of it.'], ['first', 'The first one', 'The marketing that found the customer gets all of it.'], ['equal', 'All the same', 'Everything that reached the customer gets the same share.'], ['ends', 'First and last most', 'The first and the last get 40% each, the ones between share the rest.']];
 /** What a thing in a plan or a report is called. */
-export const WAY: Record<string, [string, string]> = { email: ['Email', 'mail'], sms: ['SMS', 'chat'], call: ['Robo call', 'phone'], broadcast: ['WhatsApp broadcast', 'whatsapp'], whatsapp: ['WhatsApp broadcast', 'whatsapp'], series: ['Message series', 'flow'], ad: ['Ad', 'ads'], post: ['Post', 'image'], link: ['Chat link', 'link'], form: ['Form', 'form'], coupon: ['Coupon', 'tag'], event: ['Event', 'calendar'], utm: ['Name in the address', 'globe'], source: ['Website source', 'globe'] };
+export const WAY: Record<string, [string, string]> = { email: ['Email', 'mail'], sms: ['SMS', 'chat'], call: ['Robo call', 'phone'], broadcast: ['WhatsApp broadcast', 'whatsapp'], whatsapp: ['WhatsApp broadcast', 'whatsapp'], series: ['Message series', 'flow'], ad: ['Ad', 'ads'], post: ['Post', 'image'], link: ['Chat link', 'link'], form: ['Form', 'form'], coupon: ['Coupon', 'tag'], event: ['Event', 'calendar'], article: ['Article', 'file'], utm: ['Name in the address', 'globe'], source: ['Website source', 'globe'] };
 export const way = (k: string) => WAY[k]?.[0] ?? k;
 export const wayIcon = (k: string) => WAY[k]?.[1] ?? 'dots';
 
@@ -37,7 +37,7 @@ export const wayIcon = (k: string) => WAY[k]?.[1] ?? 'dots';
 export class MktSetup {
   private api = inject(Api); private ui = inject(Ui); part = input.required<'credit' | 'prices' | 'approve' | 'hold'>(); done = output<Row | null>(); s = signal<Row | null>(null); was = signal(0); err = signal(''); busy = signal(false); credit = CREDIT;
   titles: Row = { credit: 'How sales are counted', prices: 'What sending costs', approve: 'What needs an approval', hold: 'Customers without marketing' };
-  kinds = computed(() => [['campaign', 'Email campaigns, SMS campaigns and robo calls', 'outreach'], ['broadcast', 'WhatsApp broadcasts', 'meta'], ['post', 'Posts on Facebook and Instagram', 'meta']].filter((k) => this.api.mod(k[2])));
+  kinds = computed(() => [['campaign', 'Email campaigns, SMS campaigns and robo calls', 'outreach'], ['broadcast', 'WhatsApp broadcasts', 'meta'], ['post', 'Posts on Facebook and Instagram', 'meta'], ['article', 'Articles of the blog', 'outreach|meta']].filter((k) => this.api.mod(k[2])));
   constructor() { this.api.get('/marketing-setup').then((s) => { this.s.set({ ...s, new_group: false }); this.was.set(s.hold_pct); }, this.ui.err); }
   put(v: Row) { this.err.set(''); this.s.update((s) => ({ ...s!, ...v })); }
   flip(k: string) { const l: string[] = this.s()!['approve']; this.put({ approve: l.includes(k) ? l.filter((x) => x !== k) : [...l, k] }); }

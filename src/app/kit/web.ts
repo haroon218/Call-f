@@ -6,7 +6,7 @@ import { Ui } from '../core/ui';
 import { PIPES, Row, ago, day, money, span, when } from '../core/util';
 import { Drawer } from './basic';
 
-export const WEBWAY: Row = { direct: 'Typed the address', search: 'Search', ads: 'Ads', social: 'Social media', email: 'Email', sms: 'SMS', push: 'Notifications', whatsapp: 'WhatsApp', ai: 'AI answers', link: 'Other website', campaign: 'Own campaign' };
+export const WEBWAY: Row = { direct: 'Typed the address', search: 'Search', ads: 'Ads', social: 'Social media', email: 'Email', sms: 'SMS', push: 'Notifications', whatsapp: 'WhatsApp', ai: 'AI answers', link: 'Other website', inside: 'Another article', campaign: 'Own campaign' };
 const DID: Row = { page: ['globe', 'Opened'], product: ['tag', 'Looked at'], search: ['search', 'Searched for'], cart: ['bag', 'Changed the cart'], checkout: ['card', 'Went to the checkout'], order: ['check', 'Ordered'], form: ['edit', 'Filled in a form'], own: ['bolt', ''] };
 export const cameFrom = (v: Row) => (v['sent'] ? `Campaign “${v['sent']}”` : [WEBWAY[v['way']] ?? v['way'], v['source'], v['campaign']].filter(Boolean).join(', '));
 
