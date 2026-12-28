@@ -8,6 +8,7 @@ import { KIT } from '../kit';
 import { WEBWAY } from '../kit/web';
 import { Writer } from '../kit/writer';
 import { MailPic } from './mailkit';
+import { ArticleGoogle } from './searchkit';
 
 export const STATE: Record<string, [string, string]> = { draft: ['Draft', ''], planned: ['Planned', 'ring'], live: ['Online', 'accent'], off: ['Taken offline', 'bad'] };
 const KEYS = ['name', 'slug', 'summary', 'body', 'picture', 'picture_alt', 'author_id', 'topic_id', 'tags', 'lang', 'twin_id', 'word', 'seo_title', 'seo_about', 'first_url', 'hidden', 'pinned', 'form_id', 'no_form', 'note'];
@@ -45,7 +46,7 @@ export class ArticleAI {
 
 /** One article: the text, how well it can be found, and when it goes online. */
 @Component({
-  selector: 'sy-article', imports: [...KIT, Writer, MailPic, Score, ArticleAI], changeDetection: ChangeDetectionStrategy.OnPush,
+  selector: 'sy-article', imports: [...KIT, Writer, MailPic, Score, ArticleAI, ArticleGoogle], changeDetection: ChangeDetectionStrategy.OnPush,
   template: `<div class="page">@if (f(); as f) { @let live = f['state'] === 'live'; <div class="head"><div><a class="back" routerLink="/articles"><sy-icon name="left" [size]="14" />Articles</a><h1>{{ f['name'] || 'New article' }}</h1>
       <p class="st"><span [class]="'tag ' + state[f['state']][1]">{{ state[f['state']][0] }}</span>@if (f['state'] === 'planned') { <span>Goes online {{ f['publish_at'] | when }}</span> }@if (live && f['changed']) { <span class="tag ring">Has changes that are not online</span> }@if (f['approval']?.state === 'waiting') { <span class="tag ring">Waits for approval</span> } @else if (f['approval']?.state === 'returned' && f['state'] !== 'live') { <span class="tag bad">Sent back{{ f['approval'].by ? ' by ' + f['approval'].by : '' }}</span> }<span class="faint" role="status">{{ saved() }}</span></p></div>
       <div class="row wrap">@if (live) { <a class="btn" [href]="url()" target="_blank" rel="noopener"><sy-icon name="globe" [size]="15" />Open</a> }<button class="btn" (click)="look()"><sy-icon name="eye" [size]="15" />Preview</button>
@@ -59,6 +60,7 @@ export class ArticleAI {
         @if (edit && ai() && !words()) { <div class="panel pad help1"><sy-icon name="star" [size]="20" /><span class="grow">Start with an empty page, or let the AI prepare something.</span><button class="btn small" (click)="help()?.start('outline')">Plan it</button><button class="btn small" (click)="help()?.start('article')">Write it</button></div> }
         @if (edit) { <sy-writer [value]="f['body']" [lang]="f['lang'] || d()!['setup'].lang" [rtl]="rtl()" [base]="d()!['url']" [ai]="ai()" [langs]="d()!['langs']" (changed)="put({ body: $event })" /> } @else { <iframe class="read" title="The article" sandbox="" [srcdoc]="page() || ''"></iframe> }</div>
       <aside>@if (c(); as c) { <section class="panel pad"><div class="row"><sy-score [v]="c['score']" style="--sz:54px" /><div class="grow"><h2>Check</h2><small>{{ c['words'] | money }} words, {{ c['minutes'] }} min to read</small></div></div><ul class="tips">@for (t of tips(); track t.key) { <li><i [attr.data-s]="t.state"></i><span>{{ t.text }}@if (t.why) { <small>{{ t.why }}</small> }</span></li> }</ul>@if (good()) { <button class="link" [attr.aria-expanded]="all()" (click)="all.set(!all())">{{ all() ? 'Hide what is good' : good() + (good() === 1 ? ' thing is good' : ' things are good') }}</button> }</section> }
+        @if (live) { <sy-article-google [id]="f['id']" /> }
         <section class="panel pad"><div class="row"><h2 class="grow">In a search</h2>@if (edit && ai() && words()) { <button class="btn small" (click)="help()?.start('found')"><sy-icon name="star" [size]="14" />Suggest</button> }</div>
           <div class="serp" aria-label="How a search result looks"><small>{{ short() }}</small><b>{{ cut(f['seo_title'] || f['name'] || 'Title', 60) }}</b><p>{{ cut(f['seo_about'] || f['summary'] || 'The description stands here.', 155) }}</p></div>
           <label class="field"><span>Search words</span><input class="in" maxlength="100" [disabled]="!edit" [ngModel]="f['word']" (ngModelChange)="put({ word: $event })" placeholder="lamp over dining table"><small class="help">What somebody types who should find this article.</small></label>

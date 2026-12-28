@@ -57,7 +57,7 @@ export const signedFrom = (page?: string) => { try { if (page) sessionStorage.se
 export class SignedIn {
   private api = inject(Api); private ui = inject(Ui); private router = inject(Router); state = input(''); code = input(''); error = input(''); bad = signal(''); from = signedFrom();
   async ngOnInit() {
-    try { const r = await this.api.post('/net/signin/finish', { state: this.state(), code: this.code(), error: this.error() }); if (r.goal !== 'sales') { this.ui.say(r.found > 5 ? `We found ${r.found}. Switch on those that you want to use.` : `Signed in at ${r.network}.`); this.router.navigate(['/channels'], { replaceUrl: true }); return; }
+    try { const r = await this.api.post('/net/signin/finish', { state: this.state(), code: this.code(), error: this.error() }); if (r.goal === 'search') { this.ui.say(`Signed in at Google. We found ${r.found} ${r.found === 1 ? 'website' : 'websites'}.`); this.router.navigate(['/search-setup'], { replaceUrl: true }); return; } if (r.goal !== 'sales') { this.ui.say(r.found > 5 ? `We found ${r.found}. Switch on those that you want to use.` : `Signed in at ${r.network}.`); this.router.navigate(['/channels'], { replaceUrl: true }); return; }
       this.ui.say(`Signed in at ${r.network}.`); this.router.navigate(['/ad-results'], { queryParams: { setup: r.ref }, replaceUrl: true }); }
     catch (e: any) { this.bad.set(e?.message || 'Try it again.'); }
   }
