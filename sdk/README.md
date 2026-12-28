@@ -52,12 +52,23 @@ A token lives for one hour. The dialer asks your function for the next one by it
 ## Methods
 
 `dial(number)`, `answer()`, `decline()`, `hangup()`, `hold()`, `resume()`, `mute(on?)`, `key(digit)`, `park()`,
+`pauseRecording()`, `resumeRecording()`,
 `transfer(to, talkFirst?)` where `to` is a number, `{ user: id }` or `{ queue: id }`, `handOver()`, `joinAll()`, `backToCaller()`,
 `directory()`, `setState('available' | 'break' | 'offline', reason?)`, `save(callId, { outcomeId, notes, tags, callbackAt })`, `show(open)`, `destroy()`.
 
 Methods that talk to the server return a promise. It fails with an error that has a `code` and a readable `message`.
 
 Read `phone.call`, `phone.state`, `phone.phone`, `phone.muted` and `phone.desk` (outcomes, breaks, queues) at any time.
+
+## Card details
+
+The recording goes silent while a customer gives card details, and nobody can listen in. The dialer does it by itself:
+
+- while the cursor is in a card field: `autocomplete="cc-number"` and its relatives, names such as `card_number` or `cvv`, frames of payment services such as Stripe, and everything inside an element with `data-card`;
+- on the pages that your administrator entered under Call centre, Recording rules.
+
+It goes on a few seconds after the person has left the field or the page. `pauseRecording()` and `resumeRecording()` do the same by hand.
+Without the dialer, your server can send `POST /v1/calls/{id}/recording`.
 
 ## Events
 
@@ -72,7 +83,7 @@ Read `phone.call`, `phone.state`, `phone.phone`, `phone.muted` and `phone.desk` 
 | `saved` | `{ callId, outcome, notes }` |
 | `error` | `{ code, message }` |
 
-A call has `id, direction, number, name, contactId, status, queue, startedAt, connectedAt, recording, consult, consultTo, orderNumber, variables`.
+A call has `id, direction, number, name, contactId, status, queue, startedAt, connectedAt, recording, recordingPausedAt, recordingGoesOnAt, consult, consultTo, orderNumber, variables`.
 
 ## Good to know
 

@@ -20,13 +20,14 @@ const PLATFORM: MenuItem[] = [
   ...m('Email', [['p-mail', 'Mail server', 'mail', '/platform/mail-server'], ['p-mail-domains', 'Sending domains', 'check', '/platform/sending-domains'], ['p-emails', 'Sent emails', 'send', '/platform/sent-emails']]),
   ...m('Marketing', [['p-net', 'Network apps', 'plug', '/platform/network-apps']]),
   ...m('SMS', [['p-sms', 'SMS services', 'chat', '/platform/sms-services']]),
+  ...m('Security', [['p-sign', 'Sign-in rules', 'shield', '/platform/sign-in-rules'], ['p-sign-ways', 'Sign-in services', 'key', '/platform/sign-in-services'], ['p-devices', 'People and devices', 'users', '/platform/people-and-devices']]),
   ...m('Phone network', [['p-health', 'Phone health', 'activity', '/platform/health'], ['p-queues', 'Live queues', 'queue', '/platform/live-queues'], ['p-line', 'Encrypted line', 'lock', '/platform/encrypted-line'], ['p-trunks', 'Carriers', 'phone', '/platform/trunks'], ['p-num', 'Numbers', 'keypad', '/platform/numbers'], ['p-pre', 'Prefixes', 'hash', '/platform/prefixes'], ['p-ast', 'Asterisk tables', 'database', '/platform/asterisk']]),
 ];
 const PORTAL: MenuItem[] = m('Order confirmation', [['c-orders', 'Orders', 'bag', '/portal'], ['c-connect', 'Connect', 'plug', '/portal/connect'], ['c-balance', 'Balance', 'card', '/portal/balance']]);
 /** The icon and the short word of each module in the first column. */
 const MODULE: Record<string, [string, string]> = {
   Work: ['home', 'Work'], 'Call centre': ['headset', 'Calls'], 'Phone system': ['phone', 'Phones'], 'Auto dialer': ['broadcast', 'Dialer'], Orders: ['bag', 'Orders'], 'Order confirmation': ['bag', 'Orders'], Sales: ['columns', 'Sales'], Support: ['ticket', 'Support'], Messages: ['chat', 'Messages'], Marketing: ['send', 'Marketing'], Team: ['users', 'Team'], Reports: ['chart', 'Reports'], Settings: ['gear', 'Settings'], Records: ['box', 'Records'], Email: ['mail', 'Email'],
-  Companies: ['building', 'Companies'], SMS: ['chat', 'SMS'], Billing: ['file', 'Billing'], 'Call costs': ['card', 'Costs'], 'Phone network': ['phone', 'Network'], AI: ['star', 'AI'],
+  Companies: ['building', 'Companies'], SMS: ['chat', 'SMS'], Billing: ['file', 'Billing'], 'Call costs': ['card', 'Costs'], 'Phone network': ['phone', 'Network'], AI: ['star', 'AI'], Security: ['shield', 'Security'],
 };
 
 /** Jump to a contact, deal, call or page. */
@@ -138,6 +139,8 @@ export class MeState {
             <a routerLink="/account" (click)="menu.set(false)"><sy-icon name="shield" [size]="16" />Password and security</a><button (click)="api.logout()"><sy-icon name="out" [size]="16" />Sign out</button></div> }
         </div>
       </header>
+      @if (closing()) { <div class="ban bad" role="alert"><span><b>You will be signed out in a moment,</b> because nothing happened for a while.</span><button class="stay" (click)="alive()">Stay signed in</button></div> }
+      @if (twoBy(); as d) { <div class="ban" role="status"><span>Your company asks for a second step at the sign-in. Set it up {{ d }}.</span><a routerLink="/account">Set it up</a></div> }
       @if (note(); as n) { <div class="ban" [class.bad]="n['kind'] === 'late'"><span>{{ say(n) }}</span><a routerLink="/your-plan">{{ n['kind'] === 'late' ? 'Pay it' : n['kind'] === 'trial' ? 'Choose a plan' : 'Open' }}</a></div> }
       @for (b of banners(); track b['id']) { <div class="ban" [class.bad]="b['kind'] === 'problem'" [class.info]="b['kind'] === 'new' || b['kind'] === 'change'" role="status"><span><b>{{ b['title'] }}</b>{{ b['work_from'] ? ' ' + span(b) : '' }}</span><a routerLink="/news">Read more</a><button aria-label="Close" (click)="shut(b)"><sy-icon name="x" [size]="15" /></button></div> }
       <main id="main" tabindex="-1"><router-outlet /></main>
@@ -167,7 +170,7 @@ export class MeState {
     .cap.busy { background: var(--busy-bg); } .cap.busy i { background: var(--busy); } .cap.ring { background: var(--ring-bg); } .cap.ring i { background: var(--ring); animation: pulse 1.1s infinite; } .cap.free { background: var(--free-bg); } .cap.free i { background: var(--free); }
     .user { position: relative; } .pop { position: absolute; z-index: 50; right: 0; top: 44px; width: 236px; padding: 8px; background: var(--raised); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--pop); display: grid; gap: 4px; } .pop p { padding: 6px 10px; } .pop small { display: block; color: var(--ink-3); } .pop .seg { display: flex; } .pop .seg button { flex: 1; } .pop > a, .pop > button { display: flex; gap: 10px; align-items: center; padding: 8px 10px; border-radius: 7px; color: var(--ink); } .pop > a:hover, .pop > button:hover { background: var(--sunk); text-decoration: none; }
     .bell { position: relative; } .bell i { position: absolute; right: 7px; top: 7px; width: 8px; height: 8px; border-radius: 50%; background: var(--bad); border: 1px solid var(--surface); }
-    .ban { display: flex; align-items: center; gap: 14px; padding: 8px clamp(12px, 1.8vw, 28px); background: var(--ring-bg); font-size: 13.5px; border-bottom: 1px solid var(--line); } .ban span { flex: 1; } .ban b { font-weight: 600; } .ban a { font-weight: 600; white-space: nowrap; } .ban button { display: grid; padding: 4px; } .ban.bad { background: var(--bad-bg); } .ban.info { background: var(--accent-soft); }
+    .ban { display: flex; align-items: center; gap: 14px; padding: 8px clamp(12px, 1.8vw, 28px); background: var(--ring-bg); font-size: 13.5px; border-bottom: 1px solid var(--line); } .ban span { flex: 1; } .ban b { font-weight: 600; } .ban .stay { font-weight: 600; color: var(--accent); } .ban a { font-weight: 600; white-space: nowrap; } .ban button { display: grid; padding: 4px; } .ban.bad { background: var(--bad-bg); } .ban.info { background: var(--accent-soft); }
     main { flex: 1; overflow-y: auto; outline: 0; } .acting { background: #f3b14b; color: #2a1a00; padding: 7px 24px; font-weight: 560; font-size: 13.5px; } .acting button { text-decoration: underline; font-weight: 650; }
     .dock { position: fixed; right: 20px; bottom: 20px; z-index: 35; width: 352px; max-width: calc(100vw - 24px); display: grid; justify-items: end; } .dock sy-call, .dock sy-dialer { width: 100%; border-radius: 12px; box-shadow: var(--pop); animation: rise .18s; } .call { width: 36px; height: 36px; flex: none; border-radius: 6px; background: var(--accent); color: var(--accent-ink); display: grid; place-items: center; } .call:hover { filter: brightness(1.1); } .call:disabled { opacity: .4; } .call.on { background: var(--accent-soft); color: var(--accent); }
     .min { background: var(--raised); margin-bottom: 6px; box-shadow: var(--shadow); } .mini { display: flex; gap: 9px; align-items: center; height: 42px; padding: 0 16px; border-radius: 21px; background: var(--raised); box-shadow: var(--pop); font-weight: 600; }
@@ -218,10 +221,23 @@ export class Shell {
     plat(); this.loadNews(); const every = setInterval(() => { plat(); this.loadNews(); }, 120000), seen = () => this.loadNews(); addEventListener('sy-news-seen', seen); addEventListener('sy-todo', plat);
     inject(DestroyRef).onDestroy(() => { clearInterval(every); removeEventListener('sy-news-seen', seen); removeEventListener('sy-todo', plat); });
     this.live.on('news', () => this.loadNews()); this.live.on('changed', (e) => e['res'] === 'invoices' && soon());
+    // Nobody works here any more: sign out. What happens in another tab counts too, and so does a call.
+    const seen2 = () => { if (Date.now() - this.last > 5000) this.alive(); }, on = ['pointerdown', 'pointermove', 'keydown', 'wheel', 'touchstart']; on.forEach((e) => addEventListener(e, seen2, { passive: true })); this.alive();
+    const idle = setInterval(() => {
+      const most = (this.api.me()?.['idle_minutes'] ?? 0) * 60000; if (!most) { this.closing.set(false); return; }
+      if (this.busy()) { this.alive(); return; }
+      const rest = most - (Date.now() - Math.max(this.last, +(localStorage.getItem('sy.seen') ?? 0)));
+      this.closing.set(rest < 60000); if (rest <= 0) this.api.logout().then(() => location.assign('/login?sign=idle'));
+    }, 5000);
+    inject(DestroyRef).onDestroy(() => { clearInterval(idle); on.forEach((e) => removeEventListener(e, seen2)); });
     // The account was closed or opened again: begin afresh, with the pages that are there now.
     this.live.on('account', async () => { const was = this.api.me()?.['closed'] ?? ''; await this.api.loadMe().catch(() => 0); if ((this.api.me()?.['closed'] ?? '') !== was) location.assign(this.api.me()?.['closed'] ? '/your-plan' : '/'); else soon(); });
   }
   private todo = signal<Row>({}); private news = signal<Row[]>([]);
+  closing = signal(false); private last = 0;
+  alive() { this.last = Date.now(); localStorage.setItem('sy.seen', String(this.last)); this.closing.set(false); }
+  /** The day until which the second step has to be there. */
+  twoBy = computed(() => { const m = this.api.me(), d = m?.['two_step_by']; return !d || m!['totp'] ? '' : new Date(d).getTime() - Date.now() < 86400000 ? 'today' : 'before ' + day(d); });
   fresh = computed(() => this.news().filter((n) => !n['seen']).length); banners = computed(() => this.news().filter((n) => n['banner'] && !n['closed']).slice(0, 2));
   note = computed<Row | null>(() => (this.api.me()?.['closed'] || this.url().startsWith('/your-plan') ? null : this.todo()['account'] ?? null));
   say = (n: Row) => (n['kind'] === 'late' ? `Invoice ${n['what']} was due on ${day(n['on'])}.` + (n['closes'] ? ` The panel closes on ${day(n['closes'])}.` : '') : n['kind'] === 'ends' ? `Your account ends on ${day(n['on'])}.` : `Your free time ends on ${day(n['on'])}.`);

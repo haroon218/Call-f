@@ -3,7 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { Api } from '../core/api';
 import { Icon } from '../core/icons';
 import { Ui } from '../core/ui';
-import { PIPES, Row } from '../core/util';
+import { clock, PIPES, Row } from '../core/util';
 
 /** A panel from the right, or a box in the middle. It is a real <dialog>, so focus stays inside and Esc closes it. */
 @Component({
@@ -215,17 +215,19 @@ export class Week {
   selector: 'sy-player', imports: [Icon, ...PIPES], changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <button type="button" class="p" (click)="toggle()" [attr.aria-label]="playing() ? 'Pause' : 'Play'"><sy-icon [name]="playing() ? 'pause' : 'play'" [size]="15" /></button>
-    <div class="wave" #w (click)="seek($event, w)" [class.busy]="busy()">@for (b of peaks(); track $index) { <i [style.height.%]="b" [class.past]="$index / peaks().length < at() / (len() || 1)"></i> }</div>
+    <div class="wave" #w (click)="seek($event, w)" [class.busy]="busy()">@for (b of peaks(); track $index) { <i [style.height.%]="b" [class.past]="$index / peaks().length < at() / (len() || 1)"></i> }@for (g of gaps(); track $index) { <u [style.left.%]="part(g[0])" [style.width.%]="part(g[1]) - part(g[0])" [title]="(g[2] === 'number' ? 'A card number was taken out here' : 'Paused for card details') + ', ' + clock(g[0]) + ' to ' + clock(g[1])"><sy-icon name="lock" [size]="11" /></u> }</div>
     <span class="num faint">{{ at() | clock }} / {{ (len() || seconds()) | clock }}</span>
     <button type="button" class="speed num" (click)="faster()" aria-label="Speed">{{ speed() }}x</button>
     @if (file()) { <button type="button" class="icon" (click)="api.save(path(), file())" aria-label="Download"><sy-icon name="download" [size]="16" /></button> }`,
-  styles: `:host{display:flex;align-items:center;gap:10px;height:44px}.p{width:32px;height:32px;border-radius:50%;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;flex:none}.wave{flex:1;height:30px;display:flex;align-items:center;gap:1.500px;cursor:pointer;overflow:hidden}.wave.busy{animation:pulse 1s infinite}i{flex:1;background:var(--line);border-radius:1px;min-height:2px;min-width:1px}.past{background:var(--accent)}span{font-size:12.500px;white-space:nowrap}.speed{font-size:12.500px;font-weight:600;color:var(--ink-2);width:32px}`,
+  styles: `:host{display:flex;align-items:center;gap:10px;height:44px}.p{width:32px;height:32px;border-radius:50%;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;flex:none}.wave{flex:1;height:30px;display:flex;align-items:center;gap:1.500px;cursor:pointer;overflow:hidden}.wave{position:relative}.wave u{position:absolute;inset-block:2px;min-width:14px;border-radius:4px;background:repeating-linear-gradient(135deg,var(--ring-bg) 0 5px,color-mix(in oklab,var(--ring),transparent 72%) 5px 7px);color:var(--ring);display:grid;place-items:center;text-decoration:none}.wave.busy{animation:pulse 1s infinite}i{flex:1;background:var(--line);border-radius:1px;min-height:2px;min-width:1px}.past{background:var(--accent)}span{font-size:12.500px;white-space:nowrap}.speed{font-size:12.500px;font-weight:600;color:var(--ink-2);width:32px}`,
 })
 export class Player implements OnDestroy {
   api = inject(Api); private ui = inject(Ui);
   path = input.required<string>();
   seconds = input(0);
   file = input('');
+  /** Silent parts: from, to, why. */
+  gaps = input<any[]>([]); part = (s: number) => Math.min(100, (s / (this.len() || this.seconds() || 1)) * 100); clock = clock;
   playing = signal(false); at = signal(0); len = signal(0); speed = signal(1); busy = signal(false);
   peaks = signal<number[]>(Array(90).fill(8));
   private a?: HTMLAudioElement; private url = '';

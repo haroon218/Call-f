@@ -16,7 +16,7 @@ export interface Options {
   clickToCall?: boolean;
   open?: boolean;
 }
-export interface Call { id: number; direction: string; number: string; name: string; contactId: number; status: string; queue: string; startedAt: string; connectedAt?: string; recording: boolean; consult: string; consultTo: string; orderNumber?: string; variables: Record<string, string>; }
+export interface Call { id: number; direction: string; number: string; name: string; contactId: number; status: string; queue: string; startedAt: string; connectedAt?: string; recording: boolean; /** Since when the recording is silent, for card details. */ recordingPausedAt?: string; recordingGoesOnAt?: string; consult: string; consultTo: string; orderNumber?: string; variables: Record<string, string>; }
 type Events = { ready: { extension: string }; state: { state: string; reason: string }; incoming: Call; outgoing: Call; answered: Call; changed: Call; ended: Call; saved: { callId: number; outcome: string; notes: string }; error: { code: string; message: string } };
 type Any = Record<string, any>;
 
@@ -24,9 +24,12 @@ const STATES: Record<string, [string, string]> = { available: ['Available', 'fre
 const I: Record<string, string> = {
   phone: 'M6.500 3.500h3l1.500 4-2 1.500a11 11 0 0 0 6 6l1.500-2 4 1.500v3a2 2 0 0 1-2 2A15.500 15.500 0 0 1 4.500 5.500a2 2 0 0 1 2-2z', end: 'M3 14.500c0-6 18-6 18 0v1.500l-4.500 1-1-3.500h-7l-1 3.500L3 16z', mic: 'M12 4a2.500 2.500 0 0 0-2.500 2.500v5a2.500 2.500 0 0 0 5 0v-5A2.500 2.500 0 0 0 12 4zM6 11.500a6 6 0 0 0 12 0M12 17.500V21', hold: 'M9 5v14M15 5v14', play: 'M8 5v14l11-7z', keys: 'M6 6h.01M12 6h.01M18 6h.01M6 12h.01M12 12h.01M18 12h.01M6 18h.01M12 18h.01M18 18h.01', move: 'M4 8h13l-3.500-3.500M20 16H7l3.500 3.500', park: 'M5 4h14v16H5zM10 16V8h3a2.500 2.500 0 0 1 0 5h-3', down: 'm6 9 6 6 6-6', back: 'm15 6-6 6 6 6',
 };
+const FIELD = /card.?(num|no\b)|cc.?(num|no\b)|\b(cvv|cvc|csc|pan)\b/i, FRAME = /card|stripe|payment|adyen|braintree|checkout/i;
 const icon = (n: string) => `<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="${n === 'keys' ? 3 : 1.8}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${I[n]}"/></svg>`;
 const esc = (s: unknown) => String(s ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const clock = (from?: string) => { const s = from ? Math.max(0, Math.floor((Date.now() - Date.parse(from)) / 1000)) : 0; return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
+
+const left = (c: Call) => { const s = Math.max(0, Math.ceil((Date.parse(c.recordingGoesOnAt ?? '') - Date.now()) / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
 
 export class DialerError extends Error { constructor(public code: string, message: string) { super(message); } }
 
@@ -50,8 +53,23 @@ export class Dialer {
     this.base = o.url.replace(/\/+$/, ''); this.isOpen = o.open ?? !!o.container;
     if (o.ui !== false) this.mount();
     if (o.clickToCall) document.addEventListener('click', this.onClick);
+    document.addEventListener('focusin', this.guard); this.timers.push(setInterval(this.guard, 1000));
     this.start();
   }
+
+  // ── card details ──
+  private card = 0; private auto = false; private asked = false; private gaveUp = 0;
+  /** Pauses the recording by itself while somebody types into a card field, or is on a page where cards are typed. */
+  private guard = () => {
+    const c = this.call, r = this.desk?.['recording']; if (this.dead || !r || !r['pause'] || !c?.connectedAt || !c.recording || this.gaveUp === c?.id) { if (!c) this.auto = false; return; }
+    const el = document.activeElement as HTMLInputElement | HTMLIFrameElement | null;
+    if (r['card_fields'] && el && (el.tagName === 'IFRAME' ? FRAME.test([(el as HTMLIFrameElement).src, el.title, el.name].join(' ')) : el.closest('[data-card]') || (el.tagName === 'INPUT' && (/(^|\s)cc-/.test(el.getAttribute('autocomplete') ?? '') || FIELD.test(el.name + ' ' + el.id))))) this.card = Date.now();
+    const at = location.href, want = Date.now() - this.card < 4000 || (r['pages'] as string[]).some((p) => new RegExp(p.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*'), 'i').test(at));
+    const send = (op: string) => { this.asked = true; this.api('POST', `/calls/${c.id}/act`, { op, dest: { how: 'page' } }).catch((e) => { this.gaveUp = c.id; this.fail(e.code ?? 'error', e.message); }).finally(() => (this.asked = false)); };
+    if (this.asked) return;
+    if (want && (!c.recordingPausedAt || Date.parse(c.recordingGoesOnAt ?? '') - Date.now() < 8000)) { this.auto = true; send('rec_pause'); }
+    else if (!want && this.auto) { this.auto = false; if (c.recordingPausedAt) send('rec_resume'); }
+  };
 
   // ── for your code ──
   on<K extends keyof Events>(type: K, fn: (e: Events[K]) => void) { ((this.fns[type] ??= new Set() as any) as Set<any>).add(fn); return () => { (this.fns[type] as Set<any>).delete(fn); }; }
@@ -66,6 +84,8 @@ export class Dialer {
   decline() { this.inv?.reject({ statusCode: 486 }).catch(() => 0); }
   async hangup() { if (this.inv) return this.decline(); if (this.raw && !this.raw['consult']) await this.act('hangup').catch(() => this.session?.bye()); else await this.session?.bye().catch(() => 0); }
   hold() { return this.act('hold'); } resume() { return this.act('resume'); } park() { return this.act('park'); }
+  /** Makes the recording silent while the customer gives card details. Call it again to make the pause longer. */
+  pauseRecording() { return this.act('rec_pause'); } resumeRecording() { return this.act('rec_resume'); }
   mute(on = !this.muted) { const pc: RTCPeerConnection | undefined = (this.session?.sessionDescriptionHandler as any)?.peerConnection; pc?.getSenders().forEach((s) => s.track && (s.track.enabled = !on)); this.muted = on; this.draw(); }
   key(digit: string) { (this.session?.sessionDescriptionHandler as any)?.sendDtmf(digit, { duration: 120, interToneGap: 60 }); }
   /** Moves the call. to: a phone number, { user } or { queue }. With talkFirst you speak to them before you hand over. */
@@ -79,7 +99,7 @@ export class Dialer {
     this.emit('saved', { callId, outcome: this.desk?.['dispositions']?.find((d: Any) => d['id'] === x.outcomeId)?.['name'] ?? '', notes: x.notes ?? '' });
   }
   show(open = true) { this.isOpen = open; this.draw(); }
-  destroy() { this.dead = true; this.run++; this.timers.forEach(clearInterval); this.quiet(); document.removeEventListener('click', this.onClick); this.ws?.close(); this.session?.bye().catch(() => 0); const ua = this.ua; this.reg?.unregister().catch(() => 0).finally(() => ua?.stop().catch(() => 0)); this.release?.(); this.host?.remove(); this.fns = {}; }
+  destroy() { this.dead = true; this.run++; this.timers.forEach(clearInterval); this.quiet(); document.removeEventListener('click', this.onClick); document.removeEventListener('focusin', this.guard); this.ws?.close(); this.session?.bye().catch(() => 0); const ua = this.ua; this.reg?.unregister().catch(() => 0).finally(() => ua?.stop().catch(() => 0)); this.release?.(); this.host?.remove(); this.fns = {}; }
 
   // ── server ──
   private emit<K extends keyof Events>(type: K, e: Events[K]) { (this.fns[type] as Set<any> | undefined)?.forEach((f) => { try { f(e); } catch (x) { console.error(x); } }); }
@@ -103,7 +123,7 @@ export class Dialer {
   private heard = 0; // live events so far. One that comes while we ask is newer than the answer.
   private async load(tries = 3): Promise<void> { const n = this.heard, d = await this.api('GET', '/desk'); if (n !== this.heard) { if (tries > 1) return this.load(tries - 1); return; } this.desk = d; this.agent(d.agent); this.take(d.call); }
   private agent(a: Any | null) { if (!a) return; const old = this.state; this.desk = { ...this.desk, agent: a }; this.state = a['state']; if (this.state !== old) { if (old === 'wrapup') { this.last = null; } this.wrapping = this.state === 'wrapup'; this.emit('state', { state: this.state, reason: a['reason'] ?? '' }); } this.draw(); }
-  private shape = (c: Any): Call => ({ id: c['id'], direction: c['direction'], number: c['phone'], name: c['name'], contactId: c['contact_id'], status: c['status'], queue: c['queue'], startedAt: c['started'], connectedAt: c['connected'], recording: c['recording'], consult: c['consult'], consultTo: c['consult_to'], orderNumber: c['vars']?.order_number, variables: c['vars'] ?? {} });
+  private shape = (c: Any): Call => ({ id: c['id'], direction: c['direction'], number: c['phone'], name: c['name'], contactId: c['contact_id'], status: c['status'], queue: c['queue'], startedAt: c['started'], connectedAt: c['connected'], recording: c['recording'], recordingPausedAt: c['paused'], recordingGoesOnAt: c['pause_ends'], consult: c['consult'], consultTo: c['consult_to'], orderNumber: c['vars']?.order_number, variables: c['vars'] ?? {} });
   private take(c: Any | null) {
     if (!c) { if (this.raw) { this.raw = null; this.call = null; } this.draw(); return; }
     const was = this.raw; if (was && was['id'] !== c['id'] && was['status'] !== 'ringing' && c['status'] === 'ringing') return;
@@ -116,7 +136,7 @@ export class Dialer {
   private events() {
     if (this.dead) return; const w = (this.ws = new WebSocket(this.base.replace(/^http/, 'ws') + '/api/ws'));
     w.onopen = async () => { try { w.send(JSON.stringify({ token: await this.token() })); } catch { w.close(); } };
-    w.onmessage = (m) => { const e = JSON.parse(m.data); if (['agent', 'call', 'call_end'].includes(e.type)) this.heard++; if (e.type === 'hello') { this.wsWait = 1000; this.load().catch(() => 0); } else if (e.type === 'agent') this.agent(e.data); else if (e.type === 'call') this.take(e.data); else if (e.type === 'call_end') { if (this.raw?.['id'] === e.data.id) { const c = this.call!; this.take(null); this.emit('ended', { ...c, status: 'ended' }); } this.load().catch(() => 0); } };
+    w.onmessage = (m) => { const e = JSON.parse(m.data); if (['agent', 'call', 'call_end'].includes(e.type)) this.heard++; if (e.type === 'hello') { this.wsWait = 1000; this.load().catch(() => 0); } else if (e.type === 'desk') this.load().catch(() => 0); else if (e.type === 'agent') this.agent(e.data); else if (e.type === 'call') this.take(e.data); else if (e.type === 'call_end') { if (this.raw?.['id'] === e.data.id) { const c = this.call!; this.take(null); this.emit('ended', { ...c, status: 'ended' }); } this.load().catch(() => 0); } };
     w.onclose = () => { if (!this.dead) this.timers.push(setTimeout(() => this.events(), (this.wsWait = Math.min(this.wsWait * 2, 20000)))); };
   }
 
@@ -168,11 +188,15 @@ export class Dialer {
       case 'keys': this.view = this.view === 'keys' ? 'home' : 'keys'; this.draw(); break; case 'key': if (this.session) this.key(v); else { this.typed += v; this.draw(); } break;
       case 'transfer': this.view = 'transfer'; this.typed = ''; this.draw(); this.dir = (await this.directory().catch(() => null)) ?? this.dir; this.draw(); break; case 'home': this.view = 'home'; this.typed = ''; this.draw(); break;
       case 'send': case 'first': { const [t, id] = v.split(':'); if (await ok(this.transfer(t === 'n' ? id : t === 'u' ? { user: +id } : { queue: +id }, a === 'first'))) { this.view = 'home'; this.typed = ''; this.draw(); } break; }
-      case 'done': ok(this.handOver()); break; case 'join': ok(this.joinAll()); break; case 'cancel': ok(this.backToCaller()); break;
+      case 'rec-off': ok(this.pauseRecording()); break; case 'rec-on': ok(this.resumeRecording()); break; case 'done': ok(this.handOver()); break; case 'join': ok(this.joinAll()); break; case 'cancel': ok(this.backToCaller()); break;
       case 'outcome': this.outcome = this.outcome === +v ? 0 : +v; this.draw(); break; case 'save': if (this.last && (await ok(this.save(this.last.id, { outcomeId: this.outcome || undefined, notes: this.note })))) { this.last = null; this.wrapping = false; this.outcome = 0; this.note = ''; this.draw(); } break;
     }
   }
-  private tick() { const t = this.root?.querySelector('time'); if (t && this.call) t.textContent = clock(this.call.connectedAt ?? this.call.startedAt); }
+  private rec(c: Call) {
+    const r = this.desk?.['recording']; if (!c.recording || !c.connectedAt || c.consult === 'guest' || !r?.['pause']) return '';
+    return c.recordingPausedAt ? `<div class="n rp"><b>The recording is paused.</b> It goes on by itself in <span data-left>${left(c)}</span>.<div class="rw"><button data-a="rec-on" class="s">Go on recording</button><button data-a="rec-off" class="s">More time</button></div></div>` : '<button data-a="rec-off" class="s wd">Pause the recording for card details</button>';
+  }
+  private tick() { const l = this.root?.querySelector('[data-left]'); if (l && this.call?.recordingPausedAt) l.textContent = left(this.call); const t = this.root?.querySelector('time'); if (t && this.call) t.textContent = clock(this.call.connectedAt ?? this.call.startedAt); }
   private draw() {
     const w = this.root?.firstElementChild as HTMLElement | undefined; if (!w) return;
     const had = this.root!.activeElement as HTMLInputElement | null, name = had?.name, btn = had?.dataset?.['a'], val = had?.dataset?.['v'], pos = name === 'num' || name === 'note' ? had!.selectionStart : null;
@@ -186,7 +210,7 @@ export class Dialer {
       if (ringing) body += `<div class="two"><button data-a="answer" class="b go">${icon('phone')}Answer</button><button data-a="decline" class="b no">${icon('end')}Decline</button></div>`;
       else {
         if (c.consult && c.consult !== 'guest') body += `<div class="n"><b>${esc(c.consultTo)}</b> ${c.consult === 'talking' ? 'is on the line. The caller waits.' : 'is ringing.'}<div class="rw"><button data-a="done" class="s"${c.consult === 'talking' ? '' : ' disabled'}>Hand over</button><button data-a="join" class="s"${c.consult === 'talking' ? '' : ' disabled'}>Join all</button><button data-a="cancel" class="s">Back</button></div></div>`;
-        body += `<div class="ts">${b('mute', this.muted ? 'Unmute' : 'Mute', 'mic', this.muted, !this.session)}${b('hold', held ? 'Resume' : 'Hold', held ? 'play' : 'hold', held, !talk || !c.connectedAt || !!c.consult)}${b('keys', 'Keypad', 'keys', this.view === 'keys', !this.session)}${b('transfer', 'Transfer', 'move', false, !c.connectedAt || !!c.consult)}${b('park', 'Park', 'park', false, !c.connectedAt || !!c.consult)}</div>${this.view === 'keys' ? KEYS_ : ''}<button data-a="end" class="b no">${icon('end')}Hang up</button>`;
+        body += `<div class="ts">${b('mute', this.muted ? 'Unmute' : 'Mute', 'mic', this.muted, !this.session)}${b('hold', held ? 'Resume' : 'Hold', held ? 'play' : 'hold', held, !talk || !c.connectedAt || !!c.consult)}${b('keys', 'Keypad', 'keys', this.view === 'keys', !this.session)}${b('transfer', 'Transfer', 'move', false, !c.connectedAt || !!c.consult)}${b('park', 'Park', 'park', false, !c.connectedAt || !!c.consult)}</div>${this.view === 'keys' ? KEYS_ : ''}${this.rec(c)}<button data-a="end" class="b no">${icon('end')}Hang up</button>`;
       }
       body += '</div>';
     } else if (this.view === 'transfer' && c) {
@@ -203,7 +227,7 @@ export class Dialer {
   }
 }
 const KEYS_ = `<div class="ks">${'123456789*0#'.split('').map((k) => `<button data-a="key" data-v="${k}">${k}</button>`).join('')}</div>`;
-const CSS_ = `:host{all:initial}*{box-sizing:border-box;margin:0;font:inherit;letter-spacing:inherit}.w{--ac:light-dark(#1f4fd1,#7b9cff);--bg:light-dark(#fff,#1b1f26);--sk:light-dark(#ebeff7,#12141a);--ln:light-dark(#d4d9e3,#383e49);--in:light-dark(#191e28,#e9edf6);--i2:light-dark(#515866,#abb1be);--gd:light-dark(#0070ad,#0070ad);--bd:light-dark(#b3302a,#c9453f);font:14px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--in)}.float{position:fixed;right:20px;bottom:20px;z-index:2147483000}section{width:300px;background:var(--bg);border:1px solid var(--ln);border-radius:16px;overflow:hidden}.float section{box-shadow:0 14px 44px rgb(10 18 38 /.24)}button,input,select,textarea{color:inherit}button{border:0;background:none;cursor:pointer}button:disabled{opacity:.42;cursor:default}:focus-visible{outline:2px solid var(--ac);outline-offset:1px}.h{display:flex;align-items:center;gap:8px;height:46px;padding:0 8px 0 14px;font-weight:600;background:var(--sk)}.h i{width:9px;height:9px;border-radius:50%;background:#8e939e}.h select{flex:1;border:0;background:none;height:34px;font-weight:600;cursor:pointer}option{color:#111;background:#fff}.free i{background:#2456e0}.ring i{background:#d98a1c}.busy i{background:#3c74d8}.wrap i{background:#8d55c4}.ic{width:32px;height:32px;display:grid;place-items:center;border-radius:8px}.ic:hover{background:var(--ln)}.c{padding:14px;display:grid;gap:10px}.who{display:flex;justify-content:space-between;gap:10px}.who>div:first-child{min-width:0;overflow-wrap:anywhere}b{font-weight:640}.who b{font-size:16px}small{display:block;font-size:12.500px;color:var(--i2)}.tm{text-align:right}time{font-size:17px;font-weight:640;font-variant-numeric:tabular-nums}.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}.b{height:42px;border-radius:10px;color:#fff;font-weight:620;display:flex;gap:8px;align-items:center;justify-content:center;background:var(--ac)}.go{background:var(--gd)}.no{background:var(--bd)}.ts{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}.t{display:grid;justify-items:center;gap:3px;padding:8px 0 6px;border-radius:9px;background:var(--sk);font-size:11.500px}.t.on{background:var(--ac);color:light-dark(#fff,#121b2f)}.ks{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.ks button{height:40px;border-radius:9px;background:var(--sk);font-size:17px;font-weight:560}.ks button:hover,.t:not(.on):hover{background:var(--ln)}input,textarea{width:100%;border:1px solid var(--ln);border-radius:9px;background:var(--bg);padding:9px 11px}.dl{display:grid;grid-template-columns:1fr 46px;gap:7px}.dl .b{height:auto}.dl input{font-size:16px}.s{padding:6px 10px;border:1px solid var(--ln);border-radius:8px;font-size:13px;font-weight:560}.s:hover{border-color:var(--ac)}.s.ac{background:var(--ac);color:light-dark(#fff,#121b2f);border-color:var(--ac)}.os,.rw{display:flex;flex-wrap:wrap;gap:6px}.rw{margin-top:8px}.hd{margin:0;align-items:center}.n{margin:10px 14px 0;padding:9px 11px;border-radius:9px;background:var(--sk);font-size:13px}.c .n{margin:0}.n.bad{background:light-dark(#fbe3e0,#46201d)}ul{list-style:none;padding:0;max-height:240px;overflow:auto}li{display:flex;align-items:center;gap:6px;padding:7px 0;border-bottom:1px solid var(--ln)}li div{flex:1;min-width:0}.fab{width:56px;height:56px;border-radius:50%;background:var(--ac);color:#fff;display:grid;place-items:center;box-shadow:0 8px 26px rgb(10 18 38 /.3)}.fab.rg{background:#d98a1c;animation:p 1s infinite}.c.rg{box-shadow:inset 0 0 0 2px #d98a1c;border-radius:0 0 15px 15px}@keyframes p{50%{transform:scale(1.1)}}@media(prefers-reduced-motion:reduce){.fab.rg{animation:none}}@media(max-width:360px){section{width:calc(100vw - 24px)}}`;
+const CSS_ = `:host{all:initial}.wd{width:100%}.rp{border-left:3px solid #b26a00}*{box-sizing:border-box;margin:0;font:inherit;letter-spacing:inherit}.w{--ac:light-dark(#1f4fd1,#7b9cff);--bg:light-dark(#fff,#1b1f26);--sk:light-dark(#ebeff7,#12141a);--ln:light-dark(#d4d9e3,#383e49);--in:light-dark(#191e28,#e9edf6);--i2:light-dark(#515866,#abb1be);--gd:light-dark(#0070ad,#0070ad);--bd:light-dark(#b3302a,#c9453f);font:14px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--in)}.float{position:fixed;right:20px;bottom:20px;z-index:2147483000}section{width:300px;background:var(--bg);border:1px solid var(--ln);border-radius:16px;overflow:hidden}.float section{box-shadow:0 14px 44px rgb(10 18 38 /.24)}button,input,select,textarea{color:inherit}button{border:0;background:none;cursor:pointer}button:disabled{opacity:.42;cursor:default}:focus-visible{outline:2px solid var(--ac);outline-offset:1px}.h{display:flex;align-items:center;gap:8px;height:46px;padding:0 8px 0 14px;font-weight:600;background:var(--sk)}.h i{width:9px;height:9px;border-radius:50%;background:#8e939e}.h select{flex:1;border:0;background:none;height:34px;font-weight:600;cursor:pointer}option{color:#111;background:#fff}.free i{background:#2456e0}.ring i{background:#d98a1c}.busy i{background:#3c74d8}.wrap i{background:#8d55c4}.ic{width:32px;height:32px;display:grid;place-items:center;border-radius:8px}.ic:hover{background:var(--ln)}.c{padding:14px;display:grid;gap:10px}.who{display:flex;justify-content:space-between;gap:10px}.who>div:first-child{min-width:0;overflow-wrap:anywhere}b{font-weight:640}.who b{font-size:16px}small{display:block;font-size:12.500px;color:var(--i2)}.tm{text-align:right}time{font-size:17px;font-weight:640;font-variant-numeric:tabular-nums}.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}.b{height:42px;border-radius:10px;color:#fff;font-weight:620;display:flex;gap:8px;align-items:center;justify-content:center;background:var(--ac)}.go{background:var(--gd)}.no{background:var(--bd)}.ts{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}.t{display:grid;justify-items:center;gap:3px;padding:8px 0 6px;border-radius:9px;background:var(--sk);font-size:11.500px}.t.on{background:var(--ac);color:light-dark(#fff,#121b2f)}.ks{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.ks button{height:40px;border-radius:9px;background:var(--sk);font-size:17px;font-weight:560}.ks button:hover,.t:not(.on):hover{background:var(--ln)}input,textarea{width:100%;border:1px solid var(--ln);border-radius:9px;background:var(--bg);padding:9px 11px}.dl{display:grid;grid-template-columns:1fr 46px;gap:7px}.dl .b{height:auto}.dl input{font-size:16px}.s{padding:6px 10px;border:1px solid var(--ln);border-radius:8px;font-size:13px;font-weight:560}.s:hover{border-color:var(--ac)}.s.ac{background:var(--ac);color:light-dark(#fff,#121b2f);border-color:var(--ac)}.os,.rw{display:flex;flex-wrap:wrap;gap:6px}.rw{margin-top:8px}.hd{margin:0;align-items:center}.n{margin:10px 14px 0;padding:9px 11px;border-radius:9px;background:var(--sk);font-size:13px}.c .n{margin:0}.n.bad{background:light-dark(#fbe3e0,#46201d)}ul{list-style:none;padding:0;max-height:240px;overflow:auto}li{display:flex;align-items:center;gap:6px;padding:7px 0;border-bottom:1px solid var(--ln)}li div{flex:1;min-width:0}.fab{width:56px;height:56px;border-radius:50%;background:var(--ac);color:#fff;display:grid;place-items:center;box-shadow:0 8px 26px rgb(10 18 38 /.3)}.fab.rg{background:#d98a1c;animation:p 1s infinite}.c.rg{box-shadow:inset 0 0 0 2px #d98a1c;border-radius:0 0 15px 15px}@keyframes p{50%{transform:scale(1.1)}}@media(prefers-reduced-motion:reduce){.fab.rg{animation:none}}@media(max-width:360px){section{width:calc(100vw - 24px)}}`;
 
 export const dialer = (o: Options) => new Dialer(o);
-export const version = '1.0.0';
+export const version = '1.1.0';

@@ -5,7 +5,7 @@ import { Api } from '../core/api';
 import { Desk } from '../core/desk';
 import { Icon } from '../core/icons';
 import { Ui } from '../core/ui';
-import { fromLocal, initials, PIPES, Row, since, STATE } from '../core/util';
+import { fromLocal, initials, now, PIPES, Row, since, STATE } from '../core/util';
 import { Drawer, Words } from './basic';
 
 const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '*', '0', '#'];
@@ -48,7 +48,7 @@ export class Transfer {
   selector: 'sy-call', imports: [Icon, RouterLink, Words, FormsModule, Transfer, ...PIPES], changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (desk.monitor(); as m) {
-      <div class="card mon"><p class="who"><span class="face"><sy-icon name="ear" /></span><span><b>{{ m.mode === 'listen' ? 'You are listening' : m.mode === 'whisper' ? 'Only the agent hears you' : 'Everyone hears you' }}</b><small>Call {{ m.call_id }}</small></span></p>
+      <div class="card mon"><p class="who"><span class="face"><sy-icon name="ear" /></span><span><b>{{ m.hushed ? 'The customer gives card details' : m.mode === 'listen' ? 'You are listening' : m.mode === 'whisper' ? 'Only the agent hears you' : 'Everyone hears you' }}</b><small>{{ m.hushed ? 'You hear nothing until the recording goes on.' : 'Call ' + m.call_id }}</small></span></p>
         <div class="seg">@for (x of modes; track x[0]) { <button [class.on]="m.mode === x[0]" (click)="desk.listen(m.call_id, x[0])">{{ x[1] }}</button> }</div><button class="btn solid-bad" (click)="desk.listen(m.call_id, '')">Stop</button></div>
     }
     @if (!call() && !phone.ringing()?.id && phone.ringing(); as i) {
@@ -81,8 +81,11 @@ export class Transfer {
             <button (click)="pad.set(!pad())" [disabled]="!phone.active()" [class.on]="pad()"><sy-icon name="keypad" /><span>Keypad</span></button>
             <button (click)="desk.transferring.set(true)" [disabled]="!talking() || !!c['consult'] || !!c['room_id']" title="Transfer (T)"><sy-icon name="transfer" /><span>Transfer</span></button>
             <button (click)="desk.act('park')" [disabled]="!talking() || !!c['consult'] || !!c['room_id']"><sy-icon name="park" /><span>Park</span></button>
-            <button (click)="desk.act('record')" [disabled]="!talking() || !!c['room_id']" [class.rec]="c['recording']"><sy-icon name="record" /><span>{{ c['recording'] ? 'Stop rec.' : 'Record' }}</span></button>
+            <button (click)="desk.act('record')" [disabled]="!talking() || !!c['room_id'] || (c['recording'] && rules()['stop'] === false && !api.can('floor.control'))" [class.rec]="c['recording']"><sy-icon name="record" /><span>{{ c['recording'] ? 'Stop rec.' : 'Record' }}</span></button>
           </div>
+          @if (c['recording'] && talking() && !c['room_id'] && (rules()['pause'] || api.can('floor.control'))) {
+            @if (c['paused']) { <div class="hush" role="status"><sy-icon name="lock" [size]="18" /><div class="grow"><b>The recording is paused</b><small>Nothing is stored and nobody listens. It goes on by itself in <span class="num">{{ left(c['pause_ends']) | clock }}</span>.</small><div class="row"><button class="btn small main" (click)="desk.act('rec_resume')">Go on recording</button><button class="btn small" (click)="desk.act('rec_pause')">More time</button></div></div></div> }
+            @else { <button class="btn hide" (click)="desk.act('rec_pause')" title="The recording is silent while the customer gives card details"><sy-icon name="lock" [size]="16" />Pause for card details</button> } }
           @if (pad()) { <div class="keys">@for (k of keys; track k) { <button (click)="phone.key(k)">{{ k }}</button> }</div> }
           <button class="btn solid-bad end" (click)="end()" title="Hang up (Shift+X)"><sy-icon name="hangup" />Hang up</button>
           @if (phone.quality() === 'weak' || phone.quality() === 'poor') { <p class="note warn">Your connection is {{ phone.quality() }}. Move closer to the router or use a cable.</p> }
@@ -115,6 +118,7 @@ export class Transfer {
     .tools { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; } .tools button { display: grid; justify-items: center; align-content: center; gap: 5px; height: 60px; font-size: 12px; font-weight: 520; color: var(--ink-2); border: 1px solid var(--line); border-radius: 8px; background: light-dark(#f4f6fa, #232e43); transition: background .12s; }
     .tools button:hover:not(:disabled) { background: var(--accent-soft); color: var(--accent); } .tools button.on { background: var(--accent); color: var(--accent-ink); border-color: transparent; } .tools button.on:hover:not(:disabled) { background: var(--accent); color: var(--accent-ink); filter: brightness(1.1); } .tools .rec { background: var(--bad-bg); color: var(--bad); border-color: transparent; } .tools button:disabled { opacity: .45; }
     .keys { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; } .keys button { height: 40px; border-radius: 6px; background: var(--sunk); font-size: 17px; font-weight: 520; } .keys button:active { background: var(--accent); color: var(--accent-ink); }
+    .hush { display: flex; gap: 11px; padding: 12px 14px; border-radius: 8px; background: var(--ring-bg); } .hush sy-icon { color: var(--ring); align-self: flex-start; margin-top: 2px; } .hush b, .hush small { display: block; } .hush small { color: var(--ink-2); font-size: 13px; margin: 2px 0 9px; } .hide { justify-content: center; }
     .end { height: 44px; border-radius: 8px; font-size: 15px; } .consult { background: var(--sunk); border-radius: 8px; padding: 12px 14px; display: grid; gap: 10px; justify-items: start; }
     .outcomes { display: flex; flex-wrap: wrap; gap: 6px; } .o { height: 30px; padding: 0 11px; border-radius: 6px; border: 1px solid var(--line); font-weight: 560; font-size: 13px; } .o:hover { border-color: var(--ink-3); }
     .o.on { background: var(--accent); color: var(--accent-ink); border-color: transparent; } .mon { background: var(--wrap-bg); border-color: transparent; } .mon .seg button { flex: 1; } .seg { display: flex; }`,
@@ -124,6 +128,8 @@ export class CallPanel {
   full = input(false); // on the desk notes are open during the call
   keys = KEYS; modes: [string, string][] = [['listen', 'Listen'], ['whisper', 'Whisper'], ['barge', 'Join']];
   pad = signal(false);
+  rules = computed<Row>(() => this.desk.data()?.['recording'] ?? { pause: true, stop: true });
+  left = (to: string) => Math.max(0, Math.floor((Date.parse(to) - now()) / 1000));
   call = this.desk.call;
   held = computed(() => this.call()?.['status'] === 'held');
   guest = computed(() => ['guest', 'peer'].includes(this.call()?.['consult']));

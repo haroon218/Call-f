@@ -23,6 +23,8 @@ export class Api {
   acting = signal(Number(sessionStorage.getItem('sy.company')) || 0);
   company = computed<Row | null>(() => this.me()?.['company'] ?? null);
   perms = computed(() => new Set<string>(this.me()?.['perms'] ?? []));
+  /** Why the last sign-in could not go on, for the sign-in page. */
+  why = '';
   private renewing?: Promise<boolean>;
 
   can = (p: string) => !p || p.split('|').some((x) => this.perms().has(x));
@@ -38,7 +40,7 @@ export class Api {
     return (this.renewing ??= (async () => {
       try {
         const r = await fetch('/api/auth/refresh', { method: 'POST', headers: { 'X-Requested-With': 'switchyard' } });
-        if (!r.ok) return false;
+        if (!r.ok) { this.why = r.status === 403 ? ((await r.json().catch(() => null))?.error?.code ?? '') : ''; return false; }
         this.token = (await r.json()).access;
         return true;
       } catch { return false; } finally { setTimeout(() => (this.renewing = undefined)); }
@@ -57,6 +59,8 @@ export class Api {
     }
     if (!r.ok) {
       const e = (await r.json().catch(() => null))?.error;
+      // The rules of the company changed while somebody was working: the sign-in page explains it.
+      if (!path.startsWith('/auth/') && this.me() && (e?.code === 'network' || (e?.code === 'two_step_needed' && !this.me()!['must_two_step']))) location.assign('/login' + (e.code === 'network' ? '?sign=network' : ''));
       throw new ApiError(r.status, e?.code ?? 'error', e?.message ?? 'Something went wrong. Try again.', e?.field ?? '');
     }
     return r;
@@ -91,7 +95,7 @@ export class Api {
   }
   async loadMe() {
     const me = await this.get('/me');
-    if (!me.must_change_password) this.schema.set(await this.get('/schema'));
+    if (!me.must_change_password && !me.must_two_step) this.schema.set(await this.get('/schema'));
     zone.set(me.company?.timezone || undefined);
     if (me.prefs?.theme) this.theme(me.prefs.theme, false);
     wear(me.brand ?? null);

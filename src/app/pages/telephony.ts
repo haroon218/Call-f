@@ -1,3 +1,4 @@
+import { TlsCheck } from '../kit/tlscheck';
 import { ChangeDetectionStrategy, Component, inject, input, signal, viewChild } from '@angular/core';
 import { Api } from '../core/api';
 import { Ui } from '../core/ui';
@@ -7,13 +8,13 @@ import { KIT, Table } from '../kit';
 const STATE: Row = { online: ['Reachable', 'free'], offline: ['Not connected', 'bad'], unknown: ['Not checked', ''] };
 
 @Component({
-  selector: 'sy-telephony', imports: KIT, changeDetection: ChangeDetectionStrategy.OnPush,
+  selector: 'sy-telephony', imports: [...KIT, TlsCheck], changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="page"><div class="head"><div><h1>{{ names[tab()] }}</h1><p>{{ about[tab()] }}</p></div>@if (st() && !st()!['online']) { <span class="tag bad">Asterisk is not reachable</span> }</div>
       @switch (tab()) {
         @case ('numbers') { <sy-table res="numbers"><ng-template #actions let-r><span class="dest"><sy-icon name="right" [size]="14" />{{ dest(r) }}</span></ng-template></sy-table> }
         @case ('extensions') { <sy-table res="extensions"><ng-template #actions let-r>@if (r['dnd']) { <span class="tag bad">Do not disturb</span>&ngsp; }@if (r['fwd_always']) { <span class="tag ring">To {{ r['fwd_always'] }}</span>&ngsp; }@let s = state('extensions', r); <span [class]="'tag ' + s[1]">{{ s[0] }}</span></ng-template></sy-table> <p class="note tip">For a desk phone choose SIP as the phone, then enter the server address, the ID <b>c{{ api.me()?.['company']?.id }}x</b> plus the extension number, and the secret in the phone. People who use the browser need no setup.</p> }
-        @case ('trunks') { <sy-table res="trunks"><ng-template #actions let-r>@let s = state('trunks', r); <span [class]="'tag ' + s[1]">{{ s[0] }}</span></ng-template></sy-table> }
+        @case ('trunks') { <sy-table res="trunks"><ng-template #actions let-r>@if (r['encrypted']) { <sy-tls-check [trunk]="r" />&ngsp; }@let s = state('trunks', r); <span [class]="'tag ' + s[1]">{{ s[0] }}</span></ng-template></sy-table> }
         @case ('audio') { <sy-table res="audio_files" [custom]="true" (opened)="play.set($event)">@if (edit) { <ng-container ngProjectAs="[tools]"><button class="btn" (click)="add.set('up')"><sy-icon name="upload" [size]="16" />Upload</button><button class="btn main" (click)="add.set('say')"><sy-icon name="speaker" [size]="16" />Make from text</button></ng-container> }<ng-template #actions let-r><button class="btn small" (click)="play.set(r)"><sy-icon name="play" [size]="14" />Play</button></ng-template></sy-table> }
       }</div>
     @if (play(); as p) { <sy-drawer [mid]="true" [width]="500" [title]="p['name']" (close)="play.set(null)"><sy-player [path]="'/audio/' + p['id'] + '/play'" [seconds]="p['seconds']" [file]="p['name'] + '.wav'" />@if (p['tts_text']) { <p class="note" style="margin-top:12px">{{ p['tts_text'] }}</p> }<ng-container foot>@if (edit) { <button class="btn danger" (click)="drop(p)">Delete</button> }</ng-container></sy-drawer> }

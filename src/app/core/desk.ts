@@ -18,7 +18,7 @@ export class Desk {
   /** The call that needs an outcome. Stays after the call itself ended. */
   last = signal<Row | null>(null);
   floor = signal<Row | null>(null);
-  monitor = signal<{ call_id: number; mode: string } | null>(null);
+  monitor = signal<{ call_id: number; mode: string; hushed?: boolean } | null>(null);
   dialing = signal(false);
   transferring = signal(false);
   usesPhone = computed(() => this.api.can('agent.use') && !!this.api.me()?.['extension'] && !this.api.acting());

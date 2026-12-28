@@ -5,15 +5,16 @@ import { Ui } from '../core/ui';
 import { Row } from '../core/util';
 import { KIT, Table } from '../kit';
 import { TestCall, TryRoute } from '../kit/calltest';
+import { TlsCheck } from '../kit/tlscheck';
 
 export const LINE: Record<string, [string, string]> = { online: ['Reachable', 'free'], registered: ['Signed in', 'free'], offline: ['No answer', 'bad'], rejected: ['Sign-in refused', 'bad'], waiting: ['Not signed in', 'bad'], off: ['Switched off', ''] };
 const FORMAT: Record<string, string> = { as_dialed: 'As people dial them', plus: '+923001234567', digits: '923001234567', double_zero: '00923001234567', national: '03001234567' };
 
 /** Every carrier of the platform. */
 @Component({
-  selector: 'sy-carriers', imports: KIT, changeDetection: ChangeDetectionStrategy.OnPush,
+  selector: 'sy-carriers', imports: [...KIT, TlsCheck], changeDetection: ChangeDetectionStrategy.OnPush,
   template: `<div class="page"><div class="head"><div><h1>Carriers</h1><p>The SIP providers that carry calls. Open one to add its phone numbers, set how it wants numbers, and choose who may use it.</p></div></div>
-    <sy-table res="shared_trunks" [custom]="true" (opened)="go($event)" (changed)="fresh($event)"><ng-template #actions let-r><span class="faint num" style="margin-right:12px">{{ r['numbers'] }} {{ r['numbers'] === 1 ? 'number' : 'numbers' }}</span><span [class]="'tag ' + st(r)[1]">{{ st(r)[0] }}</span></ng-template></sy-table></div>`,
+    <sy-table res="shared_trunks" [custom]="true" (opened)="go($event)" (changed)="fresh($event)"><ng-template #actions let-r>@if (r['encrypted']) { <sy-tls-check [trunk]="r" base="/platform" style="margin-right:12px" /> }<span class="faint num" style="margin-right:12px">{{ r['numbers'] }} {{ r['numbers'] === 1 ? 'number' : 'numbers' }}</span><span [class]="'tag ' + st(r)[1]">{{ st(r)[0] }}</span></ng-template></sy-table></div>`,
 })
 export class Carriers {
   private api = inject(Api); private router = inject(Router); private h = signal<Record<number, string>>({});
@@ -23,9 +24,9 @@ export class Carriers {
 
 /** One carrier: its state, numbers, prefixes and the companies that may use it. */
 @Component({
-  selector: 'sy-carrier', imports: [KIT, TestCall], changeDetection: ChangeDetectionStrategy.OnPush,
+  selector: 'sy-carrier', imports: [KIT, TestCall, TlsCheck], changeDetection: ChangeDetectionStrategy.OnPush,
   template: `<div class="page">@if (d(); as d) { @let c = d['carrier'];
-    <div class="head"><div><a class="back" routerLink="/platform/trunks"><sy-icon name="left" [size]="15" />Carriers</a><h1>{{ c['name'] }} <span [class]="'tag ' + st()[1]">{{ st()[0] }}</span></h1><p class="num">{{ c['host'] }}:{{ c['port'] }}{{ d['health']?.rtt_ms ? ', answers in ' + round(d['health'].rtt_ms) + ' ms' : '' }}</p></div>@if (c['enabled']) { <button class="btn" (click)="test.set(true)"><sy-icon name="phone" [size]="16" />Test call</button> }<button class="btn main" (click)="edit.set(true)"><sy-icon name="edit" [size]="16" />Change settings</button></div>
+    <div class="head"><div><a class="back" routerLink="/platform/trunks"><sy-icon name="left" [size]="15" />Carriers</a><h1>{{ c['name'] }} <span [class]="'tag ' + st()[1]">{{ st()[0] }}</span>@if (c['transport'] === 'transport-tls') { <sy-tls-check [trunk]="c" base="/platform" (done)="load()" /> }</h1><p class="num">{{ c['host'] }}:{{ c['port'] }}{{ d['health']?.rtt_ms ? ', answers in ' + round(d['health'].rtt_ms) + ' ms' : '' }}</p></div>@if (c['enabled']) { <button class="btn" (click)="test.set(true)"><sy-icon name="phone" [size]="16" />Test call</button> }<button class="btn main" (click)="edit.set(true)"><sy-icon name="edit" [size]="16" />Change settings</button></div>
     <section class="kpis"><div><b>{{ d['numbers'].length }}</b><span>Phone numbers</span></div><div><b>{{ free() }}</b><span>Numbers without a company</span></div><div><b>{{ c['everyone'] ? 'All' : allowed() }}</b><span>Companies that may use it</span></div><div><b>{{ d['health']?.used ?? 0 }} <small>of {{ c['max_channels'] }}</small></b><span>Lines in use</span></div><div><b class="fmt">{{ c['tech_prefix'] }}{{ format[c['number_format']] }}</b><span>Numbers are sent like this</span></div></section>
     <div class="cols"><section class="panel"><header><h2>Phone numbers</h2><input class="in find" type="search" placeholder="Search" aria-label="Search numbers" [ngModel]="q()" (ngModelChange)="q.set($event)"><button class="btn" (click)="add.set({ numbers: '', company_id: null, label: '' })"><sy-icon name="plus" [size]="16" />Add numbers</button></header>
         @if (picked().size) { <div class="pick"><b>{{ picked().size }} chosen</b><select class="in" aria-label="Give to company" [(ngModel)]="to"><option [ngValue]="0">Give to…</option>@for (x of d['companies']; track x['id']) { <option [ngValue]="x['id']">{{ x['name'] }}</option> }<option [ngValue]="-1">Nobody, take back</option></select><button class="btn main small" [disabled]="!to" (click)="assign()">Apply</button><button class="btn small quiet" (click)="picked.set(new_())">Clear</button></div> }
