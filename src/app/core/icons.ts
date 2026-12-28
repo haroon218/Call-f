@@ -4,6 +4,8 @@ import { DomSanitizer } from '@angular/platform-browser';
 // 24 x 24 strokes, drawn for this app.
 const P: Record<string, string> = {
   speaker: 'M4 9v6h4l5 4V5L8 9zM16.500 9a4 4 0 0 1 0 6M19 6.500a8 8 0 0 1 0 11',
+  clipboard: 'M9 4.500H6.500A1.500 1.500 0 0 0 5 6v13.500A1.500 1.500 0 0 0 6.500 21h11a1.500 1.500 0 0 0 1.500-1.500V6a1.500 1.500 0 0 0-1.500-1.500H15M9 3h6v3.500H9zM8.500 12h7M8.500 16h4.500',
+  print: 'M7 9V3.500h10V9M7 17H5a1.500 1.500 0 0 1-1.500-1.500v-5A1.500 1.500 0 0 1 5 9h14a1.500 1.500 0 0 1 1.500 1.500v5A1.500 1.500 0 0 1 19 17h-2M7 14h10v6.500H7z',
   hash: 'M9 4 7 20M17 4l-2 16M4 9h16M4 15h16',
   branch: 'M12 21v-7M12 14C12 9 6 11 6 5M12 14c0-5 6-3 6-9M3 8l3-3 3 3M15 8l3-3 3 3',
   car: 'M4 16v-4l2-5h12l2 5v4zM4 12h16M6 16v2.500M18 16v2.500M7.500 14h.01M16.500 14h.01',

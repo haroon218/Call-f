@@ -23,7 +23,7 @@ const GUESS: Record<string, RegExp> = { name: /^(full.?)?name|customer|contact$/
   selector: 'sy-import', imports: [Drawer, Icon, FormsModule], changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <sy-drawer [title]="title()" [width]="680" (close)="close.emit()">
-      @if (done(); as d) { <div class="empty"><h3>{{ d['added'] ?? d['rows'] }} added</h3>@for (x of d['problems'] ?? []; track $index) { <p>{{ x }}</p> }<p>@if (d['updated']) { {{ d['updated'] }} were already there and got the new details. }@if (d['skipped']) { {{ d['skipped'] }} lines were left out because a value was missing or wrong, or because they were there already. }</p></div> }
+      @if (done(); as d) { <div class="empty"><h3>{{ d['added'] ?? d['rows'] }} added</h3>@for (x of d['problems'] ?? []; track $index) { <p>{{ x }}</p> }<p>@if (d['updated']) { {{ d['updated'] }} were already there and got the new details. }@if (d['skipped']) { {{ d['skipped'] }} lines were left out because a value was missing or wrong, or because they were there already. }</p>@if (d['erased']) { <p class="note warn">{{ d['erased'] }} {{ d['erased'] === 1 ? 'person was' : 'people were' }} left out, because they asked to be deleted.</p> }</div> }
       @else if (!head().length) {
         <label class="drop" (dragover)="$event.preventDefault()" (drop)="$event.preventDefault(); read($event.dataTransfer?.files?.[0])"><sy-icon name="upload" [size]="26" /><b>Choose a CSV file or drop it here</b><span class="faint">Excel and Google Sheets can save as CSV. The first line needs the column names.</span><input type="file" accept=".csv,text/csv" #f (change)="read(f.files?.[0])"></label>
       } @else {
