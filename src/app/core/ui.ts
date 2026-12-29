@@ -5,6 +5,7 @@ import { ApiError } from './api';
 @Injectable({ providedIn: 'root' })
 export class Ui {
   chat = 0; // the conversation on the screen: no notice is shown for it, the page says it already
+  room = 0; // the same for a room of the team chat
   toasts = signal<{ id: number; text: string; kind: string; link?: any[] }[]>([]);
   ask = signal<{ title: string; text: string; yes: string; bad: boolean; done: (v: boolean) => void } | null>(null);
   private n = 0;

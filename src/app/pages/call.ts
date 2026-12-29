@@ -5,6 +5,7 @@ import { Desk } from '../core/desk';
 import { Live } from '../core/live';
 import { Ui } from '../core/ui';
 import { Row, clock, pct, words } from '../core/util';
+import { Ask } from '../kit/talk';
 import { KIT, Player } from '../kit';
 import { CallSteps } from '../kit/callsteps';
 import { Scores } from '../kit/scores';
@@ -23,12 +24,12 @@ export const mood = (m: string) => MOOD[m] ?? ['', ''];
 
 /** One call on its own page: the sound, the words, the note, the scores. */
 @Component({
-  selector: 'sy-call-page', imports: [...KIT, CallSteps, Scores], changeDetection: ChangeDetectionStrategy.OnPush,
+  selector: 'sy-call-page', imports: [Ask, ...KIT, CallSteps, Scores], changeDetection: ChangeDetectionStrategy.OnPush,
   template: `<div class="page">
     @if (d(); as d) { @let c = d['call']; @let x = t();
       <div class="head"><div><button class="back" (click)="loc.back()"><sy-icon name="left" [size]="15" />Back</button><h1>@if (c.contact_id && api.can('contacts.view')) { <a [routerLink]="['/contacts', c.contact_id]">{{ c.contact }}</a> } @else { {{ c.contact || other(c) }} }</h1>
         <p>{{ c.direction | words }} call, {{ c.started_at | when }}{{ c.agent ? ', with ' + c.agent : '' }}{{ c.queue ? ', queue ' + c.queue : '' }}</p></div>
-        <div class="row wrap">@if (x?.state === 'done' && hear) { <button class="btn" (click)="ask()"><sy-icon name="refresh" [size]="16" />Write it down again</button> }@if (x && x.state !== 'hearing' && x.state !== 'reading' && api.can('recordings.delete')) { <button class="btn quiet danger" (click)="drop()"><sy-icon name="trash" [size]="16" />Delete the text</button> }@if (desk.usesPhone()) { <button class="btn main" (click)="desk.again(c)"><sy-icon name="phone" [size]="16" />Call back</button> }</div></div>
+        <div class="row wrap"><sy-ask res="calls" [id]="c.id" />@if (x?.state === 'done' && hear) { <button class="btn" (click)="ask()"><sy-icon name="refresh" [size]="16" />Write it down again</button> }@if (x && x.state !== 'hearing' && x.state !== 'reading' && api.can('recordings.delete')) { <button class="btn quiet danger" (click)="drop()"><sy-icon name="trash" [size]="16" />Delete the text</button> }@if (desk.usesPhone()) { <button class="btn main" (click)="desk.again(c)"><sy-icon name="phone" [size]="16" />Call back</button> }</div></div>
       <div class="tags">@if (x?.mood) { <span [class]="'tag ' + mood(x.mood)[1]">{{ mood(x.mood)[0] }}</span> }@if (x?.topic) { <a class="tag" [routerLink]="search ? '/call-search' : null" [queryParams]="{ topic: x.topic }">{{ x.topic | words }}</a> }@if (x?.result) { <span class="tag">{{ result[x.result] }}</span> }<span [class]="'tag ' + (c.result | tone)">{{ c.result | words }}</span>@if (c.disposition) { <span class="tag">{{ c.disposition }}</span> }@if (c.secure) { <span class="tag" [title]="c.secure === 'both' ? 'The connection to the carrier and the sound were encrypted' : 'The connection to the carrier was encrypted, the sound was not'"><sy-icon name="lock" [size]="12" />{{ c.secure === 'both' ? 'Encrypted' : 'Encrypted connection' }}</span> }@for (g of c.tags; track g) { <span class="tag accent">{{ g }}</span> }</div>
       <div class="cols"><div class="stack">
         @if (recs().length || lines().length) { <section class="panel">

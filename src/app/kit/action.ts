@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, input, model } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, model, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { inject } from '@angular/core';
 import { Api } from '../core/api';
@@ -8,7 +8,7 @@ import { CouponPick } from './coupon';
 import { PushWrite } from './pushwrite';
 import { SurveyPick } from './survey';
 
-export const DOES: [string, string][] = [['add_tag', 'Add a tag'], ['set_stage', 'Change the stage'], ['add_score', 'Add points to the lead score'], ['give_points', 'Give points of the rewards program'], ['create_task', 'Create a task'], ['create_deal', 'Create a deal'], ['create_ticket', 'Open a ticket'], ['add_to_campaign', 'Add to a dialer campaign'], ['send_template', 'Send a WhatsApp template'], ['start_sequence', 'Start a message series'], ['notify', 'Notify someone'], ['send_email', 'Send an email'], ['send_sms', 'Send an SMS'], ['send_push', 'Send a notification'], ['robo_call', 'Start a campaign on demand, for example a robo call']];
+export const DOES: [string, string][] = [['add_tag', 'Add a tag'], ['set_stage', 'Change the stage'], ['add_score', 'Add points to the lead score'], ['give_points', 'Give points of the rewards program'], ['create_task', 'Create a task'], ['create_deal', 'Create a deal'], ['create_ticket', 'Open a ticket'], ['add_to_campaign', 'Add to a dialer campaign'], ['send_template', 'Send a WhatsApp template'], ['start_sequence', 'Start a message series'], ['notify', 'Notify someone'], ['send_email', 'Send an email'], ['send_sms', 'Send an SMS'], ['send_push', 'Send a notification'], ['robo_call', 'Start a campaign on demand, for example a robo call'], ['team_chat', 'Write in the team chat']];
 /** What has to be there for an action. */
 const NEEDS: Row = { give_points: 'reward_members', create_deal: 'stages', create_ticket: 'tickets', add_to_campaign: 'campaigns', send_template: 'wa_templates', start_sequence: 'sequences', send_sms: 'outreach', send_push: 'push_people', robo_call: 'outreach' };
 
@@ -30,6 +30,7 @@ const NEEDS: Row = { give_points: 'reward_members', create_deal: 'stages', creat
       @case ('send_template') { <sy-pick ref="wa_templates" placeholder="Template" label="Template" [value]="x['template_id']" (valueChange)="put({ template_id: $event })" /><sy-words [value]="x['vars']" (valueChange)="put({ vars: $event })" placeholder="Values, in order" /> }
       @case ('send_sms') { <select class="in" aria-label="Who gets it" [ngModel]="x['to'] || 'contact'" (ngModelChange)="put({ to: $event })"><option value="contact">The contact</option><option value="address">Another phone number</option></select>@if (x['to'] === 'address') { <input class="in" type="tel" placeholder="With the country code" aria-label="Phone number" [ngModel]="x['address']" (ngModelChange)="put({ address: $event })"> }<textarea class="in" rows="3" [placeholder]="'Text, for example Hello {{name}}'" aria-label="Text of the SMS" [ngModel]="x['text']" (ngModelChange)="put({ text: $event })"></textarea> }
       @case ('send_push') { <sy-push-write [value]="x" (put)="put($event)" /> }
+      @case ('team_chat') { <select class="in" aria-label="Room" [ngModel]="x['room_id']" (ngModelChange)="put({ room_id: $event })"><option [ngValue]="undefined" hidden>Choose a room</option>@for (r of rooms(); track r['id']) { <option [ngValue]="r['id']">{{ r['name'] }}</option> }</select>@if (!rooms().length) { <small class="help">There is no open room yet. Make one under Team chat.</small> }<textarea class="in" rows="3" [placeholder]="'Text, for example {{name}} signed the offer'" aria-label="Text for the team" [ngModel]="x['text']" (ngModelChange)="put({ text: $event })"></textarea> }
       @case ('robo_call') { <sy-pick ref="outreach" placeholder="Campaign on demand" label="Campaign" [value]="x['outreach_id']" (valueChange)="put({ outreach_id: $event })" /> }
       @case ('send_email') { <select class="in" aria-label="Who gets it" [ngModel]="x['to']" (ngModelChange)="put({ to: $event })"><option [ngValue]="undefined" hidden>Who gets it</option><option value="contact">The contact</option><option value="person">A person of your team</option><option value="address">Another address</option></select>
         @if (x['to'] === 'person') { <sy-pick ref="users" placeholder="Person" label="Person" [value]="x['user_id']" (valueChange)="put({ user_id: $event })" /> } @if (x['to'] === 'address') { <input class="in" type="email" placeholder="name@example.com" aria-label="Address" [ngModel]="x['address']" (ngModelChange)="put({ address: $event })"> }
@@ -45,7 +46,9 @@ export class Action {
   not = input<string[]>([]);
   /** Without the choice of the action: the page has its own. */
   bare = input(false);
+  private rooms_ = signal<Row[]>([]); private asked = false;
+  rooms = computed(() => { if (this.value()['type'] === 'team_chat' && !this.asked) { this.asked = true; this.api.get('/talk-rooms').then((r) => this.rooms_.set(r['rows']), () => 0); } return this.rooms_(); });
   stages = ['new', 'contacted', 'qualified', 'customer', 'lost']; say = words;
-  does = computed(() => DOES.filter((d) => d[0] === this.value()['type'] || (!this.not().includes(d[0]) && (!NEEDS[d[0]] || this.api.has(NEEDS[d[0]])))));
+  does = computed(() => DOES.filter((d) => d[0] === this.value()['type'] || (!this.not().includes(d[0]) && (d[0] !== 'team_chat' || !!this.api.me()?.['talk']) && (!NEEDS[d[0]] || this.api.has(NEEDS[d[0]])))));
   put(d: Row) { const v = { ...this.value(), ...d }; for (const k in d) if (d[k] == null) delete v[k]; this.value.set(v); }
 }

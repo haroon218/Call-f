@@ -132,6 +132,7 @@ export class MeState {
         </div>
         @if (api.company() && !api.me()?.['client'] && !live.up()) { <span class="tag ring">Reconnecting</span> }
         @if (desk.usesPhone()) { @if (!onDesk()) { <button class="call" [class.on]="pad()" (click)="pad.set(!pad())" [disabled]="busy()" aria-label="Call a number" title="Call a number"><sy-icon name="phone" [size]="17" /></button> }<sy-me-state /> }<sy-clock />
+        @if (api.me()?.['talk']) { <a class="icon bell" routerLink="/team-chat" title="Team chat" [attr.aria-label]="'Team chat' + (badge('talk') ? ', ' + badge('talk') + ' not read' : '')"><sy-icon name="talk" [size]="18" />@if (badge('talk')) { <i></i> }</a> }
         @if (!api.me()?.['client']) { <a class="icon bell" routerLink="/news" title="What is new" [attr.aria-label]="'What is new' + (fresh() ? ', ' + fresh() + ' not read' : '')"><sy-icon name="bell" [size]="18" />@if (fresh()) { <i></i> }</a> }
         <div class="user" (focusout)="$event.relatedTarget && !u.contains($any($event.relatedTarget)) && menu.set(false)" #u>
           <button class="face" (click)="menu.set(!menu())" [attr.aria-expanded]="menu()" [attr.aria-label]="'Account of ' + api.me()?.['name']">{{ api.me()?.['name'] | initials }}</button>
@@ -211,12 +212,12 @@ export class Shell {
   capTone = (c: Row) => ({ talking: 'busy', held: 'ring', queued: 'ring', ringing: 'ring', parked: 'ring', dialing: 'free' } as Row)[c['status']] ?? '';
   constructor() {
     this.router.events.subscribe((e) => { if (e instanceof NavigationEnd) { this.url.set(e.urlAfterRedirects); this.menu.set(false); this.picked.set(''); const p = this.parts().find((x) => !x.open && x.pages.some((y) => e.urlAfterRedirects.split('?')[0] === y.path)); if (p) this.unfold(p); } });
-    this.live.on('notice', (n) => (n.kind !== 'error' && n.conversation_id && +n.conversation_id === this.ui.chat) || this.ui.say(n.text, n.kind === 'error' ? 'error' : 'info', n.ticket_id ? ['/tickets', n.ticket_id] : n.call_id ? ['/calls', n.call_id] : n.path ? [n.path] : undefined));
+    this.live.on('notice', (n) => (n.talk && +n.talk === this.ui.room) || (n.kind !== 'error' && n.conversation_id && +n.conversation_id === this.ui.chat) || this.ui.say(n.text, n.kind === 'error' ? 'error' : 'info', n.ticket_id ? ['/tickets', n.ticket_id] : n.call_id ? ['/calls', n.call_id] : n.path ? [n.path] : undefined));
     const count = () => this.api.can('inbox.view') && this.api.get('/inbox?size=1').then((r) => this.unread.set(r.unread.reduce((a: number, x: Row) => a + x['unread'], 0))).catch(() => 0);
     let t: any;
     this.live.on('inbox', () => { clearTimeout(t); t = setTimeout(count, 600); });
     const todo = () => this.api.me()?.['company'] && !this.api.me()?.['client'] && this.api.get('/badges').then((r) => this.todo.set(r)).catch(() => 0); let t2: any; const soon = () => { clearTimeout(t2); t2 = setTimeout(todo, 700); };
-    this.live.on('alert', soon); this.live.on('changed', (e) => ['plan', 'clock'].includes(e['res']) && soon());
+    this.live.on('alert', soon); this.live.on('talk', soon); this.live.on('changed', (e) => ['plan', 'clock'].includes(e['res']) && soon());
     effect(() => { if (this.live.up()) { count(); todo(); } });
     const plat = () => this.api.me()?.['super'] && !this.api.company() && this.api.get('/platform/todo').then((r) => this.todo.set(r)).catch(() => 0);
     plat(); this.loadNews(); const every = setInterval(() => { plat(); this.loadNews(); }, 120000), seen = () => this.loadNews(); addEventListener('sy-news-seen', seen); addEventListener('sy-todo', plat);
