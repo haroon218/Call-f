@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, ElementRef, computed, effect, injec
 import { Api } from '../core/api';
 import { Ui } from '../core/ui';
 import { Row } from '../core/util';
+import { HelpLink } from '../kit/helplink';
 import { KIT } from '../kit';
 import { smsParts } from '../kit/smswrite';
 
@@ -27,7 +28,7 @@ export class TemplatePick {
 
 /** Everything a colleague can send from a conversation: text, note, saved reply, buttons, link, file or template. */
 @Component({
-  selector: 'sy-composer', imports: [...KIT, TemplatePick], changeDetection: ChangeDetectionStrategy.OnPush,
+  selector: 'sy-composer', imports: [...KIT, TemplatePick, HelpLink], changeDetection: ChangeDetectionStrategy.OnPush,
   template: `@let v = conv();
     @if (v['ai_draft'] && v['can_reply'] && !text() && mode() === 'reply') { <div class="draft"><sy-icon name="star" [size]="17" /><div class="grow"><b>Draft from the AI</b><p>{{ v['ai_draft'] }}</p></div><button class="btn small" (click)="text.set(v['ai_draft'])">Use draft</button></div> }
     <div class="box" [class.note-m]="mode() === 'note'">
@@ -44,7 +45,7 @@ export class TemplatePick {
         @if (extra() === 'products') { <div class="ex"><input class="in" type="search" placeholder="Search products" aria-label="Search products" #ps (input)="seek.set(ps.value.toLowerCase())"><div class="pr">@for (x of goods(); track x['id']) { <label [class.on]="chosen().includes(x['id'])"><input type="checkbox" class="sr" [checked]="chosen().includes(x['id'])" (change)="tick(x['id'])"><b class="cut">{{ x['name'] }}</b><small>{{ x['price'] }}</small></label> } @empty { <p class="help">No products.</p> }</div></div> }
         @if (mode() === 'note') { <div class="ex"><div class="row wrap">@for (p of tell(); track p['id']) { <span class="tag accent">{{ p['name'] }}<button type="button" (click)="tell.set(drop(p))" [attr.aria-label]="'Remove ' + p['name']"><sy-icon name="x" [size]="12" /></button></span> }<select class="in who" aria-label="Tell a colleague" [ngModel]="0" (ngModelChange)="mention($event)"><option [ngValue]="0">Tell a colleague</option>@for (p of people(); track p['id']) { <option [ngValue]="p['id']">{{ p['label'] }}</option> }</select></div></div> }
         <div class="tools">@if (mode() === 'reply') {
-            <button type="button" class="icon" title="Saved replies" aria-label="Saved replies" (click)="quick.set(!quick())"><sy-icon name="book" [size]="17" /></button>
+            <button type="button" class="icon" title="Saved replies" aria-label="Saved replies" (click)="quick.set(!quick())"><sy-icon name="book" [size]="17" /></button><sy-help-link (pick)="text.set((text().trimEnd() + ' ' + $event).trim())" />
             @if (v['kind'] === 'dm') { <label class="icon" title="Send a file"><sy-icon name="clip" [size]="17" /><span class="sr">Send a file</span><input type="file" class="sr" #f accept="image/jpeg,image/png,image/webp,video/mp4,audio/*,.pdf,.doc,.docx,.xls,.xlsx,.pptx,.txt" (change)="attach(f)"></label>
               <button type="button" class="icon" title="Buttons" aria-label="Buttons" [class.on]="extra() === 'buttons'" (click)="more('buttons')"><sy-icon name="list" [size]="17" /></button><button type="button" class="icon" title="Link button" aria-label="Link button" [class.on]="extra() === 'link'" (click)="more('link')"><sy-icon name="globe" [size]="17" /></button>
               @if (products().length) { <button type="button" class="icon" title="Products" aria-label="Products" [class.on]="extra() === 'products'" (click)="more('products')"><sy-icon name="bag" [size]="17" /></button> }@if (v['channel'] === 'whatsapp' && forms().length) { <button type="button" class="icon" title="Customer form" aria-label="Customer form" [class.on]="extra() === 'form'" (click)="more('form')"><sy-icon name="form" [size]="17" /></button> } }

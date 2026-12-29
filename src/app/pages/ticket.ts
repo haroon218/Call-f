@@ -5,6 +5,7 @@ import { Desk } from '../core/desk';
 import { Live } from '../core/live';
 import { Ui } from '../core/ui';
 import { Row, now, span, tone, words } from '../core/util';
+import { HelpLink } from '../kit/helplink';
 import { KIT } from '../kit';
 import { Buttons, Related } from '../kit/more';
 
@@ -13,7 +14,7 @@ const WHAT: Row = { first: 'the first answer', next: 'the next answer', solve: '
 
 /** One ticket: everything that was written, the answer, and what is known about it. */
 @Component({
-  selector: 'sy-ticket', imports: [...KIT, Buttons, Related], changeDetection: ChangeDetectionStrategy.OnPush,
+  selector: 'sy-ticket', imports: [...KIT, Buttons, HelpLink, Related], changeDetection: ChangeDetectionStrategy.OnPush,
   template: `<div class="page"><p style="margin-bottom:10px"><a routerLink="/tickets">Tickets</a></p>
     @if (d(); as d) { @let t = d['ticket'];
       <div class="head"><div><h1>{{ t.subject }}</h1><p class="row wrap"><b class="num">{{ t.ref }}</b><span [class]="'tag ' + tone(t.status)">{{ t.status | words }}</span>@if (t.late?.length) { <span class="tag bad">Late</span> }<span>Opened {{ t.created_at | when }}{{ by(t) }}</span></p></div>
@@ -45,14 +46,14 @@ const WHAT: Row = { first: 'the first answer', next: 'the next answer', solve: '
             <textarea class="in" name="text" rows="6" [attr.aria-label]="mode() === 'note' ? 'Note' : 'Answer'" [placeholder]="mode() === 'note' ? 'Only your team sees this.' : 'Write an answer'" [ngModel]="text()" (ngModelChange)="type($event)" (keydown.control.enter)="send()" (keydown.meta.enter)="send()"></textarea>
             @if (files().length) { <div class="row wrap">@for (f of files(); track f['id']) { <span class="tag"><sy-icon name="clip" [size]="12" />{{ f['name'] }}<button type="button" (click)="files.set(without(f))" [attr.aria-label]="'Remove ' + f['name']"><sy-icon name="x" [size]="12" /></button></span> }</div> }
             @if (bad()) { <p class="note bad" role="alert">{{ bad() }}</p> }
-            <div class="row wrap"><button type="button" class="btn small" [disabled]="busy()" (click)="p.click()"><sy-icon name="clip" [size]="15" />Attach a file</button><input class="sr" type="file" #p aria-label="Attach a file" tabindex="-1" (change)="file(p)"><span class="grow"></span>
+            <div class="row wrap"><button type="button" class="btn small" [disabled]="busy()" (click)="p.click()"><sy-icon name="clip" [size]="15" />Attach a file</button><input class="sr" type="file" #p aria-label="Attach a file" tabindex="-1" (change)="file(p)">@if (mode() !== 'note') { <sy-help-link (pick)="type((text().trimEnd() + '\\n\\n' + $event).trim())" /> }<span class="grow"></span>
               <label class="row"><span class="faint">Then</span><select class="in then" name="st" [ngModel]="then()" (ngModelChange)="then.set($event)">@if (mode() === 'note') { <option value="">leave it as it is</option> }<option value="waiting">wait for the customer</option><option value="open">keep it open</option><option value="hold">put it on hold</option><option value="resolved">it is solved</option></select></label>
               <button class="btn main" [disabled]="busy() || (!text().trim() && !files().length)"><sy-icon [name]="mode() === 'note' ? 'check' : 'send'" [size]="16" />{{ mode() === 'note' ? 'Save note' : 'Send' }}</button></div></form></section> }
         @if (!t.merged_into) { <sy-related res="tickets" [id]="t.id" /> }
       </div>
       <aside class="stack">
         <section class="panel pad"><h2>Times</h2><dl class="times">@for (x of times(); track x[0]) { <dt>{{ x[0] }}</dt><dd [class.bad]="x[2] === 'bad'" [class.hot]="x[2] === 'hot'">{{ x[1] }}</dd> }</dl>@if (t.target) { <p class="faint sm">Answer times: {{ t.target }}</p> }</section>
-        <section class="panel pad stack"><h2>Details</h2><div class="row wrap"><sy-buttons res="tickets" [ids]="[t.id]" [small]="true" (done)="load()" /></div>
+        <section class="panel pad stack"><h2>Details</h2><div class="row wrap"><sy-buttons res="tickets" [ids]="[t.id]" [small]="true" (done)="load()" />@if (helps) { <a class="btn small" routerLink="/help-articles/new" [state]="{ article: { ticket_id: t.id, name: t.subject } }"><sy-icon name="help" [size]="15" />Make a help article</a> }</div>
           <label class="field"><span>Status</span><select class="in" [disabled]="!edit" [ngModel]="t.status" (ngModelChange)="set({ status: $event })">@for (s of ['open', 'waiting', 'hold', 'resolved']; track s) { <option [value]="s">{{ says[s] }}</option> }</select></label>
           <label class="field"><span>Priority</span><select class="in" [disabled]="!edit" [ngModel]="t.priority" (ngModelChange)="set({ priority: $event })">@for (s of ['low', 'normal', 'high', 'urgent']; track s) { <option [value]="s">{{ s | words }}</option> }</select></label>
           @for (x of picks; track x[0]) { <div><label class="label" [attr.for]="'t-' + x[0]">{{ x[1] }}</label><sy-pick [ref]="x[2]" [id]="'t-' + x[0]" [disabled]="!edit" [placeholder]="x[3]" [value]="t[x[0]]" [text]="t[x[0] + '_label'] ?? ''" (chosen)="give(x[0], $event)" /></div> }
@@ -82,6 +83,7 @@ export class Ticket {
   d = signal<Row | null>(null); edit = this.api.can('tickets.edit'); admin = this.api.can('settings.edit'); me = this.api.me()?.['id']; tone = tone; words = words; form = signal(false); joining = signal(false); into = signal<number | null>(null);
   mode = signal('email'); text = signal(''); to = signal(''); cc = signal<string[] | null>(null); files = signal<Row[]>([]); then = signal('waiting'); busy = signal(false); bad = signal(''); sum = signal(''); thinking = signal('');
   private here = signal<Row>({}); private beat: any; private wrote = 0; without = (f: Row) => this.files().filter((x) => x !== f);
+  helps = this.api.can('help.edit');
   says: Row = { open: 'Open', waiting: 'Waiting for the customer', hold: 'On hold', resolved: 'Solved' };
   picks = [['assignee_id', 'Person', 'users', 'Nobody yet'], ['team_id', 'Team', 'ticket_teams', 'No team'], ['kind_id', 'Category', 'ticket_kinds', 'No category']];
   link = (f: Row) => '/m/' + f['token'] + '/' + encodeURIComponent(f['name']);

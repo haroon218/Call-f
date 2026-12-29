@@ -3,8 +3,8 @@
 // "ai+calls" is a company with both: an AI that answers the phone, without Meta. It needs call-b/tests/aimock.py and "call-b/tests/phoneai.py setup".
 // Usage: node tests/modules.cjs crm calls ai+calls ...   KEEP=1 leaves the companies. SHOTS=dir EVERY=1 takes a picture of every page.
 const L = require('./lib.cjs'); const { ok, sql } = L, run = Date.now().toString(36).slice(-5);
-const NAME = { crm: 'CRM', calls: 'Call centre', telephony: 'Phone system', flows: 'Call flows', dialer: 'Auto dialer', robocall: 'Order confirmation', meta: 'Meta channels', outreach: 'Email, SMS and robo calls', ai: 'AI', reports: 'Call history and quality' }; const name = (m) => m.split('+').map((x) => NAME[x]).join(' and ');
-const PROBE = { crm: '/r/deals', calls: '/r/ring_groups', telephony: '/r/trunks', flows: '/r/flows', dialer: '/r/campaigns', robocall: '/r/orders', meta: '/r/wa_broadcasts', outreach: '/r/outreach', ai: '/r/ai_agents', reports: '/r/qa_forms' };
+const NAME = { crm: 'CRM', calls: 'Call centre', telephony: 'Phone system', flows: 'Call flows', dialer: 'Auto dialer', robocall: 'Order confirmation', meta: 'Meta channels', outreach: 'Email, SMS and robo calls', ai: 'AI', reports: 'Call history and quality', webchat: 'Website chat' }; const name = (m) => m.split('+').map((x) => NAME[x]).join(' and ');
+const PROBE = { crm: '/r/deals', calls: '/r/ring_groups', telephony: '/r/trunks', flows: '/r/flows', dialer: '/r/campaigns', robocall: '/r/orders', meta: '/r/wa_broadcasts', outreach: '/r/outreach', ai: '/r/ai_agents', reports: '/r/qa_forms', webchat: '/r/web_chats' };
 const BRINGS = { calls: ['telephony', 'flows'], telephony: ['flows'] }, LINES = ['telephony', 'dialer', 'robocall', 'outreach'];
 const CALLING = ['calls', 'dialer'];
 const wait = async (what, f, ms = 40000) => { const end = Date.now() + ms; for (;;) { const v = await f(); if (v) return v; if (Date.now() > end) throw new Error('waited too long for ' + what); await new Promise((r) => setTimeout(r, 250)); } };
@@ -78,6 +78,11 @@ const JOB = {
     const h = await L.api(a, 'POST', '/r/schedules', { name: 'Always', timezone: 'Asia/Karachi', weekly: WEEK }); const v = await L.api(a, 'POST', '/r/chat_services', { name: 'Table booking', kind: 'booking', schedule_id: h.id, fields: [{ key: 'name', label: 'Name', kind: 'text', required: true }, { key: 'phone', label: 'Phone', kind: 'phone', required: true }] }).catch((e) => ok(false, e.message)); ok(!!v?.id, 'it can take bookings'); await a.go('/ai/calls'); await a.locator('tbody tr').first().waitFor(); await a.shot('ai-calls-only');
     ok(await L.api(a, 'GET', '/inbox').then(() => false, () => true) || !(await menu(a)).some((m) => /Inbox|Accounts/.test(m[0])), 'nothing of Meta in the menu');
   },
+  async webchat({ a, g }) {
+    const c = (await L.api(a, 'POST', '/r/web_chats', { name: 'Website', title: 'Ask us', ask: 'no' })), pub = (await L.api(a, 'GET', '/r/web_chats/' + c.id)).public_id, v = await L.open('', { w: 480, h: 800 });
+    await v.goto(L.URL + '/chat/' + pub); await v.getByPlaceholder('Write a message').fill('Do you deliver to Lahore?'); await v.keyboard.press('Enter'); await g.go('/inbox'); await g.getByText('Do you deliver to Lahore?').first().click(); await L.api(g, 'GET', '/inbox'); ok(true, 'a visitor writes, and the agent sees it'); await g.shot('webchat-inbox');
+    const b = g.getByPlaceholder(/Write|message/i).first(); await b.fill('Yes, in two days.'); await b.press('Enter'); await v.getByText('Yes, in two days.').waitFor(); ok(true, 'the answer of the agent arrives on the website'); await v.context().close();
+  },
   async reports({ a }) { await a.go('/calls'); await a.waitForTimeout(500); await a.shot('reports-calls'); },
 };
 
@@ -90,7 +95,7 @@ const JOB = {
     await s.goto(L.URL + '/platform/companies'); await s.getByRole('button', { name: 'New company' }).click(); await s.fill('input[name=a]', `${name(m)} only ${run}`); await s.fill('input[name=b]', slug); await s.fill('input[name=d]', '92'); await s.locator('.plans button', { hasText: 'Custom' }).click();
     for (const x of await s.locator('dialog .mods label').all()) { await s.waitForTimeout(60); const t = (await x.innerText()).trim(), on = parts.some((p) => t.startsWith(NAME[p])); if (!(await x.locator('input').isDisabled()) && (await x.locator('input').isChecked()) !== on) await x.locator('input').click(); }
     await s.fill('input[name=h]', 'Nadia Owner'); await s.fill('input[name=i]', M('admin')); await s.click('button[form=nc]'); await s.getByText('The company is ready').waitFor(); const pw = await s.locator('.copy code').nth(2).textContent(); await s.getByRole('button', { name: 'Open the company' }).click(); await s.waitForURL(/companies\/\d+/); const co = +s.url().match(/(\d+)$/)[1]; made.push(co);
-    const all = [...new Set(parts.flatMap((p) => [p, ...(BRINGS[p] ?? [])]))]; await s.getByText(all.length + ' of 10').waitFor(); ok(true, 'created with ' + all.join(', '));
+    const all = [...new Set(parts.flatMap((p) => [p, ...(BRINGS[p] ?? [])]))]; await s.getByText(all.length + ' of ' + Object.keys(NAME).length).waitFor(); ok(true, 'created with ' + all.join(', '));
     await s.getByRole('button', { name: 'Add person' }).click(); await s.fill('input[name=n]', 'Ali Agent'); await s.fill('input[name=e]', M('agent')); const phone = s.getByLabel('Give this person an extension'); if (await phone.count()) ok(await phone.isChecked(), 'a phone is offered for the agent'); else ok(!parts.some((p) => CALLING.includes(p)), 'no phone is offered, this company does not call'); await s.click('button[form=np]'); await s.getByText('The sign-in is ready').waitFor(); const pw2 = await s.locator('.copy code').nth(2).textContent(); await s.getByRole('button', { name: 'Done' }).click();
     const num = '9221' + String(co).padStart(4, '0') + String(Date.now()).slice(-4); if (['calls', 'telephony', 'flows', 'dialer', 'robocall', 'outreach'].some((x) => parts.includes(x))) { await L.api(s, 'POST', '/platform/numbers/add', { numbers: num, trunk_id: +trunk, company_id: co, label: 'Main line' }); mine.push(num); } await s.goto(s.url()); await s.waitForTimeout(500); await s.shot(m + '-company');
     const a = await first(M('admin'), pw), g = await first(M('agent'), pw2); g.me = +sql(`SELECT id FROM users WHERE email='${M('agent')}'`);

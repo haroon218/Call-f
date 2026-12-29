@@ -10,6 +10,7 @@ import { KIT, Table } from '../kit';
 import { Buttons, Related, told } from '../kit/more';
 
 /** All records of one kind that the company made by itself: a list, and a board when they go through steps. */
+import { FileBox } from '../kit/files';
 @Component({
   selector: 'sy-records', imports: KIT, changeDetection: ChangeDetectionStrategy.OnPush,
   template: `@if (def(); as d) { <div class="page"><div class="head"><div><h1>{{ d.label }}</h1><p>{{ kind()['about'] }}</p></div>
@@ -54,7 +55,7 @@ export class Records {
 
 /** Everything about one record. */
 @Component({
-  selector: 'sy-record-page', imports: [...KIT, Buttons, Related], changeDetection: ChangeDetectionStrategy.OnPush,
+  selector: 'sy-record-page', imports: [...KIT, Buttons, Related, FileBox], changeDetection: ChangeDetectionStrategy.OnPush,
   template: `<div class="page"><p style="margin-bottom:12px"><a [routerLink]="['/records', type_()]">{{ def()?.label }}</a></p>
     @if (r(); as r) {
       <div class="panel top"><span class="face big"><sy-icon [name]="kind()['icon'] || 'box'" [size]="24" /></span><div class="grow"><h1>{{ r['title'] }}</h1><p class="muted">{{ [r['ref'], r['owner_id_label'] ? 'With ' + r['owner_id_label'] : ''].filter(ok).join(', ') }}</p></div>
@@ -63,7 +64,7 @@ export class Records {
       <div class="cols"><div class="stack">
         <section class="panel"><header><h2>Notes and history</h2></header>@if (edit()) { <form class="pad new" (ngSubmit)="note()"><textarea class="in" name="n" rows="2" aria-label="New note" placeholder="Write a note for your team" [(ngModel)]="text"></textarea><button class="btn main" [disabled]="busy() || !text.trim()">Add note</button></form> }
           <ul>@for (x of log(); track x['id']) { <li><span class="ic"><sy-icon [name]="x['kind'] === 'note' ? 'edit' : x['auto'] ? 'bolt' : x['kind'] === 'made' ? 'plus' : 'refresh'" [size]="15" /></span><div class="grow">@switch (x['kind']) { @case ('note') { <p class="tx">{{ x['body'] }}</p> } @case ('made') { <p>Added</p> } @default { @for (c of changes(x); track c[0]) { <p><b>{{ c[0] }}</b> {{ c[1] || 'empty' }} <span class="faint">to</span> {{ c[2] || 'empty' }}</p> } } }<small>{{ x['auto'] ? 'By an automation' : x['user'] || 'By the system' }}, {{ x['at'] | when }}</small></div>@if (x['kind'] === 'note' && (x['user_id'] === me || boss)) { <button class="icon" aria-label="Delete note" (click)="drop(x)"><sy-icon name="trash" [size]="15" /></button> }</li> }</ul></section>
-        <sy-related [res]="type_()" [id]="id()" [name]="r['title']" /></div>
+        <sy-files class="fb" [res]="type_()" [id]="id()" /><sy-related [res]="type_()" [id]="id()" [name]="r['title']" /></div>
       <aside class="stack"><section class="panel pad"><h2>Details</h2><dl>@for (f of facts(); track f.name) { <dt>{{ f.label }}</dt><dd>@if (link(f); as w) { <a [routerLink]="w.path" [queryParams]="w.q">{{ say(f, r) }}</a> } @else if (f.own === 'link') { <a [href]="web(say(f, r))" target="_blank" rel="noopener noreferrer">{{ say(f, r).replace('https://', '') }}</a> } @else { <span>{{ say(f, r) }}</span> }</dd> } @empty { <dd class="faint">Nothing filled in yet.</dd> }</dl></section></aside></div>
       @if (form()) { <sy-record [res]="type_()" [id]="id()" (close)="form.set(false)" (saved)="$event['deleted'] ? router.navigate(['/records', type_()]) : load()" /> }
     } @else { <div class="skeleton" style="height:140px"></div> }</div>`,

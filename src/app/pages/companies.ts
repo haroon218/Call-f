@@ -8,6 +8,7 @@ import { Buttons, Related } from '../kit/more';
 import { KIT, ownFacts } from '../kit';
 
 /** The companies that contacts work for. */
+import { FileBox } from '../kit/files';
 @Component({
   selector: 'sy-companies', imports: KIT, changeDetection: ChangeDetectionStrategy.OnPush,
   template: `<div class="page"><div class="head"><div><h1>Companies</h1><p>Who your contacts work for, with all people, deals and calls of a company in one place.</p></div></div>
@@ -19,7 +20,7 @@ const ICON: Row = { call: 'phone', note: 'edit', ticket: 'ticket', task: 'check'
 
 /** Everything about one company. */
 @Component({
-  selector: 'sy-company', imports: [...KIT, Buttons, Related], changeDetection: ChangeDetectionStrategy.OnPush,
+  selector: 'sy-company', imports: [...KIT, Buttons, Related, FileBox], changeDetection: ChangeDetectionStrategy.OnPush,
   template: `<div class="page"><p style="margin-bottom:12px"><a routerLink="/companies">Companies</a></p>
     @if (d(); as d) { @let c = d['company'];
       <div class="panel top"><span class="face big"><sy-icon name="building" [size]="24" /></span><div class="grow"><h1>{{ c.name }}</h1><p class="muted">{{ [c.industry, c.city, c.size ? c.size + ' people' : ''].filter(ok).join(', ') || 'No details yet' }}</p>@if (c.tags.length) { <div class="row wrap chips">@for (t of c.tags; track t) { <span class="tag">{{ t }}</span> }</div> }</div>
@@ -30,7 +31,7 @@ const ICON: Row = { call: 'phone', note: 'edit', ticket: 'ticket', task: 'check'
           <div class="grid-table"><table><tbody>@for (p of d['people']; track p.id) { <tr class="go" tabindex="0" (click)="router.navigate(['/contacts', p.id])" (keydown.enter)="router.navigate(['/contacts', p.id])"><td><b>{{ p.name }}</b><small>{{ p.job_title || (p.status | words) }}</small></td><td><sy-tel [n]="p.phone" [who]="p.name" /></td><td class="cut">{{ p.email }}</td><td class="r faint">{{ p.last_call_at ? 'Last call ' + (p.last_call_at | ago) : 'No call yet' }}</td></tr> } @empty { <tr><td class="faint">Nobody yet. Write the name of this company into the field Company of a contact.</td></tr> }</tbody></table></div></section>
         @if (d['deals']) { <section class="panel"><header><h2>Deals</h2>@if (api.can('deals.edit')) { <button class="btn small" (click)="form.set({ res: 'deals', pre: { org_id: c.id, org_id_label: c.name, title: c.name } })"><sy-icon name="plus" [size]="15" />Add deal</button> }</header>
           <div class="grid-table"><table><tbody>@for (x of d['deals']; track x.id) { <tr class="go" tabindex="0" (click)="form.set({ res: 'deals', id: x.id })" (keydown.enter)="form.set({ res: 'deals', id: x.id })"><td><b>{{ x.title }}</b><small>{{ x.contact_id_label }}</small></td><td><span class="tag" [class.ring]="x.stuck">{{ x.stage_id_label }}</span></td><td class="r num">{{ x.amount | money: x.currency }}</td><td class="r faint">{{ x.closed_at ? 'Closed ' + day(x.closed_at) : x.expected_close ? 'Expected ' + day(x.expected_close) : '' }}</td></tr> } @empty { <tr><td class="faint">No deals yet.</td></tr> }</tbody></table></div></section> }
-        <sy-related res="organizations" [id]="id()" [name]="c.name" />
+        <sy-files class="fb" res="organizations" [id]="id()" /><sy-related res="organizations" [id]="id()" [name]="c.name" />
         <section class="panel"><header><h2>History</h2></header><ul>@for (i of d['items']; track i.type + i.id) { <li><span class="ic"><sy-icon [name]="icon[i.type]" [size]="15" /></span><div class="grow"><p><b>{{ head(i) }}</b>@if (state(i); as s) { <span [class]="'tag ' + tone(s)">{{ s | words }}</span> }</p>@if (i.text && (i.type === 'call' || i.type === 'note')) { <p class="tx">{{ i.text }}</p> }<small><a [routerLink]="['/contacts', i.contact_id]">{{ i.contact }}</a>, {{ i.at | ago }}@if (i.by) {, {{ i.by }}}</small></div></li> } @empty { <li class="faint">Calls, notes, tasks and tickets of these people appear here.</li> }</ul></section>
       </div>
       <aside class="stack"><section class="panel pad"><h2>Details</h2><dl>@for (f of facts(c); track f[0]) { <dt>{{ f[0] }}</dt><dd>@if (f[0] === 'Website') { <a [href]="f[1]" target="_blank" rel="noopener noreferrer">{{ f[1].replace('https://', '') }}</a> } @else { {{ f[1] }} }</dd> } @empty { <dd class="faint">Nothing filled in yet.</dd> }</dl></section></aside></div>
