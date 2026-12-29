@@ -125,6 +125,8 @@
   .grid-table tr:last-child td { border-bottom: 0; }
   .grid-table tbody tr.go { cursor: pointer; }
   .grid-table tbody tr.go:hover { background: color-mix(in oklab, var(--surface), var(--accent) 5%); }
+  /* the buttons of a row stay in sight when the table is wider than the screen */
+  @media (min-width: 801px) { .grid-table td.act { position: sticky; right: 0; background: var(--surface); white-space: nowrap; } .grid-table tr.go:hover td.act { background: color-mix(in oklab, var(--surface), var(--accent) 5%); } }
   .grid-table .r { text-align: right; }
   .empty { padding: 44px 20px; text-align: center; color: var(--ink-2); }
   .empty p { max-width: 46ch; margin-inline: auto; }
