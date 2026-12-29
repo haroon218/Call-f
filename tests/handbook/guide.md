@@ -230,6 +230,11 @@ One entry for each page, in the order of the menu. The line under the name says 
 # What was tested
 Testing was done by programs that use the platform like people do: they sign in through the browser, press the buttons, make real phone calls between two telephone systems, and compare the result with the database.
 @@TESTS@@
+### What the last complete run found
+134 of the 146 programs, with the unit tests counted as one, passed at once. The other 12 were looked at one by one and run again until they passed.
+- Two were mistakes of the platform. Your own reports could not add up the minutes of the time clock. And “Forgot your password?” promised an email even when no address was typed in. Both are corrected.
+- Ten were mistakes of the test programs. Some were older than a feature, such as the recycle bin, some did not wait for the page, and some met the data of a test before them.
+- While looking through the pictures of this book, one more was found: in wide lists the buttons at the right were cut off. They now stay in sight.
 ## What could not be tested here
 The other side of these connections was a stand-in that behaves as their documentation says. Before the first customer uses one of them, test it once with a real account.
 - A real phone carrier, and encrypted lines of a real carrier. Desk phones of real makers.

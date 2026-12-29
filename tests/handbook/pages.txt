@@ -342,4 +342,4 @@
 /platform/trunks :: Add a carrier. Choose how it signs in, how it wants numbers, how many calls at once, and encryption. || **Reachable** means that it answers. Give a carrier to one company or to all.
 /platform/numbers :: Add numbers one by one or as a range, and give them to companies.
 /platform/prefixes :: The longest prefix chooses the carrier. Close expensive destinations here. || A second carrier for the same prefix takes over when the first one fails.
-/platform/asterisk :: The tables that Asterisk reads live: endpoints, sign-ins, queues and more. Only to look at; the panel writes them.
+/platform/asterisk :: The tables that Asterisk reads live: endpoints, sign-ins, queues and more. The panel writes the rows marked “panel” by itself, so change those under Extensions, Queues or Carriers. Rows of your own, for a special case, are added here, and Apply in Asterisk makes them count.
