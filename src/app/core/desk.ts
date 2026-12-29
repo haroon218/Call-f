@@ -38,10 +38,10 @@ export class Desk {
       if (!this.show(l)) this.blocked.set(l);
     }
   }
-  /** Opens a link in its own window, and uses that window again for the next call. */
+  /** Opens a link in its own window, and uses that window again for the next call. For that the browser needs the connection between the two, so only administrators add links. */
   show(l: Row): boolean {
-    this.blocked.set(null); let w = this.windows.get(l['id']); if (w && !w.closed) { w.location.href = l['url']; w.focus(); return true; }
-    w = window.open(l['url'], '_blank') ?? undefined; if (!w) return false; w.opener = null; this.windows.set(l['id'], w); return true;
+    this.blocked.set(null); let w = this.windows.get(l['id']); if (w && !w.closed) try { w.location.href = l['url']; w.focus(); return true; } catch { /* the other system cut the connection */ }
+    w = window.open(l['url'], '_blank') ?? undefined; if (!w) return false; this.windows.set(l['id'], w); return true;
   }
 
   constructor() {
@@ -96,7 +96,10 @@ export class Desk {
     this.phone.wake();
     if (!this.phone.usable()) { this.ui.say(this.phone.status() === 'elsewhere' ? 'Your phone is open in another tab.' : this.phone.problem() || 'Your phone is not connected yet.', 'error'); return; }
     this.dialing.set(true);
-    await this.ui.run(this.api.post('/desk/dial', { number }));
+    await this.ui.run(this.api.post('/desk/dial', { number }).catch(async (e) => {
+      if (e?.code !== 'do_not_call') throw e;
+      if (await this.ui.confirm('Call this person?', e.message + ' Only call when they wait for it.', 'Call anyway')) return this.api.post('/desk/dial', { number, sure: true });
+    }));
     setTimeout(() => this.dialing.set(false), 1500);
   }
   /** Calls the person of a WhatsApp chat. */

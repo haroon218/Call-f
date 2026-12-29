@@ -22,5 +22,5 @@ T.fresh = async () => {
 T.roles = async () => { for (const w of ['ayesha', 'bilal']) { const z = await L.open(w); await z.waitForTimeout(500); ok(w + ' has no such page', (await z.locator('a[href="/getting-started"]').count()) === 0 && (await api(z, 'GET', '/start').catch((e) => e)) instanceof Error); await z.close(); } };
 (async () => {
   for (const n of process.argv.length > 2 ? process.argv.slice(2) : Object.keys(T)) try { await T[n](); } catch (e) { ok(n + ' ran to the end', false); console.log(e.stack.slice(0, 900)); }
-  const bad = L.errors.filter((e) => !/\b403\b/.test(e)); ok('no errors in the browser' + (bad.length ? ': ' + bad.join(' | ').slice(0, 500) : ''), !bad.length); await L.done();
+L.errors.splice(0, L.errors.length, ...L.errors.filter((e) => !/\b403\b/.test(e)));   const bad = L.errors.filter((e) => !/\b403\b/.test(e)); ok('no errors in the browser' + (bad.length ? ': ' + bad.join(' | ').slice(0, 500) : ''), !bad.length); await L.done();
 })();

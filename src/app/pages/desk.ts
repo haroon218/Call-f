@@ -26,7 +26,7 @@ import { KIT } from '../kit';
       <div class="mid">
         @if (script(); as s) { <section class="panel script"><header><sy-icon name="file" [size]="16" /><h2>Script</h2><button class="btn small quiet" (click)="hideScript.set(true)">Hide</button></header><p>{{ said(s) }}</p></section> }
         @if (busy() && told().length) { <section class="panel"><header><h2>From the lead list</h2></header><dl class="pad">@for (f of told(); track f[0]) { <dt>{{ f[0] | words }}</dt><dd>{{ f[1] }}</dd> }</dl></section> }
-        @if (who(); as c) { <sy-person [id]="c" [compact]="true" /> }
+        @if (who(); as c) { <sy-person [id]="c" [compact]="true" [from]="now()" /> }
         @else if (desk.call()?.['direction'] === 'internal') { <section class="panel empty"><h3>{{ desk.call()?.['room'] ? 'You are in ' + desk.call()?.['room'] : 'Call with a colleague' }}</h3><p>Internal calls need no notes and no outcome.</p></section> }
         @else if (busy() && !api.can('contacts.view')) { <section class="panel empty"><h3>{{ desk.call()?.['name'] || desk.last()?.['name'] || desk.last()?.['phone'] }}</h3><p>Write notes on the left. They are kept with the call.</p></section> }
         @else if (busy() && desk.last(); as l) { <section class="panel empty"><h3>{{ l['phone'] }} is not in your contacts</h3><p>Add them now and their calls, orders and messages come together.</p>@if (api.can('contacts.edit')) { <button class="btn main" (click)="add.set(l['phone'])">Add contact</button> }</section> }
@@ -56,6 +56,7 @@ export class DeskPage {
   st = computed(() => STATE[this.desk.agent()?.['state']] ?? ['', '']);
   ok = computed(() => this.desk.phone.usable() && !!this.desk.agent()?.['registered']);
   busy = this.desk.busy;
+  now = computed<Row | null>(() => { const n = this.busy() ? this.desk.call()?.['id'] || this.desk.last()?.['id'] : 0; return n ? { call_id: n } : null; }, { equal: (a, b) => a?.['call_id'] === b?.['call_id'] });
   who = computed(() => (this.busy() ? this.desk.call()?.['contact_id'] || this.desk.last()?.['contact_id'] || this.made() : 0));
   avg = computed(() => { const a = this.desk.agent(); return a?.['handled'] ? span(a['talk_seconds'] / a['handled']) : '0 s'; });
   headline = computed(() => { const a = this.desk.agent()!; return a['state'] === 'available' ? 'Ready for the next call' : a['state'] === 'break' ? a['reason'] || 'On a break' : 'You are offline'; });

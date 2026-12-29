@@ -24,7 +24,7 @@ import { Write } from './write';
 
 /** One call with its path, recordings, notes and score. */
 @Component({
-  selector: 'sy-call-detail', imports: [CallSteps, Drawer, Icon, Player, RouterLink, ...PIPES], changeDetection: ChangeDetectionStrategy.OnPush,
+  selector: 'sy-call-detail', imports: [NewTicket, CallSteps, Drawer, Icon, Player, RouterLink, ...PIPES], changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <sy-drawer [title]="'Call ' + id()" [width]="620" (close)="close()()">
       @if (d(); as d) { @let c = d['call'];
@@ -39,13 +39,14 @@ import { Write } from './write';
           <sy-call-steps [events]="d['events']" [log]="d['cel']" />
         </div>
       } @else { <div class="skeleton" style="height:300px"></div> }
-      <ng-container foot>@if (d(); as d) { <a class="btn" [routerLink]="['/calls', id()]" (click)="close()()"><sy-icon name="file" [size]="16" />Open the call</a>@if (desk.usesPhone()) { <button class="btn main" (click)="desk.again(d['call']); close()()"><sy-icon name="phone" [size]="16" />Call back</button> } }</ng-container>
-    </sy-drawer>`,
+      <ng-container foot>@if (d(); as d) { @if (api.can('tickets.edit')) { <button class="btn" (click)="ticket.set(true)"><sy-icon name="ticket" [size]="16" />Ticket</button> }<a class="btn" [routerLink]="['/calls', id()]" (click)="close()()"><sy-icon name="file" [size]="16" />Open the call</a>@if (desk.usesPhone()) { <button class="btn main" (click)="desk.again(d['call']); close()()"><sy-icon name="phone" [size]="16" />Call back</button> } }</ng-container>
+    </sy-drawer>
+    @if (ticket() && d(); as d) { <sy-new-ticket [contact]="d['call'].contact_id ? { id: d['call'].contact_id, name: d['call'].contact } : null" [from]="{ call_id: id() }" (close)="ticket.set(false)" (made)="close()(); router.navigate(['/tickets', $event])" /> }`,
   styles: `small{display:block;color:var(--ink-2)}dl{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}dt{font-size:12.5px;color:var(--ink-3)}dd{font-weight:560}.rec{padding:8px 14px}.keep{margin:0 0 2px -8px}.sumup h2{font-size:15px}.sumup p{margin-top:6px;line-height:1.5}.big{font-size:20px}.low{color:var(--bad)}@media(max-width:600px){dl{grid-template-columns:1fr 1fr}}`,
 })
 export class CallDetail {
   api = inject(Api); desk = inject(Desk); private ui = inject(Ui);
-  id = input.required<number>(); close = input.required<() => void>();
+  id = input.required<number>(); close = input.required<() => void>(); ticket = signal(false); router = inject(Router);
   d = signal<Row | null>(null);
   constructor() { effect(() => { const id = this.id(); untracked(() => this.load(id)); }); }
   async keep(r: Row) { if (await this.ui.run(this.api.post(`/recordings/${r['id']}/keep`, { keep: !r['keep'] }).then(() => true), r['keep'] ? 'The normal rules count again.' : 'This recording stays.')) this.load(this.id()); }
@@ -93,7 +94,7 @@ const KINDS: Row = { sms: 'Texts', chat_order: 'Chat orders', lead: 'From ads', 
           @if (edit) { <section class="panel pad"><h2>Add next step</h2><div class="next"><button class="btn small" (click)="form.set({ res: 'tasks', pre: { contact_id: c.id, title: 'Call ' + c.name, kind: 'call' } })"><sy-icon name="check" [size]="15" />Task</button>@if (crm) { <button class="btn small" (click)="meet(c)"><sy-icon name="calendar" [size]="15" />Meeting</button><button class="btn small" (click)="slots.set(true)"><sy-icon name="clock" [size]="15" />Free time</button> }@if (api.can('deals.edit')) { <button class="btn small" (click)="form.set({ res: 'deals', pre: { contact_id: c.id, title: c.name, ...(c.org_id ? { org_id: c.org_id, org_id_label: c.organization } : {}) } })"><sy-icon name="columns" [size]="15" />Deal</button><a class="btn small" routerLink="/quotes/new" [queryParams]="{ contact: c.id }"><sy-icon name="file" [size]="15" />Quote</a> }@if (api.can('tickets.edit')) { <button class="btn small" (click)="ticket.set(true)"><sy-icon name="ticket" [size]="15" />Ticket</button> }</div></section> }
         </aside>
       </div>
-      @if (ticket()) { <sy-new-ticket [contact]="c" (close)="ticket.set(false)" (made)="load()" /> }@if (form(); as f) { <sy-record [res]="f['res']" [id]="f['id'] ?? null" [preset]="f['pre'] ?? {}" (close)="form.set(null)" (saved)="$event['deleted'] && f['res'] === 'contacts' ? router.navigateByUrl('/contacts') : load()" /> }
+      @if (ticket()) { <sy-new-ticket [contact]="c" [from]="from()" (close)="ticket.set(false)" (made)="load()" /> }@if (form(); as f) { <sy-record [res]="f['res']" [id]="f['id'] ?? null" [preset]="f['pre'] ?? {}" (close)="form.set(null)" (saved)="$event['deleted'] && f['res'] === 'contacts' ? router.navigateByUrl('/contacts') : load()" /> }
       @if (write()) { <sy-write [to]="c" (close)="write.set(false); $event && load()" /> }@if (sms()) { <sy-sms-write [contact]="c.id" [name]="c.name" (close)="sms.set(false)" (sent)="load()" /> }@if (slots()) { <sy-slots [contact]="c.id" (close)="slots.set(false)" (booked)="load()" /> }@if (meeting(); as k) { <sy-meeting [id]="k" (close)="meeting.set(null)" (changed)="load()" /> }
       @if (mail(); as m) { <sy-drawer [title]="m['subject']" [width]="620" (close)="mail.set(null)"><div class="stack"><p class="muted">{{ m['by'] || 'Sent by itself' }} to {{ m['to_email'] }}{{ m['cc']?.length ? ', copy to ' + m['cc'].join(', ') : '' }}, {{ (m['sent_at'] || m['next_attempt_at'] || m['created_at']) | when }}</p>@if (m['error']) { <p class="note bad">{{ m['error'] }}</p> }<pre class="panel pad">{{ m['body'] }}</pre>@if (m['files']?.length) { <div class="row wrap">@for (f of m['files']; track $index) { <span class="tag"><sy-icon name="clip" [size]="12" />{{ f }}</span> }</div> }</div><ng-container foot>@if (m['status'] === 'pending' && !m['attempts'] && edit) { <button class="btn danger" (click)="unsend(m)">Do not send it</button> }<button class="btn" (click)="mail.set(null)">Close</button></ng-container></sy-drawer> }
       @if (callId(); as k) { <sy-call-detail [id]="k" [close]="shut" /> }
@@ -107,7 +108,7 @@ const KINDS: Row = { sms: 'Texts', chat_order: 'Chat orders', lead: 'From ads', 
 })
 export class Person {
   api = inject(Api); desk = inject(Desk); router = inject(Router); private ui = inject(Ui);
-  id = input.required<number>(); compact = input(false);
+  id = input.required<number>(); compact = input(false); /** The chat or the call that is going on now. */ from = input<Row | null>(null);
   stamp = signal(0); others = signal<Row[]>([]); d = signal<Row | null>(null); kind = signal(''); text = signal(''); form = signal<Row | null>(null); ticket = signal(false); callId = signal<number | null>(null);
   crm = !!this.api.def('meetings'); writes = this.api.can('contacts.edit') && !!this.api.def('email_texts'); write = signal(false); texts = this.api.can('contacts.edit') && this.api.mod('outreach'); sms = signal(false); mail = signal<Row | null>(null); slots = signal(false); meeting = signal<number | null>(null); day = day;
   meet(c: Row) { const t = Math.ceil((Date.now() + 36e5) / 18e5) * 18e5; this.form.set({ res: 'meetings', pre: { title: c['name'], contact_id: c['id'], contact_id_label: c['name'], user_id: this.api.me()?.['id'], starts_at: new Date(t).toISOString(), ends_at: new Date(t + 18e5).toISOString() } }); }

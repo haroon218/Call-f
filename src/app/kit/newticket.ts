@@ -10,7 +10,7 @@ import { FieldInput } from './record';
 /** A ticket that somebody of the team writes down, or that begins with an email to the customer. */
 @Component({
   selector: 'sy-new-ticket', imports: [Drawer, Pick, FieldInput, FormsModule, Icon, ...PIPES], changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `<sy-drawer title="New ticket" [width]="600" (close)="leave()"><form id="nt" class="stack" (ngSubmit)="save()">
+  template: `<sy-drawer title="New ticket" [width]="600" (close)="leave()"><form id="nt" class="stack" (ngSubmit)="save()">@if (from(); as o) { <p class="note">{{ o['call_id'] ? 'The ticket keeps the call, with its recording and notes.' : 'The ticket keeps the chat. Your answers can go there, too.' }}</p> }
       <div><label class="label" for="nt-c">Customer</label><sy-pick ref="contacts" [id]="'nt-c'" placeholder="Search by name or number" [value]="v()['contact_id']" [text]="who()" (chosen)="customer($event)" /></div>
       <label class="field"><span>Email address</span><input class="in" type="email" name="to" [ngModel]="v()['to']" (ngModelChange)="put('to', $event)" [placeholder]="v()['contact_id'] ? 'Empty: the address of the contact' : 'name@example.com'"></label>@if (bad()?.field === 'to' || bad()?.field === 'email') { <p class="err">{{ bad()!.message }}</p> }
       <label class="field"><span>Subject</span><input class="in" name="s" maxlength="300" required [ngModel]="v()['subject']" (ngModelChange)="put('subject', $event)"></label>
@@ -28,7 +28,7 @@ import { FieldInput } from './record';
   styles: '.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}.tag button{display:grid;color:inherit}textarea{line-height:1.5}',
 })
 export class NewTicket {
-  private api = inject(Api); private ui = inject(Ui); contact = input<Row | null>(null); subject = input(''); close = output<void>(); made = output<number>();
+  private api = inject(Api); private ui = inject(Ui); contact = input<Row | null>(null); subject = input(''); /** The chat or the call it comes from. */ from = input<Row | null>(null); close = output<void>(); made = output<number>();
   v = signal<Row>({ contact_id: null, to: '', subject: '', kind_id: null, priority: 'normal', team_id: null, assignee_id: null, send: false, text: '', custom: {} }); who = computed(() => this.contact()?.['name'] ?? ''); own = this.api.own('tickets'); files = signal<Row[]>([]); busy = signal(false); bad = signal<ApiError | null>(null); private touched = false;
   without = (f: Row) => this.files().filter((x) => x !== f); with = (k: string, x: any) => ({ ...this.v()['custom'], [k]: x }); seen = (f?: string) => f === 'to' || f === 'email' || this.own.some((o) => o.name === f);
   ngOnInit() { if (this.contact() || this.subject()) this.v.update((v) => ({ ...v, contact_id: this.contact()?.['id'] ?? null, subject: this.subject() })); }
@@ -36,5 +36,5 @@ export class NewTicket {
   customer(r: Row | null) { this.put('contact_id', r?.['id'] ?? null); }
   async file(p: HTMLInputElement) { const x = p.files?.[0]; p.value = ''; if (!x) return; const d = new FormData(); d.set('file', x); this.busy.set(true); const r = await this.ui.run(this.api.post('/tickets/files', d)); this.busy.set(false); if (r) { this.touched = true; this.files.update((l) => [...l, r]); } }
   async leave() { if (this.touched && !(await this.ui.confirm('Discard this ticket?', 'It is not saved yet.', 'Discard'))) return; this.close.emit(); }
-  async save() { this.busy.set(true); try { const r = await this.api.post('/tickets/new', { ...this.v(), files: this.files().map((f) => f['id']), status: '' }); this.ui.say(this.v()['send'] ? 'The email is on its way.' : 'The ticket is open.'); this.close.emit(); this.made.emit(r.id); } catch (e) { if (e instanceof ApiError) this.bad.set(e); else this.ui.err(e); } this.busy.set(false); }
+  async save() { this.busy.set(true); try { const r = await this.api.post('/tickets/new', { ...this.from(), ...this.v(), files: this.files().map((f) => f['id']), status: '' }); this.ui.say(this.v()['send'] ? 'The email is on its way.' : 'The ticket is open.'); this.close.emit(); this.made.emit(r.id); } catch (e) { if (e instanceof ApiError) this.bad.set(e); else this.ui.err(e); } this.busy.set(false); }
 }

@@ -1,0 +1,345 @@
+/home :: Everybody starts here. The page shows only what this person may see: calls by hour, targets, own next steps, tickets and meetings. || Click a number or a row to open the work behind it. || An administrator of a new company also sees how far [Getting started](/getting-started) is.
+/getting-started :: Work from top to bottom. **Open** at the top brings you to the next important step. || A step ticks itself off when it is really done, for example when a first call has arrived. You can also tick one off yourself. || Press **I do not need this page** when the company is running. It stays available from the company settings.
+/desk :: Press **Take calls** when you are ready. Calls from all your queues and campaigns come here. || The number is looked up at once: customer, history, open deals and tickets are on the page while it rings. || During the call: mute, hold, keypad, transfer, park, and pause the recording for card details. || After the call choose an outcome and write a note. The next call comes after **Save and finish** or when the wrap-up time is over.
+/team-chat :: Choose a room or a colleague at the left and write. **@** and a name tells that person. || Link a customer, ticket, order or call, so that everybody can open it from the message. || From a contact, a chat or a ticket you can ask a colleague; the talk then also stands on that record.
+/tasks :: Add a task with a day, a person and, if you like, a customer. || **Mine** and **Everyone** switch between your list and the list of the team. Late tasks stand first. || Automations, lead rules and message series also put tasks here.
+/calendar :: Meetings and tasks of the week. Drag a meeting to another time. || **Find a free time** compares the calendars of several people. || Connect your Google, Microsoft or other calendar to see your busy times here and your meetings there. || Meetings that customers book on a [Booking page](/booking-pages) arrive here.
+/my-schedule :: Your published shifts of this week and the next one. || **Give away or swap** offers a shift to everybody or to one colleague. The planner approves it. || **Ask for leave** sends a request and shows how many days you have left.
+/my-hours :: Clock in and out here, or in the bar at the top. || Look at your hours, breaks and overtime of each week. || If a time is wrong, ask for a correction. Your supervisor decides, and the hours change at once. People who do not have to clock in do not have this page.
+/leaderboards :: Points for calls, sales, solved tickets or good ratings, counted from the real work. || Administrators choose what counts under [Leaderboard setup](/leaderboard-setup).
+/alerts :: Everything that breaks one of your [Alert rules](/alert-rules) at this moment. || **I look after it** tells the others that somebody is on it. || An alert closes itself when all is well again.
+/floor :: One line for each queue: who waits, how long, and the promised answer time. Below: every agent with their state, and every call. || Listen, whisper or join a call. Change the state of an agent who forgot to. || **Wallboard** opens the same numbers for a big screen.
+/switchboard :: For the reception desk. Callers stand at the left, colleagues in the middle, queues and rooms at the right. || Drag a caller onto a person, a queue or a room, or press **Send**. || The colour of a person says whether they are free.
+/queue-control :: Choose a queue at the left. || Change the order with the arrows, raise the priority, or press **Serve next**. **Send to** gives the caller to one agent or to another queue. || Sign agents in or out, or change their level, while the queue is running.
+/calls :: Every call of every module. Search by name, number, or filter by agent, queue, result, tag or day. || Open a call to hear the recording, read the text, see every step, and give a score. || Save a filter that you use often as your own view.
+/missed :: Callers who gave up or reached nobody, each person once. || Press **Call back**. When somebody has spoken with them, they leave the list for everybody.
+/callbacks :: Planned calls: asked for by a caller in the queue, chosen as an outcome, or added by hand. || When it is time, the agent gets the call or a reminder. || The system tries again when nobody picks up, as often as the queue says.
+/voicemail :: Listen to the message, or read it when **As text** is on. || **Call back** calls the person and marks the message as done.
+/queues :: Add a queue with a name and an internal number, then choose the ring order and how long each agent rings. || Decide what callers hear: music, their position, the wait, and an offer to be called back. || Set the answer goal and when to warn. || Add people under [Queue agents](/queue-agents) and point a number or a call flow at the queue.
+/queue-agents :: One row for each person, one column for each queue. Click a cell to add somebody. || Level 1 rings first. Level 2 rings when nobody on level 1 is free. || The switch signs a person in or out for now, without removing them.
+/queue-log :: Choose a queue, a person or a day. Each line is one event, exactly as the phone system counted it. || Use it to find out why a caller waited or why a phone did not ring.
+/outcomes :: The list that agents see at the end of a call. || The meaning decides what follows: a success counts in reports, “call back” plans a callback, “do not call” blocks the number for campaigns. || In a campaign, an outcome can bring the person back after some minutes.
+/call-links :: Add the address of your own system and put the caller’s number, name or order number into it. || Choose when it opens: when it rings, when the agent answers, or only with a button. || The page opens in a window beside the panel, with the right customer.
+/blocked :: Add a number, or the first digits of many numbers. || These callers hear that the number is not reachable. The list shows how many calls were stopped.
+/flows :: Start with **New call flow** and choose a ready example. || Drag steps from the left, and connect them with lines. A step can speak, ask, look something up, wait in a queue, call a person or an AI. || **Test** walks through the flow without a call and says what would happen. **Publish** makes it live; older versions can be brought back. || Point a number at the flow under [Numbers](/numbers).
+/shared-values :: Add a name and a value, for example the address of the shop or the delivery fee. || Use it in the texts of any flow. Change it here once, and every flow says the new text from the next call.
+/opening-hours :: Add a schedule and draw the hours of each day. Add holidays and special days. || Call flows ask it “open or closed?”, and tickets only count these hours. || With the code for phones a colleague can close or open by dialling a short number.
+/audio :: Upload a recording, or write a text and let the system speak it. || Use the file in call flows, queues, robo calls and voicemail greetings.
+/hold-music :: Put one or more audio files into a set. || Choose the main set for the company, or another one for a queue.
+/trunks :: Add your own phone provider: address and user name, or sign-in by IP address. || Choose encryption if the provider offers it. [Phone health](/phone-health) shows whether the provider answers. || Companies without an own provider use the trunk that the platform gave them.
+/numbers :: Every phone number and where it leads: call flow, queue, person, ring group, AI agent or voicemail. || A change counts from the next call.
+/outbound-routes :: The first digits of a number choose the trunk and the caller ID. The longest match wins. || Add a second trunk for the same digits as a spare. It is used when the first one does not answer.
+/dial-codes :: The short codes that work on every phone, for example to pick up a call of a colleague or to forward calls. || **Print** gives a sheet for the desk.
+/recording-storage :: See how much space each queue uses, and set how many days recordings stay. || A recording that somebody marked to keep is never deleted.
+/phone-health :: The lines and phones of your own company: which carrier answers, how good the sound is, and which calls failed and why. || **Check now** looks at everything again. Each problem says what to do.
+/extensions :: Add a phone for a person and choose browser, desk phone or outside number. || Set forwarding, voicemail and “do not disturb”. The person can change these on their own desk too. || An extension with several numbers rings all of them.
+/ring-groups :: A number that rings several people at once or one after another, for example the front desk. || Choose what happens when nobody answers. For music, order and statistics take a [Queue](/queues).
+/shared-desks :: Press **Sit here** at a free phone, and your calls ring there. || On the phone itself dial *77 to sign in and *76 to sign out.
+/conference-rooms :: Add a room with a number and, for callers from outside, a code. || While it is running you see who is inside, mute or remove somebody, and call more people in.
+/phone-book :: Numbers that everybody needs: suppliers, drivers, the bank. || They show up in the dialer and when you transfer a call. A short code dials the number from every phone.
+/my-greeting :: Write or record what callers hear when you do not answer. || Choose your code for shared phones and for listening to messages from outside.
+/desk-phones :: Enter the hardware address from the back of the phone and choose maker and model. || Give the phone the address shown on the page once. After that it reads all settings by itself. || Restart a phone or change its keys from here.
+/phone-keys :: Make a set of keys: a colleague with a lamp that shows if they are busy, a short number, forwarding, a queue. || Choose the set at a desk phone. All phones with this set follow a change.
+/desk-phone-settings :: Language, time, ring tone and connection for all desk phones of the company. || A change is read by the phones at once.
+/paging :: Add a group of desk phones. Dial *75 and the number of the group, and speak. || Choose who may speak, and whether others can answer.
+/timed-announcements :: Choose a paging group, a time and the days, and write what is said or choose a sound. || Use it for breaks, the end of the shift, or closing time.
+/quality :: All scored calls, by the AI or by a person. || Open one to hear the place in the call that a point belongs to. Correct a point, and the score follows. || When an agent does not agree, their words stand here for you to answer.
+/scorecards :: Write the questions of a good call and how many points each one gives. || Turn on that the AI scores every call with it. Say in plain words what it should look for. || Choose from which score a call is good, and who hears about a bad one.
+/my-scores :: Your own scores with the reasons, and what would help you most. || If you do not agree, write why. The supervisor answers.
+/call-search :: Write words that were said. Quotation marks search the exact sentence. || Filter by who said it, by agent or by day, and play the call from that place.
+/call-words :: Add a group of words, for example “broken, damaged, wrong size”. || Choose whether to mark a call when they were said, or when your team forgot to say them. || The call gets a tag, and the people you choose are told.
+/recording-rules :: Decide whether agents may pause or stop a recording, and how long a pause may last. || Let the recording stop by itself while a payment page is open. || During a pause nobody can listen in.
+/voicemail-settings :: Turn on that messages are written as text, and choose who gets them by email.
+/recording-pauses :: The proof for card payments: every pause with its start, its end, and who or what started it.
+/written-calls :: Turn on that recorded calls are written down. Choose which queues, which direction and how many of them. || Choose what the AI adds: a summary, the topic, the mood. || Card numbers and other long numbers are hidden in the text. The price for a minute stands on the page.
+/reports/calls :: Look at the hours with many lost calls, and plan people there.
+/reports/queues :: “In time” is the share of callers that was answered within your goal. || “Hung up” with a long wait means too few people; with a short wait, callers may have reached the wrong queue.
+/reports/agents :: Compare talk time, wrap-up, holds and successes. || Use it together with [Quality scores](/quality): fast is not always good.
+/reports/flows :: See which key callers press and where they leave. || A menu in which many people give up needs fewer choices.
+/reports/lines :: See how many calls each trunk and each number carried, and how many failed. || Many failures on one trunk: look at [Phone health](/phone-health).
+/reports/speech :: What customers talk about, how unhappy they are, and who talks more than they listen. || Click a topic to read the calls behind it.
+/campaigns :: **Add campaign**: choose the way it dials, the queue of agents, the hours and the days. || Open the campaign, add people from a file, a group or a list, and press **Start**. || On its page you see who was reached, what is left, and why somebody is not called now. Pause at any time.
+/lead-lists :: One list for each source, for example “Fair in March”. Connect it to a campaign. || Give a list a share of the calls, or call the lists one after another. || **Call again** brings back those who were not reached.
+/people-to-call :: Look for one person in all lists: when they were called, what came of it, and when they are next. || Change the number, the priority or the time of the next call.
+/calling-rules :: The hours in which people may be called, by the first digits of their number, in their own time zone. || Set how often one number may be called in a day and in total. The rules hold for all campaigns.
+/do-not-call :: Add a number, or load a file. || Agents add people with the outcome “do not call”, and callers with a key in a robo call. || Campaigns leave these numbers out. An agent who dials one is warned first.
+/reports/dialer :: See the share of reached people for each hour, and call at the best ones. || “Abandoned” must stay low; a law may give the limit.
+/reports/callers :: If a number is answered much less than before, it may be marked as spam. Use another one, and let the first one rest.
+/reports/lists :: What one success costs, for each list. Buy more of the good sources.
+/orders :: Each order with its risk, its tries and the answer of the buyer. || Orders that need you stand under “wait for a decision”. Open one to read why, correct the address, confirm, cancel or call. || The page of the order has the call, the keys, the parcel and earlier orders.
+/buyers :: Everybody who ordered, with what was bought and what came back. || Block a number, or upload the deliveries of your courier so that the risk learns from them.
+/customers :: If you confirm orders for other shops: each client gets an own connection, call script, balance and sign-in to the portal. || Add money to their balance here. At zero their orders wait.
+/shops :: Choose the platform and follow the steps on the page. New orders then arrive at once. || Choose the call script, and whether only orders with cash on delivery are called. || The answer of the buyer is written back into the shop.
+/call-scripts :: Write what the system says. Words in double braces are replaced, for example the name or the amount. || Choose what each key does, how often to try again, and in which hours. || A call flow or an AI agent can make the call instead of the script.
+/order-paths :: The first line that fits decides: call, confirm without a call, ask for a code, let a person decide, or cancel. || Drag the lines into the right order. || **Try it** shows with an example what would happen, and why.
+/risk-signs :: Each sign adds or takes away points, for example “refused a parcel before”. || The page shows how often a sign was right in the last 90 days. Change the points by that.
+/order-offers :: After the yes, the call offers one more thing. One key adds it to the order, also in the shop. || The first offer that fits is made. The [Offer report](/reports/offers) shows what it earned.
+/order-codes :: Your shop asks the buyer for a code. The system calls and says it, or sends it in WhatsApp. || **Send me a code** shows how it sounds. **Connect your shop** has the address for your developer.
+/order-settings :: When a risk is high, what a complete address needs, and what stands on the page of an order for the buyer.
+/payments :: **Ask for a payment** makes a link and sends it in the chat, by SMS or by email. || The state changes by itself when the money has arrived. A bank transfer is confirmed by hand.
+/ways-to-pay :: Add your account at a payment service, or your bank details. || The money goes straight to you. The platform only makes the link and looks if it was paid.
+/parcels :: Add parcels one by one, from a file, or let the shop send them. The order number is enough to find the customer. || Open a parcel to see its way. Filter by those that are late or came back. || The AI and your agents answer “where is my parcel?” from here.
+/couriers :: Add any courier: how its numbers look, and how we ask where a parcel is: by its interface, by a message from it, or from its public page. || **Works** shows whether the last question was answered.
+/parcel-messages :: Choose for each step whether the customer is told, by which way, and with which words. || Each message goes out once for a parcel.
+/reports/orders :: What the confirmation saved you: orders that would have come back, and the value that was confirmed.
+/reports/risk :: Look whether orders with a high risk really came back more often. If not, change the [Risk signs](/risk-signs).
+/reports/offers :: How often each offer was made and taken, and the sales from it.
+/reports/customers :: For companies that confirm orders for other shops: orders, calls, income and cost of each client.
+/reports/payments :: How long customers take to pay, and which way they like best.
+/reports/parcels :: Compare couriers by days, by parcels that came back, and by city.
+/contacts :: Every person once, whatever the channel. Add one, import a file, or let calls, chats, forms and orders make them. || Open a contact to see the whole history, and to call, write, or add a deal or a ticket. || **Find duplicates** joins two records of the same person. Save filters as own views, and change many contacts at once.
+/companies :: The firms behind your contacts. Open one to see its people, deals, calls, invoices and files together.
+/files :: Look for a file by name, customer or day. || Files are added on a contact, a company, a deal or a ticket. A file with an end date, such as a contract, reminds its owner.
+/deals :: Drag a deal to the next stage. The sum above each column is the value in it. || Deals that stand too long are marked. A lost deal asks for the reason. || Switch between board and list, and between pipelines.
+/quotes :: **New quote**, choose the customer and the products or a template. || The preview at the right is what the customer sees. Send it by email, SMS or WhatsApp. || You see when it was opened. The customer accepts with a signature, asks, or declines. || A large discount can need the approval of another person.
+/customer-invoices :: Make one from an accepted quote, from time on tickets, or empty. After it was sent it cannot be changed; use a credit note. || Write down a payment, copy the payment link, or give more time. || Reminders go out as [Invoice settings](/invoice-settings) say.
+/repeating-invoices :: Choose the customer, the lines, how often and until when. || Each invoice is written on its day and, if you like, sent by itself.
+/products :: Names, prices, units and taxes for quotes, invoices and deals. || A product can be paid once, monthly or yearly.
+/website-forms :: Choose the fields and copy one line into your website. || Every entry becomes a contact with its source, and can be called at once by the next free agent. || Add a box for offers with your own words. The consent is kept.
+/booking-pages :: Choose who can be booked, how long, and the free time before and after. || Send the link or put it on your website. Guests choose a time in their own time zone, and can move or cancel it. || Reminders by email or SMS go out by themselves.
+/quote-templates :: Lines, texts and terms that you use again. A new quote starts from one of them.
+/quote-settings :: Your address and number on quotes, how long they are valid, taxes, and from which discount somebody must approve. || Choose what happens when a customer accepts, and when to remind.
+/invoice-settings :: How numbers look, days to pay, and the three reminders. || Choose whether an accepted quote becomes an invoice by itself.
+/lead-rules :: The first rule that fits gives a new contact to a person: in turns, by share, or to who has the fewest open leads. || Only people who are here now can be chosen. A lead that nobody contacted in time goes to the next person.
+/targets :: Choose a measure, such as won deals or calls, for a person or the whole team. || The [Overview](/home) shows how far it is, and whether it is on the way.
+/pipelines :: The stages of your sales, with the chance to win at each stage and the days after which a deal stands too long. || Use a second pipeline for another kind of business.
+/lost-reasons :: Keep the list short, five to eight reasons. The [Sales report](/reports/sales) counts them.
+/own-fields :: Add what you need to know: text, number, day, choice, yes or no. || The field appears in forms, lists, filters, imports, reports and automations.
+/email-texts :: Texts for single emails from a contact. Names and other fields are filled in by themselves.
+/reports/sales :: How many deals move from stage to stage, how long they stay, and what is expected to be won.
+/reports/leads :: How fast new leads are contacted, by whom, and which source brings customers.
+/reports/quotes :: Which quotes are opened and accepted, and why others are declined.
+/reports/invoices :: What is open by age, and who owes most. Start with the oldest ones.
+/reports/meetings :: Guests who do not come: turn on a second reminder for that booking page.
+/tickets :: Choose a view: mine, new, late. The time that is left stands in the column “Due”. || Open a ticket and answer. The customer gets it by email or in the chat. A note is only for the team. || **Take it** makes it yours; **Join** puts two tickets of the same problem together. || Start the clock or write down the time; it can go onto an invoice.
+/help-articles :: Write an answer once. It shows on your help page, in the website chat, on the support form, and the AI uses it. || Keep an article as a draft until it is ready. Older versions stay. || Look at the ticks and crosses of readers, and make weak articles better.
+/help-topics :: The groups on the first page of your help pages. Choose a picture and the order.
+/help-searches :: “Nothing found” is your list for the next articles. **Write it** starts one with the words.
+/help-feedback :: Read what was missing, change the article, and press **Taken care of**.
+/help-settings :: Name, colour, address and language of the help pages. **Preview** shows them before you put them online.
+/ticket-teams :: Put people into teams and choose how new tickets are shared: in turns, to who has fewest, or by hand.
+/ticket-categories :: What tickets are about. A category brings its team, person and priority.
+/answer-times :: Promise a time for the first answer, the next answer and the solution, for each priority. || Only your opening hours count. Before the time is over the person is warned, afterwards the lead of the team.
+/ticket-rules :: Words in a new ticket choose the category, team, priority and tags. The rules work from top to bottom.
+/support-mailboxes :: Connect your support address, or forward its emails to us. Each email becomes a ticket, and an answer goes into the same ticket.
+/support-page :: A page on which customers write without an account, and follow their ticket with a link. || Articles that fit are shown while they write.
+/ticket-settings :: Emails about new and solved tickets, when a silent ticket closes, the question for a rating, and the price of an hour.
+/reports/help :: How many tickets the help pages save, and which articles do not help.
+/reports/tickets :: How many tickets were solved in time, by category, team and person, and how happy customers were.
+/inbox :: Choose a chat at the left. The icons above filter by channel. || Write an answer, or a note for the team. **/** finds a [Saved reply](/saved-replies). **Write for me** lets the AI make a draft. || **Take over** stops the AI in this chat. Give the chat to a colleague, or make a ticket from it. || At the right: the customer, orders, payments and parcels. WhatsApp allows free text for 24 hours after the last message of the customer; later choose **Template**.
+/automatic-answers :: Fixed answers for fixed words, for the first message, or when you are closed. || They come before the AI. An answer can add a tag, a label, or give the chat to a team.
+/saved-replies :: Texts for the whole team. In the inbox type / and a word.
+/labels :: Coloured labels such as “Complaint” or “Wants a quote”. Agents, automatic answers and the AI set them.
+/chat-setup :: How new chats are shared, what customers can tap before they write, and when they are asked for a rating.
+/accounts :: Press **Connect** at WhatsApp, Facebook, Instagram or ads, and sign in at Meta. || The page tells you when a connection has a problem and what to do.
+/website-chats :: Choose colours, words and opening hours, then copy one line into your website. || The team or the AI answers. A visitor who leaves gets the answer by email, if they left an address.
+/chat-invitations :: A friendly first word on chosen pages, after some seconds or after reading a part of the page. || The list shows which invitation brings chats.
+/whatsapp-numbers :: The quality that Meta gives each number, the daily limit, and what was charged this month. || Change the name, picture and text of your WhatsApp profile.
+/chat-links :: Make a link and QR code with a first message, for example for a flyer. || Each link counts its chats and orders.
+/customer-forms :: Forms with several pages inside WhatsApp, for example for a booking. || Build one from fields, send it to Meta, then use it in chats, automatic answers and series.
+/form-answers :: Everything that customers filled in. Each answer also stands at the contact.
+/chat-products :: The products of your Meta catalogue. Agents and the AI send them as cards that customers can put into the cart.
+/whatsapp-calls :: Switch on calls for a WhatsApp number and choose the queue or call flow. || Customers press the call button in the chat, and it rings like a normal call.
+/call-permissions :: WhatsApp only lets you call people who allowed it. Ask in the chat; the answer stands here with its end date.
+/reports/messages :: How many chats, how fast the first answer came, and how customers rated it.
+/reports/website-chat :: The pages from which people write, the hours without an answer, and the invitations that work.
+/reports/whatsapp :: What each kind of message costs, and what comes back from forms, links and products.
+/reports/whatsapp-calls :: Answered and missed WhatsApp calls, and the cost of your own ones.
+/marketing-plans :: Put campaigns, ads, posts and coupons of one action into one plan with a budget and a goal. || The page shows costs, sales and profit so far. It can pause everything when the budget is used up.
+/marketing-calendar :: See what goes out on which day, over all channels. || Drag what is still waiting to another day.
+/approvals :: Campaigns that need a second person wait here. Look at them, approve, or send them back with a word. || **What needs an approval** sets the rules, for example more than 1,000 people.
+/marketing-costs :: Ads, texts, calls and emails are counted by themselves. Add agencies, print and other costs here.
+/comparison-groups :: Leave out a small part of the people by chance. || After some days the page compares both groups and says how many sales the campaign really brought.
+/marketing-days :: Days that everybody should see in the calendar: Eid, Black Friday, the birthday of the shop.
+/email-campaigns :: Choose a group and a design, write the subject, and send a test to yourself. || Try two subjects, choose the best hour for each person, or send once more to those who did not open. || The result shows opened, clicked, bought and unsubscribed, and a map of the clicks.
+/email-designs :: Build an email from blocks: picture, text, button, products, coupon, columns. || A block can be shown only to some people. The AI can write a first version.
+/sms-campaigns :: Write the text; the page counts the parts and the cost. || Links are shortened and counted. STOP takes the person off the list.
+/robo-calls :: Write what the call says and what each key means: yes, no, a text, an agent, or never again. || Choose what is said to an answering machine.
+/reminders :: Choose a date of the customer and how many days before or after it. || Write the message for email, SMS, WhatsApp or a call. It runs by itself from then on.
+/landing-pages :: A page for one offer, with a form. Try two versions against each other. || It has its own address, or one under your domain.
+/push-campaigns :: Messages to browsers that allowed them. They reach people without a name too.
+/push-subscribers :: Who allowed notifications, on which device, and when they were last reached.
+/sent-notifications :: Every notification with its result.
+/notification-setup :: How visitors are asked, the first greeting, and the message for a left cart. || **Try it in this browser** sends one to you.
+/websites :: Add your website and copy one line into it. || It then counts visits, products, carts and orders, and connects them with the contact as soon as the person is known. || Choose whether visitors are asked first.
+/pop-ups :: Choose a window, a bar or a slide-in, write it, and decide on which pages, when and for whom it shows. || Try two versions. Whoever took the offer does not see it again.
+/visitors :: Every visit with the pages, the source and the campaign.
+/carts :: What was left in the cart. The series “Left cart” writes to known customers.
+/coupons :: One code for all, or an own code for each person. The code is also made in your shop. || Use it in emails, pop-ups, chats and rewards, and see what each coupon sold.
+/waiting-for-products :: People who pressed “Tell me when it is back”. The message goes out when the stock or the price changes.
+/marketing-shops :: The connection to your shop, for products, prices, stock and coupon codes. It is the same as in [Chat shops](/chat-shops).
+/marketing-products :: The products that messages and emails show, with the price and stock of the shop.
+/sms-messages :: Every text in both directions. **Write a text** sends a single one.
+/sms-services :: Connect your SMS service, or use the one of the platform and pay from the balance.
+/customer-groups :: Describe who belongs to the group with conditions: city, orders, visits, points, own fields. || The number of people is shown while you change it. The group stays up to date by itself.
+/customer-value :: Customers sorted by how recently, how often and for how much they buy: champions, new, late, lost. || Use each group in a campaign.
+/points :: Points for who a person is and for what they do. Points for actions fade. || Choose from which number a person is hot. Hot people can become a task or a deal by themselves.
+/broadcasts :: Send an approved WhatsApp template to a group. Choose the hours, and how fast. || Answers arrive in the [Inbox](/inbox).
+/message-series :: Several messages with pauses, started by an event: a left cart, an order, a silent customer. || It stops when the person answers or buys.
+/templates :: Write a template, send it to Meta, and wait for the approval. Only these can start a WhatsApp chat. || The state and the reason of a refusal are shown.
+/surveys :: Choose when the question goes out: after an order arrived, a ticket was solved or a call ended. || A bad answer can open a ticket or a task at once.
+/survey-answers :: Every answer. Filter the unhappy ones and mark them as looked after.
+/reviews :: Reviews of products, of the shop, and from Google. Answer them, hide them, or show them on your website.
+/mentions :: Posts and comments that name you. Answer here.
+/rewards-program :: Switch the program on and choose what gives points: an order, a birthday, a review, a friend. || Points count when the order has arrived and did not come back.
+/reward-gifts :: What points can be changed into, and how many they cost.
+/reward-levels :: Levels with better points or gifts. Choose what counts for them.
+/reward-members :: The balance of each member. Give points by hand, with a reason.
+/reward-history :: Every change of points, with who made it.
+/reward-friends :: Who brought whom. Odd ones, such as the same address, wait for your decision.
+/articles :: Write an article with titles, pictures and products. The list at the side says what search engines still miss. || **Ideas** collects questions that customers asked in chats, tickets and searches. || Publish now or on a day. Older versions stay.
+/blog-topics :: Few topics, each with one long main article and shorter ones that link to it.
+/blog-authors :: The name, picture and work of the writer below each article.
+/old-addresses :: Visitors and search engines who use an old address land on the right article.
+/bring-in-articles :: Read your old blog from its feed or address. Old addresses keep working.
+/blog-setup :: Name, own domain, language, comments, and whether subscribers get an email about a new article.
+/google-search :: Clicks from Google by day, and what is worth a look, such as a word on place 8 to 15.
+/search-words :: The words people type. Watch the important ones and see their place change.
+/search-pages :: Which pages Google knows, and why it leaves one out.
+/ai-answers :: Visits from ChatGPT, Gemini, Perplexity and others, and the pages that they name.
+/website-check :: Walks through your website and lists broken links, missing titles, slow pages and more, with what to do.
+/search-setup :: Connect Search Console with your Google account, and tell Bing about new pages at once.
+/events :: Make an event with places, price and closing time. It gets its own page and a ticket with a code. || Reminders go out by themselves. When it is full, people wait and move up.
+/event-people :: Everybody who registered, with their state. Write to them or export the list.
+/event-door :: Scan the code on the ticket with the camera of a phone, or look for the name. || People who are not on the list can be added at the door.
+/event-page :: One address with all coming events, and a line for your own website.
+/topics :: What you write about: offers, ideas, workshops. Customers choose, and campaigns respect it.
+/choice-page :: The page behind the link “Choose what you get” in each email. Change its words, and see it as a customer.
+/consent-record :: The proof of every yes and no, with the words that the person saw. It cannot be changed.
+/sending-rules :: The most messages for one person in a week, over all channels, and the quiet hours. || People who never open are left out. Sending stops when too many emails come back.
+/unsubscribed :: Who wants no more emails or texts, since when, and how they said it.
+/opt-outs :: Who wants no offers in WhatsApp, and the words that count as a stop.
+/channels :: Connect LinkedIn, TikTok, YouTube and Google Business to publish there.
+/posts :: Write a post once, choose the channels, and see it as each of them shows it. || Drag it to another day. The first comment and videos are possible too.
+/published-posts :: Everything on your pages with likes, comments and reach.
+/comments :: Answer comments from all posts and ads in one list, in public or privately. || Hide comments with chosen words by themselves.
+/ads :: Start an ad in five steps: goal, people, budget, picture, text. || See the cost of each result, and pause or change the budget.
+/ad-leads :: Who filled in a form in an ad. Call them at once; the first minutes matter most.
+/networks :: Copy the address into Google Ads, TikTok or LinkedIn. Their leads then become contacts at once.
+/lead-forms :: Forms inside Facebook and Instagram. Choose the questions, tags and the person who gets the lead.
+/audiences :: Send a customer group to Meta for ads, or leave it out. The group stays up to date.
+/ad-rules :: For example: pause a campaign when a lead costs more than a limit, or give more money to a good one.
+/ad-results :: Tell Meta, Google and TikTok which leads bought something, so that they look for similar people.
+/reports/credit :: Costs, sales and profit of each campaign, ad, post and link. || Choose how sales are counted: first contact, last contact, or shared.
+/reports/rewards :: Whether members buy more often, what the gifts cost, and who brings friends.
+/reports/feedback :: How happy customers are, by product, person and week.
+/reports/search :: Clicks from Google compared with the time before, by word, page and country.
+/reports/blog :: Articles that bring readers and names. Write more like the best ones.
+/reports/events :: Registered against really there, and the sales afterwards.
+/reports/website :: Where visitors come from, and which source buys.
+/reports/customer-value :: How many buy again in the months after the first order.
+/reports/email :: Opened, clicked and bought for each email. “Came back” and “Spam” should be close to zero.
+/reports/sms :: Delivered, clicked, answered, and what each text cost.
+/reports/push :: Shown, clicked and bought for each notification.
+/reports/robo :: Who listened to the end, which keys they pressed, and who wanted to talk.
+/reports/marketing :: Answers and sales from WhatsApp broadcasts, series, links and ads.
+/reports/posts :: Followers, reach and reactions, and your best posts.
+/reports/ads :: What an ad costs, and what the people from it bought.
+/ai/setup :: Choose what the AI should do: answer questions, take orders, take bookings, collect leads. || **Turn on** makes an agent with everything it needs. A list shows what is still missing.
+/ai/agents :: Say in plain words who the agent is, how it speaks, and what it must never do. || Choose when it answers, when it hands over, and which services and actions it may use. || Try it in the [Test chat](/ai/test) after every change.
+/ai/test :: Write like a customer. Behind each answer you see which article or shop data it used. || Nothing is sent or saved.
+/ai/knowledge :: Add texts, files, web pages, or questions with answers. || The AI only states facts that it finds here or in your shop. Web pages are read again by themselves.
+/ai/questions :: Answer a question once, and the AI knows it from then on. The most asked ones stand first.
+/ai/routing :: For several brands or topics on one number: words, ads, links or numbers choose the agent, and tell it which product the customer came for.
+/ai/actions :: Let the AI ask one of your own systems, for example for a warranty. Describe when to use it, and try it on the page.
+/ai/voice :: The languages of your customers and difficult words, such as names of products, so that voice messages are understood.
+/ai/phone-agents :: Choose the voice, the first words, and what it may do on the phone: take orders and bookings, look up a parcel, transfer. || Choose when it hands over to a queue. Point a number, a queue or a call flow at it.
+/ai/calls :: Each call with its text, result and mood. Open one to listen, and to teach the AI what it did not know.
+/ai/calls-live :: Read along while the AI talks. Listen, or take the call yourself.
+/chat-services :: A form for the chat: the questions, the summary, the button to confirm, and where the result goes. || Examples: order, booking, repair, request for a price.
+/chat-shops :: Connect Shopify, WooCommerce, Magento, Daraz or your own shop. The AI reads products, prices and stock, and puts orders in.
+/shop-products :: What the AI may offer. Products of a connected shop come by themselves; others you add by hand.
+/chat-orders :: Orders from chats, with their state in the shop. If a shop did not answer, the order is sent again.
+/chat-requests :: Appointments and requests from chats. Give them to a person.
+/unfinished :: Who began and stopped, and at which question. Send them a friendly message.
+/reports/ai :: The share of chats that the AI finished alone, and why it handed over the others.
+/reports/ai-calls :: How many callers were helped without a person, how long it took, and what they wanted.
+/reports/chat-sales :: What was sold in chats, by the AI and by people, and where customers stop.
+/people :: Add a person with an email address and a role. They get an invitation. || Block somebody who leaves; their calls and chats stay. Reset a password or the second step here.
+/roles :: Choose a role and tick what it may see and do. **Save** counts at once, also for people who are signed in. || Make a new role from an old one.
+/role-sidebars :: Hide pages that a role does not need, and put the important ones first. The rights of the role do not change.
+/who-is-here :: Who works, who has a break, and who should have come. Clock somebody in or out who forgot.
+/time-sheets :: The hours of each person for each day, with overtime and breaks. || Correct a day, approve the week, and download the file for the payroll. An approved week is closed.
+/time-corrections :: Requests of people whose hours are wrong. Say yes or no; the hours change at once.
+/contracts :: For each person: whether hours are counted, the hours of a week, pay and payroll number.
+/time-clock-settings :: How early people may clock in, breaks, rounding, overtime, and extra pay for nights and holidays. || Clocking in can be limited to the office network.
+/shifts :: **Suggest shifts** fills the week from the forecast. Drag shifts to change them. || The line below shows how many people are missing or too many in each half hour. || **Publish** shows the week to the team.
+/staff-forecast :: Expected calls and the people that you need, for each half hour, from your last weeks. || [Special days](/special-days) make it better.
+/leave :: Approve leave and swaps. The page warns when too few people would be left.
+/shift-types :: Early, late, night: the usual shifts with their breaks.
+/leave-types :: Holiday, sick, unpaid: days for each year, and who must approve.
+/special-days :: Days with more or fewer calls, such as a sale or a public holiday.
+/planning-settings :: Your goal for the answer time, the longest shift, the rest between shifts, and rules for leave.
+/breaks :: The reasons that agents can choose, and after how many minutes the supervisor sees a warning.
+/leaderboard-setup :: Choose what gives points, who takes part, the time and the prize.
+/reports/hours :: Hours, overtime, nights and cost of each person.
+/reports/attendance :: Planned against really worked: who came late, and how the time was used.
+/dashboards :: Make a board from your reports, arrange it by dragging, and share it. **Full screen** is for a big screen in the office.
+/own-reports :: Choose what to count, how to split it, and a chart. Start from an example. || Share it with a role, or put it on a [Dashboard](/dashboards).
+/reports-by-email :: Choose a report, the days, the hour and who gets it. The numbers follow the rights of the person who set it up.
+/settings :: Name, time zone, country and currency. All other pages use them.
+/team-chat-settings :: Who may write to whom, who may make groups, and how long messages stay.
+/alert-rules :: Choose what must not happen, the limit, how long it may last, and who is told, in the panel or by email.
+/your-brand :: Your logo, name and colour, and your own address for the panel, if your plan has it.
+/mail-server :: Enter the server of your email, and send a test. Without it, emails go out over the platform where that is allowed.
+/sending-domains :: Copy the shown records to where your domain is kept. The page checks them and says what is missing.
+/sent-emails :: Look here when somebody says that an email did not arrive.
+/blocked-addresses :: Addresses that do not exist or that complained. Take one off the list when it was a mistake.
+/sign-in-rules :: Ask everybody for a second step, allow only your office network, and set how long a sign-in lasts.
+/company-sign-in :: Connect Google, Microsoft or your own service, so that people sign in with their work account.
+/people-and-devices :: Every sign-in with device and place. **Sign out** works at once, for example for a lost phone.
+/audit :: Who changed what, with the old and the new value. Nobody can change or delete this list.
+/recycle-bin :: Look for what was deleted and press **Bring back**. Everything that belonged to it comes back too. || After 30 days, or the time that you set, it is gone for good.
+/data-requests :: **New request**: choose the person and what they want. || The page shows what is known about them in every module. Send it as a file, correct it, or delete it.
+/data-request-rules :: Your public page for requests, how many days you take, and which records stay without a name.
+/how-long-data-stays :: Set for chats, recordings, visits, logs and more after how many days they go by themselves.
+/proof-of-deletion :: A numbered list for an inspector. It does not say who the person was.
+/billing :: The balance, what each module used, and the price for each destination. Add money here.
+/your-plan :: What the plan includes, how much of it is used, and what it costs. Change to another plan.
+/invoices :: The invoices from the platform to your company. Pay with the link or download the file.
+/record-types :: Make a kind of record, such as “Contract” or “Vehicle”, with fields, steps and rights. || It gets its own pages in the menu, imports, reports, automations and an interface for programs.
+/automations :: **New automation**, choose the start, add conditions and steps, or begin with an example. || **Test** runs through it with a real record without changing anything. Then switch it on.
+/automation-log :: Every run with each step and its result. Run a failed one again.
+/connect :: Ready ways to Zapier, Make, n8n, Slack, Teams, Google Sheets and others, with step by step help.
+/crm-connections :: Connect HubSpot, Salesforce, Zoho or Pipedrive. Choose which fields belong together and which side wins. || Calls are written there by themselves.
+/sync-log :: Each record that went over, and why one did not.
+/dialer-sdk :: Copy a few lines into your own software, and agents call from there. Try it on the page.
+/webhooks :: Enter an address and choose events. Each message is signed; one that did not arrive is sent again. || The log shows the answer of your system.
+/api-keys :: Make a key for each program, with only the rights that it needs. The key is shown once.
+/api-guide :: The complete guide for developers, with examples in several languages. It only shows what your modules can do.
+/live-data :: Make an address for a list, such as calls or orders, and paste it into Google Sheets, Excel or Power BI. It is always up to date.
+/platform :: Companies, calls at this moment, and what needs your attention.
+/platform/companies :: **New company**: name, plan, modules, and the first administrator. The first password is shown once. || Open a company to change its modules and limits, to pause it, or to sign in as its administrator and help.
+/platform/plans :: The price for each month, the modules, and the limits for people and calls at once. || Choose which plans can be taken at sign-up.
+/platform/sign-ups :: Who opened an account, who stopped on the way, and whose trial ends soon.
+/platform/sign-up-settings :: Let companies open an account themselves: free days, plan, and which countries or addresses are not allowed.
+/platform/announcements :: Write news, planned work or a problem. Choose who sees it, and whether it also goes out by email.
+/platform/brand :: Your name, logo and colour in the panel, on the sign-in page, in emails and on invoices.
+/platform/invoices :: All invoices to companies. Write one yourself, send it again, take a payment, or make a credit note.
+/platform/subscriptions :: What each company pays, and the day of the next invoice.
+/platform/payments-received :: Payments by link arrive by themselves. Confirm a bank transfer when the money is there.
+/platform/ways-to-be-paid :: Your account at a payment service, or your bank details for invoices.
+/platform/invoice-settings :: Your address and tax number, the number of the invoice, reminders, and after how many days a company is paused.
+/platform/revenue :: Income from plans by month, companies that left, and who pays late.
+/platform/profit :: What companies paid for calls, AI and texts, minus what providers charged.
+/platform/balances :: Add money to a company, and see every movement. At zero its outgoing calls wait.
+/platform/prices :: Two kinds of lists: what a provider charges, and what companies pay. || Enter the first digits, the price for a minute, and the blocks of seconds. The longest match wins. Load a file for many.
+/platform/currencies :: Exchange rates. A call keeps the rate of its day.
+/platform/ai :: The model for chats, for phone calls, for listening and for speaking, and what companies pay.
+/platform/ai-services :: Connect Claude, OpenAI, Gemini, or any compatible service or own server. Add a second one as a spare. || **Test** asks a question and shows the answer time.
+/platform/ai-companies :: Which company uses how much AI, what it costs and what it earns.
+/platform/mail-server :: The server for invitations, passwords and invoices, and for companies without an own one.
+/platform/sending-domains :: The records that make your emails trusted. The page checks them.
+/platform/sent-emails :: Every email of the platform and its result.
+/platform/network-apps :: The apps that Google, LinkedIn and TikTok want. Register them once; companies then connect with one click.
+/platform/sms-services :: The SMS service for companies without an own one, and the price of a text.
+/platform/sign-in-rules :: The second step and the network for you and your own staff.
+/platform/sign-in-services :: Google or Microsoft sign-in for all companies.
+/platform/people-and-devices :: Where platform staff is signed in. Sign a device out.
+/platform/health :: The state of the whole phone network: carriers, phones, sound, disk, certificates, database. || Each warning says what is wrong and what to do. **Test** calls a number and measures the sound.
+/platform/live-queues :: What Asterisk itself says about all queues, every 3 seconds. Compare it with the panel when something seems wrong.
+/platform/encrypted-line :: The certificate for encrypted calls, for carriers and WhatsApp. The page says when it ends.
+/platform/trunks :: Add a carrier. Choose how it signs in, how it wants numbers, how many calls at once, and encryption. || **Reachable** means that it answers. Give a carrier to one company or to all.
+/platform/numbers :: Add numbers one by one or as a range, and give them to companies.
+/platform/prefixes :: The longest prefix chooses the carrier. Close expensive destinations here. || A second carrier for the same prefix takes over when the first one fails.
+/platform/asterisk :: The tables that Asterisk reads live: endpoints, sign-ins, queues and more. Only to look at; the panel writes them.

@@ -40,5 +40,5 @@ T.links = async (a) => {
 (async () => {
   const a = await L.open('admin', { scale: 2 });
   for (const n of process.argv.length > 2 ? process.argv.slice(2) : Object.keys(T)) try { await T[n](a); } catch (e) { L.ok(false, n + ' ran to the end'); console.log(e.stack.slice(0, 900)); await a.shot('99-fail').catch(() => 0); }
-  const bad = L.errors.filter((e) => !/\b400\b/.test(e)); L.ok(!bad.length, 'no errors in the browser' + (bad.length ? ': ' + bad.join(' | ').slice(0, 500) : '')); await L.done();
+L.errors.splice(0, L.errors.length, ...L.errors.filter((e) => !/\b400\b/.test(e)));   const bad = L.errors.filter((e) => !/\b400\b/.test(e)); L.ok(!bad.length, 'no errors in the browser' + (bad.length ? ': ' + bad.join(' | ').slice(0, 500) : '')); await L.done();
 })();

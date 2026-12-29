@@ -44,3 +44,4 @@ __screenshots__/
 Thumbs.db
 /shots
 /public/sdk/dialer.js
+__pycache__/
