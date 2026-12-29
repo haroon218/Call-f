@@ -14,6 +14,7 @@ import { Consent } from './consent';
 import { CouponBox } from './coupon';
 import { Meeting, Slots } from './meeting';
 import { PointsBox } from './pointsbox';
+import { QuoteBox } from './quotebox';
 import { RewardBox } from './rewardbox';
 import { Record_ } from './record';
 import { NewTicket } from './newticket';
@@ -61,7 +62,7 @@ const ICON: Row = { call: 'phone', note: 'edit', ticket: 'ticket', deal: 'column
 
 /** Everything about one contact. Used on the contact page and beside a live call. */
 @Component({
-  selector: 'sy-person', imports: [Drawer, Icon, Meeting, RouterLink, FormsModule, Record_, CallDetail, Slots, SmsWrite, Write, NewTicket, CouponBox, Consent, PointsBox, RewardBox, Web, ...PIPES], changeDetection: ChangeDetectionStrategy.OnPush,
+  selector: 'sy-person', imports: [Drawer, Icon, Meeting, RouterLink, FormsModule, Record_, CallDetail, Slots, SmsWrite, Write, NewTicket, CouponBox, Consent, QuoteBox, PointsBox, RewardBox, Web, ...PIPES], changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (d(); as d) { @let c = d['contact'];
       <div class="panel top" [class.slim]="compact()">
@@ -84,8 +85,9 @@ const ICON: Row = { call: 'phone', note: 'edit', ticket: 'ticket', deal: 'column
           <sy-reward-box [contact]="c.id" [stamp]="stamp()" />
           <sy-consent [id]="c.id" (changed)="load()" />
           <sy-coupon-box [contact]="c.id" />
+          @if (crm) { <sy-quote-box [contact]="c.id" /> }
           <sy-web [contact]="c.id" />
-          @if (edit) { <section class="panel pad"><h2>Add next step</h2><div class="next"><button class="btn small" (click)="form.set({ res: 'tasks', pre: { contact_id: c.id, title: 'Call ' + c.name, kind: 'call' } })"><sy-icon name="check" [size]="15" />Task</button>@if (crm) { <button class="btn small" (click)="meet(c)"><sy-icon name="calendar" [size]="15" />Meeting</button><button class="btn small" (click)="slots.set(true)"><sy-icon name="clock" [size]="15" />Free time</button> }@if (api.can('deals.edit')) { <button class="btn small" (click)="form.set({ res: 'deals', pre: { contact_id: c.id, title: c.name, ...(c.org_id ? { org_id: c.org_id, org_id_label: c.organization } : {}) } })"><sy-icon name="columns" [size]="15" />Deal</button><button class="btn small" (click)="form.set({ res: 'quotes', pre: { contact_id: c.id } })"><sy-icon name="file" [size]="15" />Quote</button> }@if (api.can('tickets.edit')) { <button class="btn small" (click)="ticket.set(true)"><sy-icon name="ticket" [size]="15" />Ticket</button> }</div></section> }
+          @if (edit) { <section class="panel pad"><h2>Add next step</h2><div class="next"><button class="btn small" (click)="form.set({ res: 'tasks', pre: { contact_id: c.id, title: 'Call ' + c.name, kind: 'call' } })"><sy-icon name="check" [size]="15" />Task</button>@if (crm) { <button class="btn small" (click)="meet(c)"><sy-icon name="calendar" [size]="15" />Meeting</button><button class="btn small" (click)="slots.set(true)"><sy-icon name="clock" [size]="15" />Free time</button> }@if (api.can('deals.edit')) { <button class="btn small" (click)="form.set({ res: 'deals', pre: { contact_id: c.id, title: c.name, ...(c.org_id ? { org_id: c.org_id, org_id_label: c.organization } : {}) } })"><sy-icon name="columns" [size]="15" />Deal</button><a class="btn small" routerLink="/quotes/new" [queryParams]="{ contact: c.id }"><sy-icon name="file" [size]="15" />Quote</a> }@if (api.can('tickets.edit')) { <button class="btn small" (click)="ticket.set(true)"><sy-icon name="ticket" [size]="15" />Ticket</button> }</div></section> }
         </aside>
       </div>
       @if (ticket()) { <sy-new-ticket [contact]="c" (close)="ticket.set(false)" (made)="load()" /> }@if (form(); as f) { <sy-record [res]="f['res']" [id]="f['id'] ?? null" [preset]="f['pre'] ?? {}" (close)="form.set(null)" (saved)="$event['deleted'] && f['res'] === 'contacts' ? router.navigateByUrl('/contacts') : load()" /> }

@@ -9,7 +9,7 @@ import { FieldInput } from './record';
 import { Write } from './write';
 
 /** Lists in which people can change many lines at once. */
-export const BULK = ['contacts', 'organizations', 'deals', 'tickets', 'tasks', 'products', 'quotes', 'meetings', 'dnc', 'blocked_numbers', 'phonebook', 'callbacks', 'saved_replies', 'email_texts', 'campaign_contacts'];
+export const BULK = ['contacts', 'organizations', 'deals', 'tickets', 'tasks', 'products', 'meetings', 'dnc', 'blocked_numbers', 'phonebook', 'callbacks', 'saved_replies', 'email_texts', 'campaign_contacts'];
 const NOT = ['name', 'title', 'subject', 'phone', 'alt_phone', 'email', 'position', 'lost_note', 'number', 'code', 'body'];
 
 /** What to do with the chosen lines of a list. */
