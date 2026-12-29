@@ -1,6 +1,6 @@
 // Browser tests against the running development server (call-b/scripts/dev-up.sh --seed) and the "world" Asterisk (call-b/tests/world/up.sh).
 const { chromium } = require('playwright'); const fs = require('fs'), path = require('path'); const { execFileSync } = require('child_process');
-const B = path.resolve(__dirname, '../../call-b'), URL_ = process.env.APP || 'http://localhost:8080';
+const B = path.resolve(__dirname, '../../call-b'), URL_ = process.env.APP || 'http://localhost' + (fs.readFileSync(B + '/run/dev.env', 'utf8').match(/^ADDR="?(:\d+)/m)?.[1] ?? ':8080');
 const pw = fs.readFileSync(B + '/run/dev.env', 'utf8').match(/^SEED_PASSWORD=(.*)$/m)[1].replace(/^['"]|['"]$/g, '');
 const shots = process.env.SHOTS || path.join(__dirname, '../shots'); fs.mkdirSync(shots, { recursive: true });
 exports.pages = []; let browser; const errors = [];

@@ -59,7 +59,7 @@ export class Deals {
   days = (d: Row) => Math.floor((Date.now() - +new Date(d['stage_since'])) / 864e5);
   sub = (d: Row) => [d['contact_id_label'], d['org_id_label']].filter((x) => x && x !== d['title']).join(', ');
   show(f: Field, d: Row) { const v = d['custom']?.[f.name.slice(7)]; return v == null || v === '' ? '' : f.kind === 'bool' ? (v ? 'Yes' : 'No') : f.kind === 'date' ? day(v) : f.kind === 'num' ? money(v) : Array.isArray(v) ? v.join(', ') : String(v); }
-  sum = (s: Row) => this.list(s).reduce((a, d) => a + +d['amount'], 0);
+  sum = (s: Row) => this.list(s).reduce((a, d) => a + +(d['home_amount'] ?? d['amount']), 0);
   private openS = computed(() => this.stages().filter((s) => s['kind'] === 'open'));
   openSum = computed(() => this.openS().reduce((a, s) => a + this.sum(s), 0)); likely = computed(() => this.openS().reduce((a, s) => a + (this.sum(s) * s['chance']) / 100, 0)); openN = computed(() => this.openS().reduce((a, s) => a + this.list(s).length, 0));
   year = /, \d{4}$/; late = (d: Row) => d['expected_close'] < new Date().toISOString().slice(0, 10);
