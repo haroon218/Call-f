@@ -8,7 +8,7 @@ const end = async (boss) => { for (const c of (await api(boss, 'GET', '/floor'))
   const boss = await L.open('admin'); await L.webPhones(boss); await end(boss); await api(boss, 'PUT', '/recording-rules', BASE);
   if (run('rules')) {
     await menu(boss, 'Recording rules'); await boss.getByRole('heading', { name: 'Recording rules' }).waitFor(); await boss.locator('form').waitFor();
-    await boss.fill('input[name=m]', '5'); await boss.click('text=Save'); await boss.locator('.err').waitFor(); ok(/15/.test(await boss.locator('.err').innerText()), 'a limit that is too short is refused in words: ' + (await boss.locator('.err').innerText()));
+    await boss.fill('input[name=m]', '5'); await boss.click('text=Save'); await boss.locator('.err').waitFor(); ok(/15/.test(await boss.locator('.err').innerText()), 'a limit that is too short is refused in words: ' + (await boss.locator('.err').innerText())); L.errors.splice(0);
     await boss.fill('input[name=m]', '60'); await boss.fill('textarea[name=p]', '/checkout/payment\npay.example.com/*'); await boss.click('text=Save'); await boss.getByText('It counts from the next pause').waitFor(); await boss.shot('rec-rules');
     const r = await api(boss, 'GET', '/recording-rules'); ok(r.max_seconds === 60 && r.pages.length === 2, 'the rules are saved'); await boss.setViewportSize({ width: 390, height: 844 }); await boss.waitForTimeout(300); ok(await boss.evaluate(() => document.documentElement.scrollWidth <= 390), 'the rules fit on a phone'); await boss.setViewportSize({ width: 1440, height: 900 }); await api(boss, 'PUT', '/recording-rules', BASE);
   }

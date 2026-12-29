@@ -28,4 +28,14 @@ if not one("SELECT count(*) FROM record_types WHERE company_id=1"):
     for t in ("Torn seam, Harbor sofa", "Loose leg, Oak dining table", "Lamp does not dim"):
         try: api("admin", "POST", "/r/" + key, {"title": t})
         except Exception as e: print("FAIL", t, str(e)[:200])
+list(add("dnc", {"phone": "+923005559901", "reason": "Asked on the phone"}, {"phone": "+923005559902", "reason": "Pressed 9 in a robo call"}, {"phone": "+923005559903", "reason": "Letter from a lawyer"}))
+for who, kind, words in (("Maha Qureshi", "copy", "Please send me what you know about me."), ("Imran Siddiqui", "correct", "My address changed.")):
+    try: api("admin", "POST", "/data-requests", {"kind": kind, "contacts": [one(f"SELECT id FROM contacts WHERE company_id=1 AND name='{who}' ORDER BY id LIMIT 1")], "words": words})
+    except Exception as e: print("FAIL request", str(e)[:200])
+try: api("ayesha", "POST", "/email/send", {"ids": [one("SELECT min(id) FROM contacts WHERE company_id=1")], "subject": "Your fabric samples", "text": "Hi {{first_name}},\n\nyour samples are on the way. They arrive on Thursday."})
+except Exception as e: print("FAIL email", str(e)[:200])
 print("filled")
+from live import http_
+import urllib.parse
+for w, n in (("assembly service", 5), ("gift card", 3), ("leather care", 2), ("pick up in the shop", 2)):  # what readers look for in vain
+    for _ in range(n): http_("GET", "/help/northwind-living/search?q=" + urllib.parse.quote(w))

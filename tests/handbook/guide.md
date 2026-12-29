@@ -1,6 +1,6 @@
 # How to read this book
 This handbook shows the whole platform as it runs today. All pictures come from the running system with the demo company “Northwind Living”, a furniture shop.
-- To understand the product, read the next four chapters: **What the platform is**, **From zero to the first call**, **The roles** and **The processes**. They are the first fifth of this book.
+- To understand the product, read the next four chapters: **What the platform is**, **From zero to the first call**, **The roles** and **The processes**. They fill the first fifty pages.
 - To look something up, use **Every page**. It has one entry for each page of the menu: what it is for, who sees it, how to use it, and every field of its form.
 - The last chapters say what was tested, what could not be tested here, and how the platform compares with the best known products.
 Names in blue are links. In a PDF reader you can also open the bookmarks at the side, or search for the name of a page.
@@ -46,7 +46,7 @@ This is the way of a new customer of yours, from an empty platform to working ag
 ## 2. Decide how companies come to you
 Create them yourself, or switch on [Sign-up settings](/platform/sign-up-settings): then a company opens its own account with free days to try. Your own name and logo are under [Brand](/platform/brand).
 ## 3. Create a company
-!story company home add list signin password
+!story company home add list password
 ## 4. The company sets itself up
 The administrator sees [Getting started](/getting-started). It lists only what the modules of this company need, in the right order. A step ticks itself off when it is really done, not when somebody clicked on it.
 !story company start
@@ -241,7 +241,7 @@ The other side of these connections was a stand-in that behaves as their documen
 - Thousands of agents at the same time. The rules for work time and robo calls in each country: ask a lawyer.
 > Recommended before the first paying customer: one week with one real carrier number, one real WhatsApp number and three real agents.
 # Compared with the leading products
-We compared the platform with what buyers of call centre, CRM, support and marketing software look for in 2026. The list on the left is what the leading products offer; the sources stand below.
+We compared the platform with what buyers of call centre, CRM, support and marketing software look for in 2026. The list on the left is what the leading products offer; the main sources stand below.
 | What buyers expect | Known from | Here |
 |---|---|---|
 | Queues by skill, callbacks, live floor, listen, whisper, join | 3CX, RingCentral, Genesys, NICE | Yes. The super admin and the supervisor also change the order of waiting callers by hand |
@@ -255,7 +255,7 @@ We compared the platform with what buyers of call centre, CRM, support and marke
 | Tickets with answer times, help pages, rating | Zendesk, Freshdesk | Yes, with time on tickets and invoices from it |
 | Email, SMS, WhatsApp, pop-ups, points, reviews in one place | HubSpot, Klaviyo, Brevo | Yes, with one limit per person over all channels |
 | Robo call that confirms an order, risk of the buyer, parcels | Small single tools | Yes, connected with calls, chats and payments. The large products do not have it |
-| Many companies, own prices, own brand | Only for resellers, at extra cost | Yes, this is how the platform is built |
+| Many companies, own prices, own brand | Reseller programs of some providers | Yes, this is how the platform is built |
 ## Gaps that this comparison found, now closed
 - A chat between colleagues, with groups and links to customers: [Team chat](/team-chat).
 - Invoices for own customers, also repeating ones: [Customer invoices](/customer-invoices).

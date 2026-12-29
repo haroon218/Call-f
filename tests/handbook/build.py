@@ -13,18 +13,31 @@ esc = lambda s: html.escape(s or "", quote=False)
 slug = lambda s: re.sub(r"\W+", "-", s.lower()).strip("-")
 def inline(s): return re.sub(r"\[([^\]]+)\]\((/[^)]*)\)", lambda m: f'<a href="#{pid(m[2])}">{m[1]}</a>', re.sub(r"\*\*(.+?)\*\*", r"<b>\1</b>", re.sub(r"`([^`]+)`", r"<code>\1</code>", esc(s))))
 def pid(path): return "p" + re.sub(r"\W+", "-", path)
-def pic(name, width=1500, crop=None):
+def trim(im):
+    """Cuts the empty space below the last thing on a page, but keeps the menu down to the marked page."""
+    w, h = im.size; k = 8; small = im.convert("L").resize((w // k, h // k), Image.BILINEAR); px = small.load(); sw, sh = small.size; x0, end = round(w * .059), 0
+    for y in range(sh - 1, 0, -1):
+        row = [px[x, y] for x in range(round(sw * .2), sw - 3)]
+        if max(row) - min(row) > 12: end = (y + 5) * k; break
+    for y in range(h - 1, 0, -4):
+        r, _, bl = im.getpixel((x0, y))
+        if bl > 240 and 205 < r < 238: end = max(end, y + 40); break
+    return im.crop((0, 0, w, min(h, max(round(h * .42), end))))
+def pic(name, width=1400, crop=None):
     """A picture of the size that print needs."""
     src, dst = IN / "img" / name, WORK / "img" / f"{width}-{name}"
     if not src.exists(): return None
     if not dst.exists() or dst.stat().st_mtime < src.stat().st_mtime:
         im = Image.open(src).convert("RGB")
+        if name[:2] in ("p-", "s-") and im.width > im.height: im = trim(im)
         if im.width > width: im = im.resize((width, round(im.height * width / im.width)), Image.LANCZOS)
-        im.save(dst, quality=72, optimize=True, progressive=True)
+        im.save(dst, quality=64, optimize=True, progressive=True)
     return f"img/{width}-{name}"
 def fig(name, words="", cls=""):
-    p = pic(name, 700 if cls == "phone" else 1500); assert p, f"no picture {name}"; return f'<figure class="{cls}"><img src="{p}" alt="">' + (f"<figcaption>{inline(words)}</figcaption>" if words else "") + "</figure>"
+    p = pic(name, 700 if cls == "phone" else 1400); assert p, f"no picture {name}"; return f'<figure class="{cls}"><img src="{p}" alt="">' + (f"<figcaption>{inline(words)}</figcaption>" if words else "") + "</figure>"
 
+# Pages that only show their use while calls run take the picture of a story.
+for path, shot in {"/desk": "st-inbound-talk.jpg", "/floor": "st-queue-floor.jpg", "/queue-control": "st-queue-control.jpg", "/switchboard": "st-queue-board.jpg", "/ai/test": "st-ai-test.jpg"}.items(): admin[path]["shot"] = shot
 # ── the words for each page ──
 how = {}
 for f in ("pages.txt",):
@@ -35,6 +48,8 @@ def who(path): return [NAMES[r] for r in ("admin", "supervisor", "agent") if pat
 MODULE = {"crm": "CRM", "calls": "Call centre", "telephony": "Phone system", "flows": "Call flows", "dialer": "Auto dialer", "robocall": "Order confirmation", "meta": "Meta channels", "outreach": "Email, SMS and robo calls", "ai": "AI", "reports": "Call history and quality", "webchat": "Website chat"}
 def needs(m):
     if not m or m == "core": return "Every company"
+    l = [x.split("+") for x in m.split("|")]
+    if len(l) > 2 and all(len(x) == 2 and x[0] == l[0][0] for x in l): return MODULE.get(l[0][0], l[0][0]) + " with calls or orders" if l[0][0] == "ai" else MODULE.get(l[0][0], l[0][0]) + " with one more module"
     return " or ".join(dict.fromkeys(" with ".join(MODULE.get(y, y) for y in x.split("+")) for x in m.split("|")))
 SKIP = {"", "Import", "Search", "Filter", "Columns"}
 def fields(f):
@@ -45,7 +60,7 @@ def entry(path, o, platform=False):
     out = [f'<article class="entry" id="{pid(path)}"><header><p class="where">{esc(o["group"])}{" / " + esc(o["part"]) if o.get("part") and o["part"] != o["group"] else ""}</p><h3>{esc(title)}</h3>', f'<p class="lead">{esc(intro)}</p>' if intro and not intro.startswith("Checked ") else "", f'<p class="meta"><span class="w">{"Super admin" if platform else "Seen by"}</span>{chips}{"" if platform else f"<span class=m>{esc(needs(o.get("module")))}</span>"}<code>{esc(path)}</code></p></header>', fig(o["shot"])]
     out.append('<div class="use">' + (f'<ol>{"".join(f"<li>{inline(x)}</li>" for x in h)}</ol>' if h and len(h) > 1 else f"<p>{inline(h[0])}</p>" if h else "") + "</div>")
     facts = []
-    b = [x for x in o.get("buttons", []) if x not in SKIP and not x.isdigit()][:12]; c = [x for x in o.get("cols", []) if len(x) > 1]; s = o.get("switches", [])
+    b = [x for x in o.get("buttons", []) if x not in SKIP and not x.isdigit()][:12]; c = [x for x in o.get("cols", []) if 1 < len(x) < 40 and "Add everyone" not in x]; s = o.get("switches", [])
     parts = [x for x in o.get("parts", []) if len(x) < 46][:14]
     if b: facts.append(("Buttons", ", ".join(b)))
     if c: facts.append(("Columns", ", ".join(c)))
@@ -85,6 +100,7 @@ def guide(text):
         elif m := re.match(r"!page (\S+)(?: (.*))?", l): o = (plat if m[1].startswith("/platform") else admin)[m[1]]; out.append(fig(o["shot"], m[2] or o.get("intro", ""), "step"))
         elif l == "!modules": out.append(modules())
         elif l == "!roles": out.append(rolegrid())
+        elif l == "@@TESTS@@": close(); out.append(guide((IN / "tests.md").read_text())[0])
         elif l == "!pages": out.append("@@PAGES@@")
         else: out.append(f"<p>{inline(l)}</p>")
     close(); return "\n".join(out), toc
