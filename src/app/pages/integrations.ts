@@ -41,7 +41,7 @@ export class Integrations {
   accounts = signal<Row[]>([]); of = (c: string) => this.accounts().filter((a) => a['channel'] === c); form = signal<{ id: number | null; channel: string } | null>(null); guide = signal<Row | null>(null); result = signal<Row | null>(null); busy = signal(false); store = signal<Row | null>(null); embed = signal<Row | null>(null); secret = signal('');
   back = signal('');
   ngOnInit() { if (this.tab() === 'meta') this.load(); if (this.tab() === 'stores') this.api.get('/daraz').then((d) => this.back.set(d.back)).catch(() => {}); }
-  async signin(s: Row) { this.busy.set(true); const r = await this.ui.run(this.api.post(`/shop-sign/stores/${s['id']}/sign-in`, {})); this.busy.set(false); if (r) { signedFrom('/stores'); location.href = r.url; } }
+  async signin(s: Row) { this.busy.set(true); const r = await this.ui.run(this.api.post(`/shop-sign/stores/${s['id']}/sign-in`, {})); this.busy.set(false); if (r) { signedFrom('/shops'); location.href = r.url; } }
   async read(s: Row) { this.busy.set(true); const r = await this.ui.run(this.api.post(`/stores/${s['id']}/read`, {})); if (r) this.ui.say(r.text); const now = await this.api.get('/r/stores/' + s['id']).catch(() => null); if (now) this.store.set(now); this.busy.set(false); }
   async load() { const r = await this.api.get('/r/meta_accounts?size=200').catch(() => null); if (r) this.accounts.set(r.rows); }
   saved(r: Row) { const fresh = !this.form()?.id && !r['deleted']; this.load(); if (fresh) this.setup(r); }

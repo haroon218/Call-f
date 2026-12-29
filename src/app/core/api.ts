@@ -5,7 +5,7 @@ import { Row, zone } from './util';
 export class ApiError extends Error {
   constructor(public status: number, public code: string, message: string, public field = '') { super(message); }
 }
-export interface Field { name: string; label: string; kind: string; req?: boolean; enum?: string[]; ref?: string; help?: string; read?: boolean; list?: boolean; default?: any; min?: number; max?: number; once?: boolean; if?: string; own?: string; names?: Record<string, string>; colors?: Record<string, string>; group?: string; }
+export interface Field { name: string; label: string; kind: string; req?: boolean; enum?: string[]; ref?: string; help?: string; read?: boolean; list?: boolean; default?: any; min?: number; max?: number; once?: boolean; if?: string; own?: string; names?: Record<string, string>; by?: string; helps?: Record<string, string>; colors?: Record<string, string>; group?: string; }
 export interface Def { name: string; label: string; one: string; empty: string; edit: string; fields: Field[]; search: string[]; flags?: [string, string][]; no_create?: boolean; no_delete?: boolean; }
 /** A field that the company added by itself. */
 export interface OwnField { id: number; entity: string; key: string; name: string; kind: string; options: string[]; required: boolean; in_list: boolean; help: string; target?: string; formula?: string; }

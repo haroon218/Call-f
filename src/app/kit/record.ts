@@ -219,7 +219,7 @@ export class Record_ {
   private lost = signal<number[] | null>(null); // the stages that mean lost
   fields = computed(() => {
     const r = this.row() ?? {}, lost = this.lost();
-    return this.def().fields.filter((f) => !f.read && !(this.res() === 'deals' && f.name.startsWith('lost_') && !lost?.includes(r['stage_id'])) && !this.hide().includes(f.name) && !(f.name === 'position' && this.res() === 'deals') && (!this.only() || this.only()!.includes(f.name)) && (!f.if || (([k, v]) => v.split('|').includes(String(r[k])))(f.if.split('='))));
+    return this.def().fields.filter((f) => !f.read && !(this.res() === 'deals' && f.name.startsWith('lost_') && !lost?.includes(r['stage_id'])) && !this.hide().includes(f.name) && !(f.name === 'position' && this.res() === 'deals') && (!this.only() || this.only()!.includes(f.name)) && (!f.if || (([k, v]) => v.split('|').includes(String(r[k])))(f.if.split('=')))).map((f) => (f.helps ? { ...f, help: f.helps[r[f.by!]] ?? f.help } : f));
   });
   facts = computed(() => (this.id() && !this.only() ? this.def().fields.filter((f) => f.read && this.row()?.[f.name] != null && this.row()?.[f.name] !== '' && f.kind !== 'json') : []));
   fieldShown = computed(() => [...this.fields(), ...this.own()].some((f) => f.name === this.bad()?.field && f.name !== 'dest_id'));
