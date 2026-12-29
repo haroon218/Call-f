@@ -81,7 +81,7 @@ const JOB = {
   async webchat({ a, g }) {
     const c = (await L.api(a, 'POST', '/r/web_chats', { name: 'Website', title: 'Ask us', ask: 'no' })), pub = (await L.api(a, 'GET', '/r/web_chats/' + c.id)).public_id, v = await L.open('', { w: 480, h: 800 });
     await v.goto(L.URL + '/chat/' + pub); await v.getByPlaceholder('Write a message').fill('Do you deliver to Lahore?'); await v.keyboard.press('Enter'); await g.go('/inbox'); await g.getByText('Do you deliver to Lahore?').first().click(); await L.api(g, 'GET', '/inbox'); ok(true, 'a visitor writes, and the agent sees it'); await g.shot('webchat-inbox');
-    const b = g.getByPlaceholder(/Write|message/i).first(); await b.fill('Yes, in two days.'); await b.press('Enter'); await v.getByText('Yes, in two days.').waitFor(); ok(true, 'the answer of the agent arrives on the website'); await v.context().close();
+    const b = g.getByPlaceholder(/Write|message/i).first(); await b.fill('Yes, in two days.'); await b.press('Enter'); await v.getByText('Yes, in two days.', { exact: true }).waitFor(); ok(true, 'the answer of the agent arrives on the website'); await v.context().close();
   },
   async reports({ a }) { await a.go('/calls'); await a.waitForTimeout(500); await a.shot('reports-calls'); },
 };
