@@ -17,7 +17,7 @@ import { VisitorBox } from './visitorbox';
   selector: 'sy-inbox', imports: [NewTicket, Ask, ...KIT, TemplatePick, Composer, ChatSell, PayBox, ParcelBox, WaCall, VisitorBox], changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <aside [class.gone]="cur()">
-      <header><h1>Inbox</h1>@if (edit && meta) { <button class="btn small" (click)="fresh.set(true)"><sy-icon name="plus" [size]="15" />New</button> }</header>
+      <header><h1>Inbox<sy-sees k="chats" /></h1>@if (edit && meta) { <button class="btn small" (click)="fresh.set(true)"><sy-icon name="plus" [size]="15" />New</button> }</header>
       <div class="chs" role="tablist" [hidden]="chans.length < 3">@for (c of chans; track c[0]) { <button role="tab" [attr.aria-selected]="channel() === c[0]" [class.on]="channel() === c[0]" (click)="channel.set(c[0]); load()" [title]="c[1]"><sy-icon [name]="c[2]" [size]="17" />@if (count(c[0]); as n) { <em class="num">{{ n }}</em> }<span class="sr">{{ c[1] }}</span></button> }</div>
       <div class="fl"><label class="find"><sy-icon name="search" [size]="15" /><input class="in" type="search" placeholder="Search" aria-label="Search" #q (input)="find(q.value)"></label><select class="in" aria-label="Show" [ngModel]="show()" (ngModelChange)="show.set($event); load()">@for (o of shows; track o[0]) { <option [value]="o[0]">{{ o[1] }}</option> }</select></div>
       @if (labels().length) { <div class="lbs" role="group" aria-label="Labels">@for (l of labels(); track l['id']) { <button [class]="'lb ' + l['color']" [class.on]="label() === l['id']" [attr.aria-pressed]="label() === l['id']" (click)="label.set(label() === l['id'] ? 0 : l['id']); load()">{{ l['name'] }}</button> }</div> }

@@ -9,7 +9,7 @@ import { KIT } from '../kit';
   selector: 'sy-calls', imports: KIT, changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="page">
-      <div class="head"><div><h1>Call history</h1><p>{{ total() | money }} calls{{ busyF() ? ' match' : '' }}.</p></div></div>
+      <div class="head"><div><h1>Call history<sy-sees k="calls" /></h1><p>{{ total() | money }} calls{{ busyF() ? ' match' : '' }}.</p></div></div>
       <section class="panel"><header class="flt">
         <input class="in s" type="search" placeholder="Name or number" aria-label="Name or number" #q (input)="type(q.value)">
         <select class="in" aria-label="Direction" #d (change)="put('direction', d.value)"><option value="">In and out</option><option value="inbound">Inbound</option><option value="outbound">Outbound</option><option value="internal">Internal</option></select>

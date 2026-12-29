@@ -12,7 +12,7 @@ import { KIT, ownFacts } from '../kit';
 import { FileBox } from '../kit/files';
 @Component({
   selector: 'sy-companies', imports: KIT, changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `<div class="page"><div class="head"><div><h1>Companies</h1><p>Who your contacts work for, with all people, deals and calls of a company in one place.</p></div></div>
+  template: `<div class="page"><div class="head"><div><h1>Companies<sy-sees k="contacts" /></h1><p>Who your contacts work for, with all people, deals and calls of a company in one place.</p></div></div>
     <sy-table res="organizations" [custom]="true" (opened)="router.navigate(['/companies', $event['id']])" (changed)="$event['id'] && !$event['deleted'] && router.navigate(['/companies', $event['id']])"></sy-table></div>`,
 })
 export class Companies { router = inject(Router); }
@@ -35,7 +35,7 @@ const ICON: Row = { call: 'phone', note: 'edit', ticket: 'ticket', task: 'check'
         <sy-files class="fb" res="organizations" [id]="id()" /><sy-ask res="organizations" [id]="id()" [box]="true" /><sy-related res="organizations" [id]="id()" [name]="c.name" />
         <section class="panel"><header><h2>History</h2></header><ul>@for (i of d['items']; track i.type + i.id) { <li><span class="ic"><sy-icon [name]="icon[i.type]" [size]="15" /></span><div class="grow"><p><b>{{ head(i) }}</b>@if (state(i); as s) { <span [class]="'tag ' + tone(s)">{{ s | words }}</span> }</p>@if (i.text && (i.type === 'call' || i.type === 'note')) { <p class="tx">{{ i.text }}</p> }<small><a [routerLink]="['/contacts', i.contact_id]">{{ i.contact }}</a>, {{ i.at | ago }}@if (i.by) {, {{ i.by }}}</small></div></li> } @empty { <li class="faint">Calls, notes, tasks and tickets of these people appear here.</li> }</ul></section>
       </div>
-      <aside class="stack"><section class="panel pad"><h2>Details</h2><dl>@for (f of facts(c); track f[0]) { <dt>{{ f[0] }}</dt><dd>@if (f[0] === 'Website') { <a [href]="f[1]" target="_blank" rel="noopener noreferrer">{{ f[1].replace('https://', '') }}</a> } @else { {{ f[1] }} }</dd> } @empty { <dd class="faint">Nothing filled in yet.</dd> }</dl></section></aside></div>
+      <aside class="stack"><section class="panel pad"><h2>Details</h2><dl>@for (f of facts(c); track f[0]) { <dt>{{ f[0] }}</dt><dd>@if (f[0] === 'Website') { <a [href]="f[1]" target="_blank" rel="noopener noreferrer">{{ f[1].replace('https://', '') }}</a> } @else { {{ f[1] }} }</dd> } @empty { <dd class="faint">Nothing filled in yet.</dd> }</dl></section><sy-shares res="organizations" [id]="id()" /></aside></div>
       @if (form(); as f) { <sy-record [res]="f['res']" [id]="f['id'] ?? null" [preset]="f['pre'] ?? {}" (close)="form.set(null)" (saved)="$event['deleted'] && f['res'] === 'organizations' ? router.navigateByUrl('/companies') : load()" /> }
     } @else { <div class="skeleton" style="height:120px"></div> }</div>`,
   styles: `.top{display:flex;gap:16px;padding:18px;align-items:flex-start;flex-wrap:wrap;margin-bottom:14px}.big{width:54px;height:54px}h1{font-size:21px}.chips{margin-top:9px;gap:6px}.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px;margin-bottom:14px}.tiles div{padding:13px 16px}.tiles span{color:var(--ink-2);display:block}.tiles b{font-size:24px;font-weight:640}small{display:block;color:var(--ink-3);font-size:12.5px}.cols{display:grid;grid-template-columns:minmax(0,1fr) 270px;gap:14px;align-items:start}

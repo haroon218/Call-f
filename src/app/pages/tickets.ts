@@ -8,7 +8,7 @@ import { KIT, Table } from '../kit';
 /** Everything that customers asked for, until it is solved. */
 @Component({
   selector: 'sy-tickets', imports: KIT, changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `<div class="page"><div class="head"><div><h1>Tickets</h1><p>What customers asked for, by email, on your support page, on the phone or in a chat, until it is solved.</p></div>@if (edit) { <button class="btn main" (click)="add.set(true)"><sy-icon name="plus" [size]="16" />New ticket</button> }</div>
+  template: `<div class="page"><div class="head"><div><h1>Tickets<sy-sees k="tickets" /></h1><p>What customers asked for, by email, on your support page, on the phone or in a chat, until it is solved.</p></div>@if (edit) { <button class="btn main" (click)="add.set(true)"><sy-icon name="plus" [size]="16" />New ticket</button> }</div>
     <div class="kpis" role="group" aria-label="Show only">@for (v of views; track v[0]) { <button type="button" [class.on]="view() === v[0]" [attr.aria-pressed]="view() === v[0]" [class.late]="v[0] === 'late' && n()?.['late']" [class.hot]="v[0] === 'soon' && n()?.['soon']" (click)="pick(v[0])"><b>{{ n()?.[v[0]] ?? '–' }}</b><span>{{ v[1] }}</span></button> }</div>
     <sy-table res="tickets" [extra]="only[view()] ?? {}" [noAdd]="true" [custom]="true" (opened)="router.navigate(['/tickets', $event['id']])" /></div>
     @if (add()) { <sy-new-ticket (close)="add.set(false)" (made)="router.navigate(['/tickets', $event])" /> }`,

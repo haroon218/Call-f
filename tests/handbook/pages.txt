@@ -256,6 +256,7 @@
 /reports/ai-calls :: How many callers were helped without a person, how long it took, and what they wanted.
 /reports/chat-sales :: What was sold in chats, by the AI and by people, and where customers stop.
 /people :: Add a person with an email address and a role. They get an invitation. || Block somebody who leaves; their calls and chats stay. Reset a password or the second step here.
+/teams :: Who works together. A team has people and a lead, and can be part of another team. || A lead sees what the teams below have, when the role shows **Their teams**.
 /roles :: Choose a role and tick what it may see and do. **Save** counts at once, also for people who are signed in. || Make a new role from an old one.
 /role-sidebars :: Hide pages that a role does not need, and put the important ones first. The rights of the role do not change.
 /who-is-here :: Who works, who has a break, and who should have come. Clock somebody in or out who forgot.
