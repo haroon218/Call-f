@@ -9,13 +9,14 @@ import { HelpLink } from '../kit/helplink';
 import { Ask } from '../kit/talk';
 import { KIT } from '../kit';
 import { Buttons, Related } from '../kit/more';
+import { TicketTime } from '../kit/tickettime';
 
 const drafts = new Map<number, string>(); // what somebody typed stays while they look at something else
 const WHAT: Row = { first: 'the first answer', next: 'the next answer', solve: 'the solution' }, WHY: Row = { turn: 'by the rule of the team', late: 'because it is late', silence: 'because the customer did not answer', answered: 'with the first answer' };
 
 /** One ticket: everything that was written, the answer, and what is known about it. */
 @Component({
-  selector: 'sy-ticket', imports: [Ask, ...KIT, Buttons, HelpLink, Related], changeDetection: ChangeDetectionStrategy.OnPush,
+  selector: 'sy-ticket', imports: [Ask, ...KIT, Buttons, HelpLink, Related, TicketTime], changeDetection: ChangeDetectionStrategy.OnPush,
   template: `<div class="page"><p style="margin-bottom:10px"><a routerLink="/tickets">Tickets</a></p>
     @if (d(); as d) { @let t = d['ticket'];
       <div class="head"><div><h1>{{ t.subject }}</h1><p class="row wrap"><b class="num">{{ t.ref }}</b><span [class]="'tag ' + tone(t.status)">{{ t.status | words }}</span>@if (t.late?.length) { <span class="tag bad">Late</span> }<span>Opened {{ t.created_at | when }}{{ by(t) }}</span></p></div>
@@ -54,6 +55,7 @@ const WHAT: Row = { first: 'the first answer', next: 'the next answer', solve: '
       </div>
       <aside class="stack">
         <section class="panel pad"><h2>Times</h2><dl class="times">@for (x of times(); track x[0]) { <dt>{{ x[0] }}</dt><dd [class.bad]="x[2] === 'bad'" [class.hot]="x[2] === 'hot'">{{ x[1] }}</dd> }</dl>@if (t.target) { <p class="faint sm">Answer times: {{ t.target }}</p> }</section>
+        <sy-ticket-time [id]="t.id" [time]="d['time']" [edit]="edit && !t.merged_into" [contact]="t.contact_id" (changed)="load()" />
         <section class="panel pad stack"><h2>Details</h2><div class="row wrap"><sy-buttons res="tickets" [ids]="[t.id]" [small]="true" (done)="load()" />@if (helps) { <a class="btn small" routerLink="/help-articles/new" [state]="{ article: { ticket_id: t.id, name: t.subject } }"><sy-icon name="help" [size]="15" />Make a help article</a> }</div>
           <label class="field"><span>Status</span><select class="in" [disabled]="!edit" [ngModel]="t.status" (ngModelChange)="set({ status: $event })">@for (s of ['open', 'waiting', 'hold', 'resolved']; track s) { <option [value]="s">{{ says[s] }}</option> }</select></label>
           <label class="field"><span>Priority</span><select class="in" [disabled]="!edit" [ngModel]="t.priority" (ngModelChange)="set({ priority: $event })">@for (s of ['low', 'normal', 'high', 'urgent']; track s) { <option [value]="s">{{ s | words }}</option> }</select></label>

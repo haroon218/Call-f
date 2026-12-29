@@ -11,7 +11,7 @@ import { KIT } from '../kit';
           <div class="two"><label class="field"><span>Time zone</span><input class="in" name="z" list="zones" [(ngModel)]="c.timezone"></label><label class="field"><span>Country code for phone numbers</span><input class="in" name="cc" inputmode="numeric" [(ngModel)]="c.country_code"></label></div><label class="field" style="max-width:200px"><span>Currency</span><input class="in" name="cu" list="curs" maxlength="3" pattern="[A-Z]{3}" placeholder="USD" [(ngModel)]="c.settings.currency"></label><datalist id="curs">@for (z of curs; track z) { <option [value]="z"></option> }</datalist><datalist id="zones">@for (z of zones; track z) { <option [value]="z"></option> }</datalist>
           <label class="field"><span>Language of spoken announcements</span><select class="in" name="l" [(ngModel)]="c.settings.lang">@for (l of langs; track l[0]) { <option [value]="l[0]">{{ l[1] }}</option> }</select></label>
           <label class="field"><span>Said before a recorded call (empty: nothing)</span><textarea class="in" rows="2" name="r" [(ngModel)]="c.settings.record_note" placeholder="This call is recorded for quality."></textarea></label><p class="help">Many countries require you to tell callers that you record. Ask someone who knows your local law.</p>
-          <button class="btn main" style="justify-self:start">Save</button></form></div>`,
+          <button class="btn main" style="justify-self:start">Save</button></form><p class="help" style="margin-top:14px"><a routerLink="/getting-started">Getting started</a> shows what is still to do in your company.</p></div>`,
   styles: '.two{display:grid;grid-template-columns:1fr 1fr;gap:14px}',
 })
 export class Settings {

@@ -255,7 +255,7 @@ export class Record_ {
     this.busy.set(false);
   }
   async remove() {
-    if (!(await this.ui.confirm(`Delete this ${this.def().one}?`, 'This cannot be undone.', 'Delete'))) return;
+    if (!(await this.ui.confirm(`Delete this ${this.def().one}?`, this.api.goes(this.res()), 'Delete'))) return;
     if ((await this.ui.run(this.api.del(`/r/${this.res()}/${this.id()}`).then(() => true), 'Deleted.'))) { this.saved.emit({ id: this.id(), deleted: true }); this.close.emit(); }
   }
 }

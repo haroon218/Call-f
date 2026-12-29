@@ -5,6 +5,7 @@ import { Api, MenuItem } from './core/api';
 import { Mark, brand } from './core/brand';
 import { Desk } from './core/desk';
 import { ClockButton } from './kit/clock';
+import { TicketClock } from './kit/tickettime';
 import { Icon } from './core/icons';
 import { Live } from './core/live';
 import { Ui } from './core/ui';
@@ -107,7 +108,7 @@ export class MeState {
 }
 
 @Component({
-  selector: 'sy-shell', imports: [ClockButton, RouterOutlet, RouterLink, RouterLinkActive, Icon, Mark, Search, MeState, CallPanel, Dialer, FormsModule, ...PIPES], changeDetection: ChangeDetectionStrategy.OnPush,
+  selector: 'sy-shell', imports: [ClockButton, TicketClock, RouterOutlet, RouterLink, RouterLinkActive, Icon, Mark, Search, MeState, CallPanel, Dialer, FormsModule, ...PIPES], changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <a class="sr" href="#main">Skip to content</a>
     <nav [class.slim]="slim() && !solo()" [class.show]="drawer()" [class.peek]="peek()" [class.solo]="solo()" aria-label="Main" (mouseleave)="peek.set(false)">
@@ -131,7 +132,7 @@ export class MeState {
           @for (p of parked(); track p['id']) { <button class="cap ring" (click)="desk.act('pickup', {}, p['id'])" title="Pick up this parked call"><i></i><span class="cut">Parked {{ p['slot'] }}, {{ p['name'] || p['phone'] }}</span></button> }
         </div>
         @if (api.company() && !api.me()?.['client'] && !live.up()) { <span class="tag ring">Reconnecting</span> }
-        @if (desk.usesPhone()) { @if (!onDesk()) { <button class="call" [class.on]="pad()" (click)="pad.set(!pad())" [disabled]="busy()" aria-label="Call a number" title="Call a number"><sy-icon name="phone" [size]="17" /></button> }<sy-me-state /> }<sy-clock />
+        @if (desk.usesPhone()) { @if (!onDesk()) { <button class="call" [class.on]="pad()" (click)="pad.set(!pad())" [disabled]="busy()" aria-label="Call a number" title="Call a number"><sy-icon name="phone" [size]="17" /></button> }<sy-me-state /> }<sy-ticket-clock /><sy-clock />
         @if (api.me()?.['talk']) { <a class="icon bell" routerLink="/team-chat" title="Team chat" [attr.aria-label]="'Team chat' + (badge('talk') ? ', ' + badge('talk') + ' not read' : '')"><sy-icon name="talk" [size]="18" />@if (badge('talk')) { <i></i> }</a> }
         @if (!api.me()?.['client']) { <a class="icon bell" routerLink="/news" title="What is new" [attr.aria-label]="'What is new' + (fresh() ? ', ' + fresh() + ' not read' : '')"><sy-icon name="bell" [size]="18" />@if (fresh()) { <i></i> }</a> }
         <div class="user" (focusout)="$event.relatedTarget && !u.contains($any($event.relatedTarget)) && menu.set(false)" #u>

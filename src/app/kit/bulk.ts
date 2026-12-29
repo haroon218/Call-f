@@ -44,6 +44,6 @@ export class Bulk {
     this.ui.say(r.failed ? `${r.done} ${did}, ${r.failed} not: ${r.why}` : `${r.done} ${did}.`, r.failed ? 'error' : undefined); this.edit.set(false); this.done.emit(); if (!r.failed || b['delete']) this.clear.emit();
   }
   save() { const f = this.field()!, v = this.value(); return f.kind === 'tags' ? this.run({ [this.mode()]: { [f.name]: v } }, 'changed') : this.run({ set: { [f.name]: v } }, 'changed'); }
-  async remove() { if (await this.ui.confirm(`Delete ${this.n()} ${this.n() === 1 ? 'line' : 'lines'}?`, 'This cannot be undone.', 'Delete')) await this.run({ delete: true }, 'deleted'); }
+  async remove() { if (await this.ui.confirm(`Delete ${this.n()} ${this.n() === 1 ? 'line' : 'lines'}?`, this.api.goes(this.res()), 'Delete')) await this.run({ delete: true }, 'deleted'); }
   async give(rule: number) { this.working.set(true); const r = await this.ui.run(this.api.post(`/leads/share/${rule}${this.all() ? '?' + this.query() : ''}`, this.what())); this.working.set(false); if (!r) return; this.ui.say(`${r.done} ${r.done === 1 ? 'contact is' : 'contacts are'} being shared out.`); this.share.set(0); this.clear.emit(); }
 }

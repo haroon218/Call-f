@@ -194,7 +194,7 @@ export class HelpFeedback {
   private api = inject(Api); private ui = inject(Ui); edit = this.api.can(EDIT); rows = signal<Row[] | null>(null); total = signal(0); done = signal(false); size = 50;
   constructor() { this.load(); inject(Live).soon(['help_notes'], () => this.load(), inject(DestroyRef), 800); } load() { this.api.get(`/r/help_notes?size=${this.size}&f.done=${this.done()}`).then((r) => { this.rows.set(r.rows); this.total.set(r.total); }).catch(this.ui.err); }
   async set(n: Row) { if ((await this.ui.run(this.api.patch('/r/help_notes/' + n['id'], { done: !n['done'] }))) !== undefined) this.load(); }
-  async drop(n: Row) { if ((await this.ui.confirm('Delete this note?', 'It cannot be brought back.', 'Delete')) && (await this.ui.run(this.api.del('/r/help_notes/' + n['id']))) !== undefined) this.load(); }
+  async drop(n: Row) { if ((await this.ui.confirm('Delete this note?', this.api.goes('help_notes'), 'Delete')) && (await this.ui.run(this.api.del('/r/help_notes/' + n['id']))) !== undefined) this.load(); }
 }
 
 /** Address, language, and where answers are shown. */

@@ -1,4 +1,4 @@
-import { Injectable, computed, effect, inject, signal } from '@angular/core';
+import { Injectable, computed, effect, inject, signal, untracked } from '@angular/core';
 import { Api } from './api';
 import { Live } from './live';
 import { Phone } from './phone';
@@ -25,6 +25,24 @@ export class Desk {
   wrapLeft = computed(() => { const u = this.agent()?.['wrap_until']; return u ? Math.max(0, Math.ceil((Date.parse(u) - now()) / 1000)) : 0; });
 
   private heard = 0; // live events so far
+  /** Other systems that know the person of this call. They stay until the next call. */
+  links = signal<Row[]>([]);
+  blocked = signal<Row | null>(null);
+  private linked = 0; private opened = new Set<string>(); private windows = new Map<number, Window>();
+  private async link(c: Row) {
+    const id = c['id']; if (this.linked !== id) { this.linked = id; this.links.set([]); this.blocked.set(null); const r = await this.api.get(`/calls/${id}/links`).catch(() => null); if (this.linked !== id) return; this.links.set(r?.rows ?? []); }
+    const ring = this.call()?.['status'] === 'ringing'; if (this.phone.status() === 'elsewhere') return;
+    for (const l of this.links()) if (l['opens'] === 'ring' || (l['opens'] === 'answer' && !ring && this.call()?.['id'] === id)) {
+      const k = id + ':' + l['id']; if (this.opened.has(k)) continue; this.opened.add(k);
+      if (localStorage.getItem('sy.link') === k) continue; localStorage.setItem('sy.link', k); // one window, even with the panel open twice
+      if (!this.show(l)) this.blocked.set(l);
+    }
+  }
+  /** Opens a link in its own window, and uses that window again for the next call. */
+  show(l: Row): boolean {
+    this.blocked.set(null); let w = this.windows.get(l['id']); if (w && !w.closed) { w.location.href = l['url']; w.focus(); return true; }
+    w = window.open(l['url'], '_blank') ?? undefined; if (!w) return false; w.opener = null; this.windows.set(l['id'], w); return true;
+  }
 
   constructor() {
     effect(() => {
@@ -44,6 +62,7 @@ export class Desk {
       this.call.set(c);
       if (c.status !== 'ringing' && c.direction !== 'internal' && c.user_id === this.api.me()?.['id']) this.last.set(c);
     });
+    effect(() => { const c = this.call(); if (c && c['direction'] !== 'internal' && this.api.schema()) untracked(() => this.link(c)); });
     for (const t of ['forwarding', 'desk']) this.live.on(t, () => this.refresh());
     this.live.on('callback', (c) => { this.ui.say('Time to call back ' + (c.name || c.phone) + (c.note ? ': ' + c.note : ''), 'info'); this.refresh(); });
     this.live.on('call_end', (e) => {

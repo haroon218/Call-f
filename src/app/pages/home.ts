@@ -5,12 +5,14 @@ import { Ui } from '../core/ui';
 import { ago, hhmm, parts, pct, Row, short } from '../core/util';
 import { KIT } from '../kit';
 import { CHARTS } from '../kit/charts';
+import { startSum } from './start';
 
 @Component({
   selector: 'sy-home', imports: [...KIT, ...CHARTS], changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="page">
       <div class="head"><div><h1>{{ hello }}, {{ (api.me()?.['name'] || '').split(' ')[0] }}</h1><p>{{ today }}</p></div></div>
+      @if (begin(); as s) { <section class="panel pad begin"><div class="grow"><h2>Getting started: {{ s.mustDone }} of {{ s.must }} important steps are done</h2><p class="muted">Next: {{ s.next?.['name'] }}. {{ s.next?.['why'] }}</p></div><a class="btn main" routerLink="/getting-started">Go on</a></section> }
       @if (d(); as d) {
         @if (calling && d['team']; as t) {
           <section class="kpis"><div><b>{{ t.calls | money }}</b><span>Calls today</span></div><div><b>{{ t.answered + t.abandoned ? pct(t.answered, t.answered + t.abandoned) + '%' : 'n/a' }}</b><span>Answered</span></div><div><b>{{ t.avg_wait | span }}</b><span>Average wait</span></div><div [class.late]="t.abandoned"><b>{{ t.abandoned }}</b><span>Hung up while waiting</span></div>@if (desk.floor(); as f) { <a routerLink="/floor"><b>{{ f['calls'].length }}</b><span>On the line now</span></a> }
@@ -31,6 +33,7 @@ import { CHARTS } from '../kit/charts';
       } @else { <div class="skeleton" style="height:150px;border-radius:8px"></div> }
     </div>`,
   styles: `
+    .begin{display:flex;gap:16px;align-items:center;margin-bottom:16px;border-left:3px solid var(--accent)}@media(max-width:560px){.begin{flex-direction:column;align-items:stretch}}
     .at{font-weight:620;min-width:44px}.open{text-align:left;min-width:0}
     .g{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;align-items:stretch}.w2{grid-column:span 2}.tasks{padding:4px 16px}.tasks li{display:flex;gap:11px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}.tasks li:last-child{border:0}.tasks b{display:block;font-weight:560}small{font-size:12.500px;color:var(--ink-3)}.late{color:var(--bad)}.tick{width:20px;height:20px;border-radius:50%;border:2px solid var(--ink-3);flex:none}.tick:hover{background:var(--accent);border-color:var(--accent)}
     .bar{margin:6px 0 3px}.trio{display:grid;grid-template-columns:repeat(3,1fr);padding:18px 16px;gap:10px}.trio b{font-size:20px;font-weight:640;display:block}.trio span{color:var(--ink-2)}.me .btn{margin:0 16px 16px;display:flex}.huge{font-size:32px;font-weight:640;line-height:1.1}.split{display:flex;gap:2px;height:12px;margin:12px 0 8px}.split i{border-radius:3px}.key{display:flex;gap:14px;font-size:13px;color:var(--ink-2);margin-bottom:8px}.key span{display:flex;gap:6px;align-items:center}.key i{width:9px;height:9px;border-radius:3px}.won{margin-top:10px;font-weight:580;color:var(--free)}
@@ -45,7 +48,8 @@ export class Home {
   hours = computed(() => { const h: Row[] = this.d()?.['hours'] ?? [], on = h.filter((x) => x['inbound'] + x['outbound'] > 0).map((x) => x['hour']); const a = Math.min(8, ...on), b = Math.max(20, ...on); return h.filter((x) => x['hour'] >= a && x['hour'] <= b); });
   due = computed(() => (this.desk.data()?.['callbacks'] ?? []).filter((c: Row) => c['due']).length);
   meet = signal<number | null>(null); at = (t: string) => hhmm(parts(t).min); soon = (m: Row) => (parts(m['starts_at']).key === parts(Date.now()).key ? (Date.parse(m['starts_at']) < Date.now() ? 'Now' : 'Today, ' + ago(m['starts_at'])) : 'Tomorrow') + (m['contact'] && !m['title'].includes(m['contact']) ? ', ' + m['contact'] : '');
-  constructor() { this.load(); }
+  begin = signal<ReturnType<typeof startSum> | null>(null);
+  constructor() { this.load(); if ((this.api.me()?.['menu'] ?? []).some((m: Row) => m['key'] === 'start')) this.api.get('/start').then((r) => { const s = startSum(r.steps); if (s.mustDone < s.must) this.begin.set(s); }, () => 0); }
   load() { this.api.get('/home').then((d) => this.d.set(d)).catch(this.ui.err); }
   cap = (t: Row) => Math.min(100, pct(t['value'], t['goal']));
   late = (t: Row) => t['due_at'] && Date.parse(t['due_at']) < Date.now();

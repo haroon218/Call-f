@@ -1,0 +1,26 @@
+// Getting started: a company that super admin has just made, module by module, what ticks itself off, by hand, put away and back, roles, a phone.
+// Usage: node tests/start.cjs [case ...]
+const L = require('./lib.cjs'), { sql, api } = L, ok = (what, yes) => L.ok(!!yes, what), X = Date.now().toString(36), T = {};
+const near = async (a, f, n = 40) => { for (let i = 0; i < n; i++) { if (await f().catch(() => 0)) return true; await a.waitForTimeout(150); } return false; };
+const parts = async (a) => (await a.locator('sy-start section header h2').allInnerTexts());
+T.fresh = async () => {
+  const s = await L.open('super@switchyard.test'), mail = `boss-${X}@start.test`, c = await api(s, 'POST', '/platform/companies', { name: 'Start ' + X, slug: 'st' + X, timezone: 'Asia/Karachi', country_code: '92', max_users: 5, modules: ['crm'], admin_name: 'Rida Aslam', admin_email: mail }), id = c.id;
+  const post = async (u, b, t) => (await fetch(L.URL + u, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'x', ...(t && { Authorization: 'Bearer ' + t }) }, body: JSON.stringify(b) })).json();
+  const t = (await post('/api/auth/login', { email: mail, password: c.admin_password })).access; await post('/api/me/password', { current: c.admin_password, next: L.pw }, t); const a = await L.open(mail, { scale: 2 });
+  await a.waitForURL(/home/); ok('the first page says what to do', await near(a, async () => (await a.locator('.begin').innerText()).includes('Getting started: 0 of'))); await a.shot('100-home');
+  await a.locator('.begin a').click(); await a.locator('sy-start section header').first().waitFor(); const p = await parts(a); ok('a sales company sees sales and support, no phones: ' + p, p.includes('Sales') && p.includes('Support') && !p.includes('Phone lines') && !p.includes('AI')); await a.shot('100-start');
+  await api(s, 'PATCH', '/r/companies/' + id, { modules: ['crm', 'calls', 'dialer', 'robocall', 'meta', 'webchat', 'outreach', 'ai'] }); await a.waitForTimeout(5500); await a.reload(); await a.locator('sy-start section header').first().waitFor();
+  const q = await parts(a); ok('with every module it has all parts: ' + q, ['Phone lines', 'Call centre', 'Auto dialer', 'Orders', 'Messages', 'AI', 'Marketing'].every((x) => q.includes(x)));
+  const li = (t) => a.locator('sy-start li', { hasText: t }); ok('no contact yet', !(await li('Bring in your contacts').getAttribute('class') ?? '').includes('ok')); await api(a, 'POST', '/r/contacts', { name: 'First', phone: '+923001112233' });
+  ok('it ticks itself off while the page is open', await near(a, async () => (await li('Bring in your contacts').getAttribute('class')).includes('ok')));
+  await li('Check the stages').getByRole('button', { name: /Tick off/ }).click(); ok('ticked by hand', await near(a, async () => (await li('Check the stages').getAttribute('class')).includes('ok'))); await li('Check the stages').getByRole('button', { name: /Not done after all/ }).click(); ok('and not after all', await near(a, async () => !(await li('Check the stages').getAttribute('class') ?? '').includes('ok')));
+  await li('Check name, time zone').getByRole('link').click(); await a.waitForURL(/settings/); await a.getByRole('button', { name: 'Save', exact: true }).click(); await a.getByText('Saved').first().waitFor().catch(() => 0); await a.go('/getting-started'); ok('saving the settings is a step', await near(a, async () => (await li('Check name, time zone').getAttribute('class')).includes('ok')));
+  const links = await a.locator('sy-start li a').evaluateAll((l) => l.map((x) => x.getAttribute('href'))); let bad = []; for (const h of [...new Set(links)]) { await a.go(h); await a.waitForTimeout(120); if (!a.url().includes(h)) bad.push(h); } ok('every link opens its page: ' + links.length + (bad.length ? ', not ' + bad : ''), !bad.length);
+  await a.go('/getting-started'); await a.getByRole('button', { name: 'I do not need this page' }).click(); await a.waitForURL(/home/); ok('put away', (await a.locator('a[href="/getting-started"]').count()) === 0); await a.go('/settings'); await a.getByRole('link', { name: 'Getting started' }).click(); await a.getByRole('button', { name: 'Show it in the menu again' }).click(); ok('and back in the menu', await near(a, async () => (await a.locator('nav a[href="/getting-started"], aside a[href="/getting-started"], a[href="/getting-started"]').count()) > 0));
+  await a.setViewportSize({ width: 390, height: 844 }); ok('fits a phone', await a.evaluate(() => document.documentElement.scrollWidth <= innerWidth)); await a.shot('100-phone'); await a.close(); await s.close();
+};
+T.roles = async () => { for (const w of ['ayesha', 'bilal']) { const z = await L.open(w); await z.waitForTimeout(500); ok(w + ' has no such page', (await z.locator('a[href="/getting-started"]').count()) === 0 && (await api(z, 'GET', '/start').catch((e) => e)) instanceof Error); await z.close(); } };
+(async () => {
+  for (const n of process.argv.length > 2 ? process.argv.slice(2) : Object.keys(T)) try { await T[n](); } catch (e) { ok(n + ' ran to the end', false); console.log(e.stack.slice(0, 900)); }
+  const bad = L.errors.filter((e) => !/\b403\b/.test(e)); ok('no errors in the browser' + (bad.length ? ': ' + bad.join(' | ').slice(0, 500) : ''), !bad.length); await L.done();
+})();

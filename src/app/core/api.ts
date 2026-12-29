@@ -18,7 +18,7 @@ export interface MenuItem { key: string; label: string; icon: string; path: stri
 export class Api {
   token = '';
   me = signal<Row | null>(null);
-  schema = signal<{ resources: Record<string, { def: Def; can_edit: boolean; type?: Record<string, any> }>; flow_nodes: any[]; flow_fields: string[]; events: string[]; loud: string[]; scopes: string[]; actions: string[]; own: OwnField[] } | null>(null);
+  schema = signal<{ resources: Record<string, { def: Def; can_edit: boolean; type?: Record<string, any> }>; flow_nodes: any[]; flow_fields: string[]; events: string[]; loud: string[]; bin: string[]; scopes: string[]; actions: string[]; own: OwnField[] } | null>(null);
   /** The super admin works inside this company. */
   acting = signal(Number(sessionStorage.getItem('sy.company')) || 0);
   company = computed<Row | null>(() => this.me()?.['company'] ?? null);
@@ -26,6 +26,11 @@ export class Api {
   /** Why the last sign-in could not go on, for the sign-in page. */
   why = '';
   private renewing?: Promise<boolean>;
+
+  /** The last thing that went to the recycle bin, so that it can be taken back at once. */
+  binned = signal<number[]>([]);
+  /** What a question before a deletion says: can this come back? */
+  goes(res: string) { const d = this.me()?.['bin'] ?? 0; return d && (res.startsWith('x_') || this.schema()?.bin.includes(res)) ? `You can bring it back from the recycle bin for ${d === 1 ? 'one day' : d + ' days'}.` : 'This cannot be undone.'; }
 
   can = (p: string) => !p || p.split('|').some((x) => this.perms().has(x));
 
@@ -67,8 +72,9 @@ export class Api {
   }
   async call<T = any>(method: string, path: string, body?: any): Promise<T> {
     const r = await this.raw(method, path, body);
-    const t = await r.text();
-    return (t ? JSON.parse(t) : null) as T;
+    const t = await r.text(), v = t ? JSON.parse(t) : null;
+    if ((method === 'DELETE' || path.includes('/bulk')) && v?.bin?.length) this.binned.set(v.bin);
+    return v as T;
   }
   get = <T = any>(p: string) => this.call<T>('GET', p);
   post = <T = any>(p: string, b: any = {}) => this.call<T>('POST', p, b);

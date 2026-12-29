@@ -66,6 +66,7 @@ export class Transfer {
         </div>
         @if (c['note']) { <p class="note"><b>From the AI:</b> {{ c['note'] }}</p> }
         @if (c['vars']?.order_number) { <p class="note">Order {{ c['vars'].order_number }}, {{ c['vars'].currency }} {{ c['vars'].amount }}</p> }
+        @if (desk.links().length) { <div class="sys">@if (desk.blocked(); as b) { <p class="note warn">Your browser stopped “{{ b['name'] }}” from opening. Allow pop-ups for this page, then it opens by itself.</p> }@for (l of desk.links(); track l['id']) { <button class="btn small" (click)="desk.show(l)"><sy-icon name="link" [size]="15" />{{ l['name'] }}</button> }</div> }
         @if (ring) {
           @if (phone.status() === 'desk') { <p class="note warn">Answer on your desk phone.</p> } @else {
           <div class="two"><button class="btn solid-good" (click)="phone.answer()"><sy-icon name="phone" />Answer</button><button class="btn solid-bad" (click)="phone.decline()"><sy-icon name="hangup" />Decline</button></div> }
@@ -96,6 +97,7 @@ export class Transfer {
     @if (wrap(); as w) {
       <div class="card">
         <div class="who"><span class="face wrapup"><sy-icon name="edit" [size]="16" /></span><div class="grow"><b class="cut">{{ inWrap() ? 'Wrap up: ' : '' }}{{ w['name'] || w['phone'] }}</b><small>{{ inWrap() ? 'Next call in ' + desk.wrapLeft() + ' s' : 'Notes for this call' }}</small></div>@if (inWrap()) { <button class="btn small" (click)="desk.state('extend_wrapup')">+1 min</button> }</div>
+        @if (!call()) { @if (desk.links().length) { <div class="sys">@if (desk.blocked(); as b) { <p class="note warn">Your browser stopped “{{ b['name'] }}” from opening. Allow pop-ups for this page, then it opens by itself.</p> }@for (l of desk.links(); track l['id']) { <button class="btn small" (click)="desk.show(l)"><sy-icon name="link" [size]="15" />{{ l['name'] }}</button> }</div> } }
         <div class="outcomes" role="group" aria-label="Outcome">@for (d of desk.data()?.['dispositions'] ?? []; track d.id; let i = $index) { <button [class]="'o ' + d.kind" [class.on]="disp() === d.id" [attr.aria-pressed]="disp() === d.id" (click)="disp.set(disp() === d.id ? null : d.id)">{{ d.name }}</button> }</div>
         @if (kind() === 'callback') { <label class="field"><span>Call back at</span><input class="in" type="datetime-local" [ngModel]="cb()" (ngModelChange)="cb.set($event)"></label> }
         <textarea class="in" rows="2" placeholder="Notes" aria-label="Notes" [ngModel]="notes()" (ngModelChange)="notes.set($event)"></textarea>
@@ -118,6 +120,7 @@ export class Transfer {
     .tools { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; } .tools button { display: grid; justify-items: center; align-content: center; gap: 5px; height: 60px; font-size: 12px; font-weight: 520; color: var(--ink-2); border: 1px solid var(--line); border-radius: 8px; background: light-dark(#f4f6fa, #232e43); transition: background .12s; }
     .tools button:hover:not(:disabled) { background: var(--accent-soft); color: var(--accent); } .tools button.on { background: var(--accent); color: var(--accent-ink); border-color: transparent; } .tools button.on:hover:not(:disabled) { background: var(--accent); color: var(--accent-ink); filter: brightness(1.1); } .tools .rec { background: var(--bad-bg); color: var(--bad); border-color: transparent; } .tools button:disabled { opacity: .45; }
     .keys { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; } .keys button { height: 40px; border-radius: 6px; background: var(--sunk); font-size: 17px; font-weight: 520; } .keys button:active { background: var(--accent); color: var(--accent-ink); }
+    .sys { display: flex; flex-wrap: wrap; gap: 6px; } .sys .note { width: 100%; }
     .hush { display: flex; gap: 11px; padding: 12px 14px; border-radius: 8px; background: var(--ring-bg); } .hush sy-icon { color: var(--ring); align-self: flex-start; margin-top: 2px; } .hush b, .hush small { display: block; } .hush small { color: var(--ink-2); font-size: 13px; margin: 2px 0 9px; } .hide { justify-content: center; }
     .end { height: 44px; border-radius: 8px; font-size: 15px; } .consult { background: var(--sunk); border-radius: 8px; padding: 12px 14px; display: grid; gap: 10px; justify-items: start; }
     .outcomes { display: flex; flex-wrap: wrap; gap: 6px; } .o { height: 30px; padding: 0 11px; border-radius: 6px; border: 1px solid var(--line); font-weight: 560; font-size: 13px; } .o:hover { border-color: var(--ink-3); }
