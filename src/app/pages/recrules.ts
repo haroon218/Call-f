@@ -23,9 +23,9 @@ import { Period, Span, spanQuery } from './reportkit';
   styles: `.cols{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:16px;align-items:start}.stack{gap:16px}section{display:grid;gap:16px}h2{font-size:15.5px}.opt{display:flex;gap:13px;align-items:flex-start;cursor:pointer}.opt .sw{margin-top:2px;flex:none}.opt b{display:block;font-weight:560}small{color:var(--ink-2);font-size:13px;display:block}.how{margin-left:53px}.how .in{width:130px}.side ol{display:grid;gap:14px;padding-left:18px;margin:12px 0 0;color:var(--ink-2);font-size:14px}.side b{display:block;color:var(--ink)}.side a{display:block;margin-top:5px;font-weight:550}@media(max-width:1000px){.cols{grid-template-columns:minmax(0,1fr)}}@media(max-width:560px){.how{margin-left:0}}`,
 })
 export class RecordingRules {
-  private api = inject(Api); private ui = inject(Ui); r: Row | null = null; pages = ''; busy = signal(false); err = signal(''); edit = this.api.can('telephony.edit'); texts = (this.api.me()?.['menu'] ?? []).some((m: Row) => m['key'] === 'call_text');
+  private api = inject(Api); private ui = inject(Ui); r_ = signal<Row | null>(null); get r() { return this.r_(); } pages = ''; busy = signal(false); err = signal(''); edit = this.api.can('telephony.edit'); texts = (this.api.me()?.['menu'] ?? []).some((m: Row) => m['key'] === 'call_text');
   constructor() { this.api.get('/recording-rules').then((r) => this.take(r)).catch(this.ui.err); }
-  private take(r: Row) { this.r = r; this.pages = r['pages'].join('\n'); this.busy.set(false); }
+  private take(r: Row) { this.r_.set(r); this.pages = r['pages'].join('\n'); this.busy.set(false); }
   async save() { this.busy.set(true); this.err.set(''); try { this.take(await this.api.put('/recording-rules', { ...this.r, max_seconds: +this.r!['max_seconds'] || 0, pages: this.pages.split('\n') })); this.ui.say('Saved. It counts from the next pause.'); } catch (e: any) { this.err.set(e.message); this.busy.set(false); } }
 }
 

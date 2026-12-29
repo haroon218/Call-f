@@ -50,7 +50,7 @@ export class ChatRules {
   kind = (k: string) => KINDS.find((x) => x[0] === k)!;
   fit = computed(() => this.accounts().filter((a) => this.f()?.['kind'] !== 'comment' || a['channel'] !== 'whatsapp'));
   ask = computed(() => { const f = this.f()!, w = f['words'][0]; return f['kind'] === 'keyword' || f['kind'] === 'comment' ? w ?? 'How much is it?' : 'Hello'; });
-  constructor() { this.load(); this.api.get('/r/chat_forms?size=200&f.status=published').then((r) => this.forms.set(r.rows)).catch(() => 0); this.api.get('/r/chat_accounts?size=100').then((r) => this.accounts.set(r.rows)).catch(this.ui.err); }
+  constructor() { this.load(); if (this.api.has('chat_forms')) this.api.get('/r/chat_forms?size=200&f.status=published').then((r) => this.forms.set(r.rows)).catch(() => 0); this.api.get('/r/chat_accounts?size=100').then((r) => this.accounts.set(r.rows)).catch(this.ui.err); }
   load() { this.api.get('/r/chat_rules?size=200').then((r) => this.rows.set(r.rows)).catch(this.ui.err); }
   where(r: Row) { const seen = new Set(); return this.accounts().filter((a) => (!r['account_ids'].length || r['account_ids'].includes(a['id'])) && (r['kind'] !== 'comment' || a['channel'] !== 'whatsapp') && !seen.has(a['channel']) && seen.add(a['channel'])); }
   fill = (t: string) => (t ?? '').replace(/\{\{\s*name\s*\}\}/g, 'Sana');
