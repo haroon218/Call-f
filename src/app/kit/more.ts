@@ -26,7 +26,7 @@ export function told(f: Field, r: Row): string {
 export class Buttons {
   private api = inject(Api); private ui = inject(Ui); res = input.required<string>(); ids = input.required<number[]>(); small = input(false); done = output<void>();
   l = signal<Row[]>([]); ask = signal<Row | null>(null); busy = signal(false); text = '';
-  constructor() { effect(() => { const r = this.res(); this.api.get('/automation-buttons/' + r).then((l: Row[]) => this.l.set(['deals', 'contacts'].includes(this.res()) ? l.filter((g) => g['res'] !== 'quotes') : l), () => this.l.set([])); }); }
+  constructor() { effect(() => { const r = this.res(); this.api.get('/automation-buttons/' + r).then((l: Row[]) => this.l.set(['deals', 'contacts'].includes(this.res()) ? l.filter((g) => !['quotes', 'bills', 'bill_plans'].includes(g['res'])) : l), () => this.l.set([])); }); }
   press(b: Row) { this.text = ''; if (b['ask']) this.ask.set(b); else this.go(b); }
   async go(b: Row) {
     this.busy.set(true); const r = await this.ui.run(this.api.post(`/automations/${b['id']}/press`, { ids: this.ids(), answer: this.text })); this.busy.set(false); if (!r) return;
@@ -51,6 +51,6 @@ export class Related {
   constructor() { effect(() => { this.res(); this.id(); untracked(() => this.load()); }); }
   load() { this.api.get(`/related/${this.res()}/${this.id()}`).then((l) => this.l.set(l), () => this.l.set([])); }
   cols = (g: Row) => this.api.columns(g['res']).filter((f) => f.list && f.name !== g['key'] && !['title', 'name', 'subject', 'ref', 'number', 'created_at'].includes(f.name) && !['json', 'long', 'secret', 'virtual', 'ints'].includes(f.kind)).slice(0, 4);
-  open(g: Row, r: Row) { const w = wayTo(g['res'], r['id']); if (['contacts', 'organizations', 'tickets', 'quotes'].includes(g['res']) || g['res'].startsWith('x_')) this.router.navigate(w.path); else this.form.set({ res: g['res'], id: r['id'] }); }
+  open(g: Row, r: Row) { const w = wayTo(g['res'], r['id']); if (['contacts', 'organizations', 'tickets', 'quotes', 'bills', 'bill_plans'].includes(g['res']) || g['res'].startsWith('x_')) this.router.navigate(w.path); else this.form.set({ res: g['res'], id: r['id'] }); }
   add(g: Row) { const k = g['field'], own = g['key'].startsWith('custom.'); this.form.set({ res: g['res'], pre: own ? { custom: { [k]: this.id() }, custom_labels: { [k]: this.name() } } : { [k]: this.id(), [k + '_label']: this.name() } }); }
 }

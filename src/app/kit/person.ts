@@ -15,6 +15,7 @@ import { CouponBox } from './coupon';
 import { Meeting, Slots } from './meeting';
 import { PointsBox } from './pointsbox';
 import { QuoteBox } from './quotebox';
+import { BillBox } from './billbox';
 import { RewardBox } from './rewardbox';
 import { Record_ } from './record';
 import { NewTicket } from './newticket';
@@ -58,12 +59,12 @@ export function ownFacts(api: Api, res: string, c: Row): string[][] {
   return [...l, ...Object.entries(v).map(([k, x]) => [words(k), say(x)])];
 }
 
-const ICON: Row = { call: 'phone', note: 'edit', ticket: 'ticket', deal: 'columns', task: 'check', order: 'bag', message: 'chat', email: 'mail', sms: 'chat', meeting: 'calendar', survey: 'star', event: 'calendar', reward: 'coins', quote: 'file', callback: 'callback', chat_order: 'bag', payment: 'card', parcel: 'truck', form: 'form', lead: 'target', purchase: 'bag', campaign: 'send', coupon: 'tag', review: 'star', consent: 'shield' };
+const ICON: Row = { call: 'phone', note: 'edit', ticket: 'ticket', deal: 'columns', task: 'check', order: 'bag', message: 'chat', email: 'mail', sms: 'chat', meeting: 'calendar', survey: 'star', event: 'calendar', reward: 'coins', quote: 'file', invoice: 'file', callback: 'callback', chat_order: 'bag', payment: 'card', parcel: 'truck', form: 'form', lead: 'target', purchase: 'bag', campaign: 'send', coupon: 'tag', review: 'star', consent: 'shield' };
 const KINDS: Row = { sms: 'Texts', chat_order: 'Chat orders', lead: 'From ads', campaign: 'Marketing', consent: 'Consent', reward: 'Rewards', purchase: 'Website purchases' };
 
 /** Everything about one contact. Used on the contact page and beside a live call. */
 @Component({
-  selector: 'sy-person', imports: [Drawer, Icon, Meeting, RouterLink, FormsModule, Record_, CallDetail, Slots, SmsWrite, Write, NewTicket, CouponBox, Consent, QuoteBox, PointsBox, RewardBox, Web, ...PIPES], changeDetection: ChangeDetectionStrategy.OnPush,
+  selector: 'sy-person', imports: [Drawer, Icon, Meeting, RouterLink, FormsModule, Record_, CallDetail, Slots, SmsWrite, Write, NewTicket, CouponBox, Consent, QuoteBox, BillBox, PointsBox, RewardBox, Web, ...PIPES], changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (d(); as d) { @let c = d['contact'];
       <div class="panel top" [class.slim]="compact()">
@@ -87,7 +88,7 @@ const KINDS: Row = { sms: 'Texts', chat_order: 'Chat orders', lead: 'From ads', 
           <sy-reward-box [contact]="c.id" [stamp]="stamp()" />
           <sy-consent [id]="c.id" (changed)="load()" />
           <sy-coupon-box [contact]="c.id" />
-          @if (crm) { <sy-quote-box [contact]="c.id" /> }
+          @if (crm) { <sy-quote-box [contact]="c.id" /><sy-bill-box [contact]="c.id" /> }
           <sy-web [contact]="c.id" />
           @if (edit) { <section class="panel pad"><h2>Add next step</h2><div class="next"><button class="btn small" (click)="form.set({ res: 'tasks', pre: { contact_id: c.id, title: 'Call ' + c.name, kind: 'call' } })"><sy-icon name="check" [size]="15" />Task</button>@if (crm) { <button class="btn small" (click)="meet(c)"><sy-icon name="calendar" [size]="15" />Meeting</button><button class="btn small" (click)="slots.set(true)"><sy-icon name="clock" [size]="15" />Free time</button> }@if (api.can('deals.edit')) { <button class="btn small" (click)="form.set({ res: 'deals', pre: { contact_id: c.id, title: c.name, ...(c.org_id ? { org_id: c.org_id, org_id_label: c.organization } : {}) } })"><sy-icon name="columns" [size]="15" />Deal</button><a class="btn small" routerLink="/quotes/new" [queryParams]="{ contact: c.id }"><sy-icon name="file" [size]="15" />Quote</a> }@if (api.can('tickets.edit')) { <button class="btn small" (click)="ticket.set(true)"><sy-icon name="ticket" [size]="15" />Ticket</button> }</div></section> }
         </aside>
@@ -122,13 +123,13 @@ export class Person {
   constructor() {
     const live = inject(Live), ref = inject(DestroyRef);
     effect(() => { this.id(); untracked(() => { this.d.set(null); this.kind.set(''); this.load(); this.others.set([]); this.api.get('/crm-of/contacts/' + this.id()).then((l) => this.others.set(l)).catch(() => 0); }); });
-    live.on('call_end', () => setTimeout(() => this.load(), 800), ref); live.on('inbox', () => this.load(), ref); live.on('sms', () => this.count()['sms'] && this.load(), ref); live.soon(['quotes', 'payments', 'parcels', 'orders', 'chat_orders', 'tickets', 'deals'], () => this.d() && !this.busy() && this.load(), ref, 1500);
+    live.on('call_end', () => setTimeout(() => this.load(), 800), ref); live.on('inbox', () => this.load(), ref); live.on('sms', () => this.count()['sms'] && this.load(), ref); live.soon(['quotes', 'bills', 'payments', 'parcels', 'orders', 'chat_orders', 'tickets', 'deals'], () => this.d() && !this.busy() && this.load(), ref, 1500);
   }
   async load() { const id = this.id(), k = this.kind(); try { const d = await this.api.get(`/contacts/${id}/timeline?kind=${k}`); if (id === this.id() && k === this.kind()) { this.d.set(d); this.stamp.update((n) => n + 1); } } catch (e) { this.ui.err(e); if (!this.compact()) this.router.navigateByUrl('/contacts'); } }
   sub = (c: Row) => [c['job_title'], c['organization'], c['city']].filter(Boolean).join(', ');
   facts(c: Row): string[][] { return [['Phone', c['phone']], ['Second phone', c['alt_phone']], ['Email', c['email']], ['Address', c['address']], ['Owner', c['owner_id_label']], ['Came from', c['source'] === 'crm' ? 'Another CRM' : words(c['source'])], ...ownFacts(this.api, 'contacts', c)].filter((f) => f[1]) as string[][]; }
   head(i: Row) { switch (i['type']) { case 'call': return words(i['a']) + ' call' + (i['n'] ? ', ' + span(i['n']) : ''); case 'note': return 'Note'; case 'message': return (i['a'] === 'in' ? 'Message on ' : 'Sent on ') + words(i['b']); case 'email': return i['b']; case 'sms': return i['a'] === 'in' ? 'Text from the customer' : 'Text sent'; case 'deal': case 'order': return i['text'] + ', ' + money(i['n'], i['b']); case 'purchase': case 'payment': case 'chat_order': return i['head'] + (+i['n'] ? ', ' + money(i['n'], i['b']) : ''); case 'consent': return i['head'].charAt(0).toUpperCase() + i['head'].slice(1); default: return i['head'] || i['text']; } }
-  state(i: Row) { return ({ email: i['a'] === 'pending' ? 'sending' : i['a'], sms: i['a'] === 'in' ? '' : i['b'] === 'pending' ? 'sending' : i['b'], meeting: i['b'], call: i['b'], ticket: i['a'], deal: i['a'], task: i['b'], order: i['a'], survey: i['a'], event: i['a'], quote: i['a'], callback: i['a'], chat_order: i['a'], payment: i['a'], parcel: i['a'], campaign: i['a'], coupon: i['a'] } as Row)[i['type']]; }
+  state(i: Row) { return ({ email: i['a'] === 'pending' ? 'sending' : i['a'], sms: i['a'] === 'in' ? '' : i['b'] === 'pending' ? 'sending' : i['b'], meeting: i['b'], call: i['b'], ticket: i['a'], deal: i['a'], task: i['b'], order: i['a'], survey: i['a'], event: i['a'], quote: i['a'], invoice: i['a'].replace('_', ' '), callback: i['a'], chat_order: i['a'], payment: i['a'], parcel: i['a'], campaign: i['a'], coupon: i['a'] } as Row)[i['type']]; }
   open = (i: Row) => !!i['path'] || ['call', 'ticket', 'deal', 'task', 'message', 'email', 'meeting', 'survey', 'event'].includes(i['type']) && (i['type'] !== 'event' || this.api.has('mkt_events')) && (i['type'] !== 'survey' || this.api.has('survey_answers'));
   async go(i: Row) { if (i['path']) this.router.navigateByUrl(i['path']); else if (i['type'] === 'email') this.mail.set((await this.ui.run(this.api.get('/email/' + i['id']))) ?? null); else if (i['type'] === 'meeting') this.meeting.set(i['id']); else if (i['type'] === 'call') this.callId.set(i['id']); else if (i['type'] === 'message') this.router.navigate(['/inbox'], { queryParams: { open: i['n'] } }); else if (i['type'] === 'event') this.router.navigate(['/events', i['id']]); else if (i['type'] === 'survey') this.router.navigate(['/survey-answers'], { queryParams: { open: i['id'] } }); else if (i['type'] === 'ticket') this.router.navigate(['/tickets', i['id']]); else this.form.set({ res: i['type'] + 's', id: i['id'] }); }
   async patch(b: Row) { await this.ui.run(this.api.patch('/r/contacts/' + this.id(), b)); this.load(); }

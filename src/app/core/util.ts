@@ -101,6 +101,6 @@ export const PIPES = [ClockPipe, SpanPipe, AgoPipe, WhenPipe, DayPipe, MoneyPipe
 
 /** The page of one record. */
 export function wayTo(res: string, id: number): { path: any[]; q?: Row } {
-  const page: Row = { contacts: '/contacts', organizations: '/companies', tickets: '/tickets', quotes: '/quotes' }, list: Row = { deals: '/deals', orders: '/orders' };
+  const page: Row = { contacts: '/contacts', organizations: '/companies', tickets: '/tickets', quotes: '/quotes', bills: '/customer-invoices', bill_plans: '/repeating-invoices' }, list: Row = { deals: '/deals', orders: '/orders' };
   return res.startsWith('x_') ? { path: ['/records', res, id] } : page[res] ? { path: [page[res], id] } : list[res] ? { path: [list[res]], q: { open: id } } : { path: [({ tasks: '/tasks', meetings: '/calendar' } as Row)[res] ?? '/home'] };
 }
