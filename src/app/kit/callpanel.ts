@@ -1,3 +1,4 @@
+import { WebWho } from './webwho';
 import { ChangeDetectionStrategy, Component, DestroyRef, HostListener, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -45,7 +46,7 @@ export class Transfer {
 
 /** The call in progress with everything an agent can do to it. Used in the dock and on the agent desk. */
 @Component({
-  selector: 'sy-call', imports: [Icon, RouterLink, Words, FormsModule, Transfer, ...PIPES], changeDetection: ChangeDetectionStrategy.OnPush,
+  selector: 'sy-call', imports: [Icon, RouterLink, Words, FormsModule, Transfer, WebWho, ...PIPES], changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (desk.monitor(); as m) {
       <div class="card mon"><p class="who"><span class="face"><sy-icon name="ear" /></span><span><b>{{ m.hushed ? 'The customer gives card details' : m.mode === 'listen' ? 'You are listening' : m.mode === 'whisper' ? 'Only the agent hears you' : 'Everyone hears you' }}</b><small>{{ m.hushed ? 'You hear nothing until the recording goes on.' : 'Call ' + m.call_id }}</small></span></p>
@@ -60,10 +61,11 @@ export class Transfer {
       <div class="card live" [class.ringing]="ring" [class.held]="c['status'] === 'held'">
         <div class="who">
           <span class="face big">{{ c['name'] || c['phone'] | initials }}</span>
-          <div class="grow"><b class="cut">@if (c['contact_id'] && api.can('contacts.view')) { <a [routerLink]="['/contacts', c['contact_id']]">{{ c['name'] || c['phone'] }}</a> } @else { {{ c['name'] || c['phone'] }} }</b>
-            <small class="num">{{ c['phone'] }}@if (c['queue']) {, {{ c['queue'] }}}</small>@if (c['via'] === 'whatsapp') { <span class="wa"><sy-icon name="whatsapp" [size]="14" />WhatsApp call@if (c['conversation_id'] && api.can('inbox.view')) { <a routerLink="/inbox" [queryParams]="{ open: c['conversation_id'] }">Open chat</a> }</span> }</div>
+          <div class="grow"><b class="cut">@if (c['contact_id'] && api.can('contacts.view')) { <a [routerLink]="['/contacts', c['contact_id']]">{{ c['name'] || (c['phone'] | nr) }}</a> } @else { {{ c['name'] || (c['phone'] | nr) }} }</b>
+            <small class="num">{{ c['phone'] | nr }}@if (c['queue']) {, {{ c['queue'] }}}</small>@if (c['via'] === 'whatsapp') { <span class="wa"><sy-icon name="whatsapp" [size]="14" />WhatsApp call@if (c['conversation_id'] && api.can('inbox.view')) { <a routerLink="/inbox" [queryParams]="{ open: c['conversation_id'] }">Open chat</a> }</span> }@else if (c['via'] === 'web') { <span class="wa"><sy-icon name="globe" [size]="14" />Call from the website@if (c['conversation_id'] && api.can('inbox.view')) { <a routerLink="/inbox" [queryParams]="{ open: c['conversation_id'] }">Open chat</a> }</span> }</div>
           <div class="time"><strong class="num">{{ secs() | clock }}</strong><small>{{ label() }}</small></div>
         </div>
+        @if (c['web']; as w) { <sy-web-who [w]="w" [call]="c['id']" [contact]="c['contact_id']" /> }
         @if (c['note']) { <p class="note"><b>From the AI:</b> {{ c['note'] }}</p> }
         @if (c['vars']?.order_number) { <p class="note">Order {{ c['vars'].order_number }}, {{ c['vars'].currency }} {{ c['vars'].amount }}</p> }
         @if (desk.links().length) { <div class="sys">@if (desk.blocked(); as b) { <p class="note warn">Your browser stopped “{{ b['name'] }}” from opening. Allow pop-ups for this page, then it opens by itself.</p> }@for (l of desk.links(); track l['id']) { <button class="btn small" (click)="desk.show(l)"><sy-icon name="link" [size]="15" />{{ l['name'] }}</button> }</div> }
@@ -96,7 +98,7 @@ export class Transfer {
     }
     @if (wrap(); as w) {
       <div class="card">
-        <div class="who"><span class="face wrapup"><sy-icon name="edit" [size]="16" /></span><div class="grow"><b class="cut">{{ inWrap() ? 'Wrap up: ' : '' }}{{ w['name'] || w['phone'] }}</b><small>{{ inWrap() ? 'Next call in ' + desk.wrapLeft() + ' s' : 'Notes for this call' }}</small></div>@if (inWrap()) { <button class="btn small" (click)="desk.state('extend_wrapup')">+1 min</button> }</div>
+        <div class="who"><span class="face wrapup"><sy-icon name="edit" [size]="16" /></span><div class="grow"><b class="cut">{{ inWrap() ? 'Wrap up: ' : '' }}{{ w['name'] || (w['phone'] | nr) }}</b><small>{{ inWrap() ? 'Next call in ' + desk.wrapLeft() + ' s' : 'Notes for this call' }}</small></div>@if (inWrap()) { <button class="btn small" (click)="desk.state('extend_wrapup')">+1 min</button> }</div>
         @if (!call()) { @if (desk.links().length) { <div class="sys">@if (desk.blocked(); as b) { <p class="note warn">Your browser stopped “{{ b['name'] }}” from opening. Allow pop-ups for this page, then it opens by itself.</p> }@for (l of desk.links(); track l['id']) { <button class="btn small" (click)="desk.show(l)"><sy-icon name="link" [size]="15" />{{ l['name'] }}</button> }</div> } }
         <div class="outcomes" role="group" aria-label="Outcome">@for (d of desk.data()?.['dispositions'] ?? []; track d.id; let i = $index) { <button [class]="'o ' + d.kind" [class.on]="disp() === d.id" [attr.aria-pressed]="disp() === d.id" (click)="disp.set(disp() === d.id ? null : d.id)">{{ d.name }}</button> }</div>
         @if (kind() === 'callback') { <label class="field"><span>Call back at</span><input class="in" type="datetime-local" [ngModel]="cb()" (ngModelChange)="cb.set($event)"></label> }

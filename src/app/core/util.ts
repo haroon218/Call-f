@@ -97,7 +97,15 @@ export const tone = (s?: string | null) => TONE[(s || '').toLowerCase()] ?? '';
 @Pipe({ name: 'words' }) export class WordsPipe implements PipeTransform { transform = words; }
 @Pipe({ name: 'tone' }) export class TonePipe implements PipeTransform { transform = tone; }
 @Pipe({ name: 'initials' }) export class InitialsPipe implements PipeTransform { transform = initials; }
-export const PIPES = [ClockPipe, SpanPipe, AgoPipe, WhenPipe, DayPipe, MoneyPipe, WordsPipe, TonePipe, InitialsPipe];
+/** The number of a caller, also when there is none. */
+@Pipe({ name: 'nr' })
+export class NrPipe implements PipeTransform { transform(v: string | undefined | null) { return !v || v === 'anonymous' ? 'No number' : v; } }
+
+/** The way a call came, when it was not the phone. */
+@Pipe({ name: 'via' })
+export class ViaPipe implements PipeTransform { transform(v: string | undefined, after = '') { const w = v === 'whatsapp' ? 'WhatsApp' : v === 'web' ? 'Website' : ''; return w && w + after; } }
+
+export const PIPES = [ViaPipe, NrPipe, ClockPipe, SpanPipe, AgoPipe, WhenPipe, DayPipe, MoneyPipe, WordsPipe, TonePipe, InitialsPipe];
 
 /** The page of one record. */
 export function wayTo(res: string, id: number): { path: any[]; q?: Row } {

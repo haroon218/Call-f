@@ -111,7 +111,7 @@ export class Desk {
     this.dialing.set(true); await this.ui.run(this.api.post('/desk/dial', { conversation_id })); setTimeout(() => this.dialing.set(false), 1500);
   }
   /** Calls back the way the call came. */
-  again(c: Row) { return c['via'] === 'whatsapp' && c['conversation_id'] ? this.chat(c['conversation_id']) : this.dial(c['direction'] === 'inbound' ? c['from_number'] : c['to_number']); }
+  again(c: Row) { if (c['via'] === 'web' && c['direction'] === 'inbound' && !/\d/.test(c['from_number'])) { this.ui.say('This visitor left no phone number.', 'error'); return Promise.resolve(); } return c['via'] === 'whatsapp' && c['conversation_id'] ? this.chat(c['conversation_id']) : this.dial(c['direction'] === 'inbound' ? c['from_number'] : c['to_number']); }
   /** Something about a call is on the screen: talking, ringing, listening or wrapping up. */
   busy = computed(() => !!this.call() || !!this.monitor() || this.agent()?.['state'] === 'wrapup' || !!this.phone.ringing());
   act(op: string, dest: Row = {}, id = this.call()?.['id']) { return this.ui.run(this.api.post(`/calls/${id}/act`, { op, dest }).then(() => true)); }

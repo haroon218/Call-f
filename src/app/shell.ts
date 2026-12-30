@@ -128,7 +128,7 @@ export class MeState {
         <button class="icon burger" (click)="drawer.set(true)" aria-label="Menu"><sy-icon name="menu" /></button>
         @if (api.company() && !api.me()?.['client']) { <span class="where">{{ api.company()?.['name'] }}@if (here()) { <i>/</i>{{ here() }} }</span><button class="find" (click)="search.show()"><sy-icon name="search" [size]="16" /><span>{{ desk.usesPhone() ? 'Search or call' : 'Search' }}</span><kbd>Ctrl K</kbd></button> }
         <div class="strip" aria-label="Live calls">
-          @for (c of calls(); track c['id']) { <a [routerLink]="'/floor'" [class]="'cap ' + capTone(c)" [title]="(c['name'] || c['phone']) + (c['user'] ? ' with ' + c['user'] : '')"><i></i><span class="cut">{{ c['name'] || c['phone'] }}</span><b class="num">{{ secs(c) | clock }}</b></a> }
+          @for (c of calls(); track c['id']) { <a [routerLink]="'/floor'" [class]="'cap ' + capTone(c)" [title]="(c['name'] || c['phone']) + (c['user'] ? ' with ' + c['user'] : '')"><i></i><span class="cut">{{ c['name'] || (c['phone'] | nr) }}</span><b class="num">{{ secs(c) | clock }}</b></a> }
           @if (more()) { <a class="cap" routerLink="/floor">+{{ more() }}</a> }
           @for (p of parked(); track p['id']) { <button class="cap ring" (click)="desk.act('pickup', {}, p['id'])" title="Pick up this parked call"><i></i><span class="cut">Parked {{ p['slot'] }}, {{ p['name'] || p['phone'] }}</span></button> }
         </div>

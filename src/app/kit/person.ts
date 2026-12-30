@@ -1,3 +1,4 @@
+import { WebWho } from './webwho';
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
@@ -24,15 +25,16 @@ import { Write } from './write';
 
 /** One call with its path, recordings, notes and score. */
 @Component({
-  selector: 'sy-call-detail', imports: [NewTicket, CallSteps, Drawer, Icon, Player, RouterLink, ...PIPES], changeDetection: ChangeDetectionStrategy.OnPush,
+  selector: 'sy-call-detail', imports: [NewTicket, WebWho, CallSteps, Drawer, Icon, Player, RouterLink, ...PIPES], changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <sy-drawer [title]="'Call ' + id()" [width]="620" (close)="close()()">
       @if (d(); as d) { @let c = d['call'];
         <div class="stack">
-          <div class="row"><span class="face"><sy-icon [name]="c.direction === 'inbound' ? 'in' : 'outgoing'" [size]="16" /></span><div class="grow"><b>@if (c.contact_id) { <a [routerLink]="['/contacts', c.contact_id]" (click)="close()()">{{ c.contact }}</a> } @else { {{ c.direction === 'inbound' ? c.from_number : c.to_number }} }</b><small>{{ c.from_number }} to {{ c.to_number }}{{ c.via === 'whatsapp' ? ', on WhatsApp' : '' }}</small></div><span [class]="'tag ' + (c.result | tone)">{{ c.result | words }}</span></div>
+          <div class="row"><span class="face"><sy-icon [name]="c.direction === 'inbound' ? 'in' : 'outgoing'" [size]="16" /></span><div class="grow"><b>@if (c.contact_id) { <a [routerLink]="['/contacts', c.contact_id]" (click)="close()()">{{ c.contact }}</a> } @else { {{ c.contact || ((c.direction === 'inbound' ? c.from_number : c.to_number) | nr) }} }</b><small>{{ c.from_number | nr }} {{ c.via === 'web' ? 'over the website' : 'to ' + c.to_number + (c.via === 'whatsapp' ? ', on WhatsApp' : '') }}</small></div><span [class]="'tag ' + (c.result | tone)">{{ c.result | words }}</span></div>
           <dl><div><dt>Started</dt><dd>{{ c.started_at | when }}</dd></div><div><dt>Waited</dt><dd>{{ c.wait_seconds | span }}</dd></div><div><dt>Talked</dt><dd>{{ c.talk_seconds | span }}</dd></div><div><dt>On hold</dt><dd>{{ c.hold_seconds | span }}</dd></div><div><dt>Agent</dt><dd>{{ c.agent || 'Nobody' }}</dd></div><div><dt>Queue</dt><dd>{{ c.queue || 'None' }}</dd></div><div><dt>Outcome</dt><dd>{{ c.disposition || 'Not set' }}</dd></div><div><dt>Hung up by</dt><dd>{{ c.hangup_by | words }}</dd></div></dl>
           @for (r of d['recordings']; track r.id) { <div class="panel rec"><span class="faint">{{ r.kind === 'voicemail' ? 'Voicemail' : r.kind === 'address' ? 'The address' : 'Recording' }}</span><sy-player [path]="'/recordings/' + r.id + '/audio'" [gaps]="r['gaps'] ?? []" [seconds]="r.seconds" [file]="'call-' + id() + '-' + r.id + '.wav'" />@if (api.can('recordings.delete')) { <button class="btn small quiet keep" [attr.aria-pressed]="!!r.keep" [title]="r.keep ? 'This recording is never deleted by the rules for old recordings' : 'Do not delete this recording when it gets old'" (click)="keep(r)"><sy-icon [name]="r.keep ? 'check' : 'bookmark'" [size]="14" />{{ r.keep ? 'Kept for ever' : 'Keep for ever' }}</button> }</div> }
           @if (c.rating) { <p class="row"><b class="num big" [class.low]="c.rating * 2 <= c.rating_of">{{ c.rating }} of {{ c.rating_of }}</b><span class="muted">The caller rated this call.</span></p> }
+          @if (d['web']; as w) { <sy-web-who [w]="w" [call]="id()" [contact]="c.contact_id" (linked)="load(id())" /> }
           @if (c.notes) { <p class="note">{{ c.notes }}</p> }
           @if (c.summary) { <section class="panel pad sumup"><div class="row"><h2 class="grow">Summary</h2>@if (c.mood && c.mood !== 'neutral') { <span [class]="'tag ' + (c.mood | tone)">{{ c.mood | words }} customer</span> }</div><p>{{ c.summary }}</p></section> }
           @if (d['reviews'].length) { <section class="panel"><header><h2>Quality score</h2></header>@for (r of d['reviews']; track r.id) { <div class="pad row"><b class="num big" [class.low]="r.score < r.target">{{ r.score | money }}%</b><span class="muted">{{ r.form }}{{ r.reviewer ? ', ' + r.reviewer : ', from the AI' }}</span></div> }</section> }
