@@ -5,6 +5,7 @@ import { Icon } from '../core/icons';
 import { Ui } from '../core/ui';
 import { PIPES, Row, fromLocal, money, toLocal, when, words } from '../core/util';
 import { Col, Days, Drawer, Pairs, Pick, Rows, Week, Words } from './basic';
+import { Cur } from './currency';
 import { Filters } from './filters';
 import { Many } from './many';
 import { PhoneKeys } from './phonekeys';
@@ -50,6 +51,7 @@ const JSONS: Record<string, { as: 'rows' | 'pairs' | 'words' | 'week' | 'conds' 
 export const MODULES: Record<string, string> = { crm: 'CRM', calls: 'Call centre', telephony: 'Phone system', flows: 'Call flows', dialer: 'Auto dialer', robocall: 'Order confirmation', meta: 'Meta channels', outreach: 'Email, SMS and robo calls', ai: 'AI assistant', reports: 'Call history and quality' };
 const INVOICE = { draft: 'Draft', open: 'Not paid', paid: 'Paid', void: 'Cancelled', returned: 'Given back' }, FOR = { plan: 'Plan', change: 'Change of the plan', topup: 'Balance', own: 'Other' };
 export const SAYS: Record<string, Record<string, string>> = {
+  'price_lists.who': { chosen: 'Customers that you choose', groups: 'Groups of contacts', everybody: 'Everybody' }, 'price_lists.base': { price: 'With the normal prices', cost: 'With what the products cost you', list: 'With another list', none: 'With nothing, only the prices you write' }, 'price_lists.state': { on: 'In use', later: 'Begins later', over: 'Over', off: 'Off' },
   'comm_plans.what': { deal_won: 'Deals they win', bill_sent: 'Invoices they send', bill_paid: 'Money that arrives for their invoices', order_confirmed: 'Orders they confirm', order_delivered: 'Orders they confirm, when they are delivered', chat_sale: 'Orders in their chats', call_success: 'Calls that end with a success', meeting_held: 'Meetings that take place' }, 'comm_plans.pay': { percent: 'A percentage of the amount', fixed: 'A fixed amount for each one' }, 'comm_plans.step_by': { amount: 'The amount', count: 'The number', goal: 'How much of the goal is reached, in percent' }, 'comm_plans.every': { month: 'Month', quarter: 'Quarter', year: 'Year' },
   'visitors.way': { direct: 'Typed the address', ads: 'Ads', social: 'Social media', ai: 'AI answers', link: 'Other website', campaign: 'Own campaign' }, 'carts.status': { open: 'Still open', left: 'Left behind', empty: 'Emptied' },
   'web_forms.ask_ways': { email: 'Email', sms: 'SMS', whatsapp: 'WhatsApp' },
@@ -77,7 +79,7 @@ export const SAYS: Record<string, Record<string, string>> = {
 };
 /** Headings inside long forms, above the field that they stand for. */
 const HEADS: Record<string, string> = {
-  'comm_plans.everybody': 'Who', 'comm_plans.pay': 'How much', 'comm_plans.steps': 'More for more', 'comm_plans.most': 'Limits and time',
+  'price_lists.base': 'The prices', 'price_lists.starts_on': 'When', 'comm_plans.everybody': 'Who', 'comm_plans.pay': 'How much', 'comm_plans.steps': 'More for more', 'comm_plans.most': 'Limits and time',
   'queues.strategy': 'Who gets the call', 'queues.welcome_audio_id': 'What callers hear', 'queues.max_wait_seconds': 'Limits', 'queues.wrapup_seconds': 'For the agent', 'queues.sla_seconds': 'Goals and warnings',
   'risk_signs.points': 'Then', 'order_offers.item': 'The product', 'order_offers.text': 'In the call', 'robocall_templates.address_text': 'When the address is asked for',
   'campaigns.window_start': 'When', 'campaigns.agent_id': 'What the AI does', 'campaigns.lead_order': 'Order', 'campaigns.max_attempts': 'How often', 'campaigns.caller_id': 'The call', 'dial_rules.max_per_day': 'How often, 0 means no limit', 'dial_lists.expires_on': 'Different from the campaign',
@@ -94,7 +96,7 @@ const REMIND: [number, string][] = [[10, '10 minutes'], [30, '30 minutes'], [60,
 
 /** One input for one field of the schema. */
 @Component({
-  selector: 'sy-field', imports: [FormsModule, Filters, Many, Pick, Words, Rows, Pairs, Week, Days, PhoneKeys, SpecialDays, ...PIPES], changeDetection: ChangeDetectionStrategy.OnPush,
+  selector: 'sy-field', imports: [FormsModule, Cur, Filters, Many, Pick, Words, Rows, Pairs, Week, Days, PhoneKeys, SpecialDays, ...PIPES], changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @let f = field(); @let ro = readonly();
     @if (f.kind === 'bool') {
@@ -104,6 +106,7 @@ const REMIND: [number, string][] = [[10, '10 minutes'], [30, '30 minutes'], [60,
       @switch (kind()) {
         @case ('long') { <textarea class="in" [id]="id()" [rows]="f.name === 'script' ? 7 : 4" [ngModel]="value() ?? ''" (ngModelChange)="value.set($event)" [disabled]="ro"></textarea> }
         @case ('enum') { <select class="in" [id]="id()" [ngModel]="value()" (ngModelChange)="value.set($event)" [disabled]="ro">@if (!f.req) { <option [ngValue]="null"></option> }@for (o of kinds(); track o) { <option [ngValue]="o">{{ f.own ? o : f.names?.[o] || says()[o] || (o | words) }}</option> }</select> }
+        @case ('cur') { <sy-cur [id]="id()" [(value)]="value" [disabled]="ro" /> }
         @case ('sum') { <output class="in sum" [id]="id()">{{ value() == null ? 'Worked out when you save' : (value() | money) }}</output> }
         @case ('ref') { <sy-pick [ref]="f.ref!" [id]="id()" [(value)]="value" [(text)]="text" [disabled]="ro" /> }
         @case ('tags') { <sy-words [id]="id()" [value]="value()" (valueChange)="value.set($event)" [options]="choices()" [names]="says()" [disabled]="ro" /> }
@@ -137,7 +140,7 @@ export class FieldInput {
   says = computed(() => SAYS[this.res() + '.' + this.field().name] ?? {}); remind = REMIND; langs = LANGS; flip(n: number) { const l: number[] = this.value() ?? []; this.value.set(l.includes(n) ? l.filter((x) => x !== n) : [...l, n]); }
   id = computed(() => 'f-' + this.res() + '-' + this.field().name);
   spec = computed(() => { const s = JSONS[this.res() + '.' + this.field().name]; if (this.res() === 'campaigns' && this.field().name === 'questions') return { ...s, cols: s.cols!.map((c) => (c.key === 'into' ? { ...c, options: this.into() } : c)) }; return this.res() + '.' + this.field().name !== 'boards.points' ? s : { ...s, cols: s.cols!.map((c) => (c.options ? { ...c, options: c.options.filter((o) => this.api.mod(POINTS[o[0]] ?? 'calls|dialer')) } : c)) }; });
-  kind = computed(() => (this.field().own === 'sum' ? 'sum' : this.field().kind === 'json' ? this.spec()?.as === 'words' ? 'tags' : this.spec()?.as ?? 'json' : this.field().kind === 'ints' && this.field().ref ? 'many' : this.field().name === 'remind' ? 'remind' : /^(shift_kinds|page_times)$/.test(this.res()) && this.field().name === 'days' ? 'weekdays' : /^(greeting_lang|lang)$/.test(this.field().name) && /^(extensions|page_times)$/.test(this.res()) ? 'lang' : this.field().kind)); names7 = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+  kind = computed(() => (this.field().own === 'sum' ? 'sum' : /^(billing_)?currency$/.test(this.field().name) && this.field().kind === 'text' ? 'cur' : this.field().kind === 'json' ? this.spec()?.as === 'words' ? 'tags' : this.spec()?.as ?? 'json' : this.field().kind === 'ints' && this.field().ref ? 'many' : this.field().name === 'remind' ? 'remind' : /^(shift_kinds|page_times)$/.test(this.res()) && this.field().name === 'days' ? 'weekdays' : /^(greeting_lang|lang)$/.test(this.field().name) && /^(extensions|page_times)$/.test(this.res()) ? 'lang' : this.field().kind)); names7 = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
   condRes = computed(() => (/^(risk_signs|order_)/.test(this.res()) ? 'orders' : this.res().startsWith('ticket') ? 'tickets' : 'contacts'));
   /** What is not known yet at the moment when an order is judged. */
   condSkip = computed(() => (this.condRes() !== 'orders' ? [] : ['status', 'attempts', 'next_attempt_at', 'decided_at', 'decided_by', 'created_at', 'hold', 'delivery', 'delivery_at', 'delivery_note', 'note', 'old_address', 'path_id', 'offer_state', 'offer_amount', 'paid', 'number', ...(this.res() === 'risk_signs' ? ['risk', 'kind'] : [])]));
@@ -238,7 +241,7 @@ export class Record_ {
     effect(async () => {
       const id = this.id(), res = this.res();
       if (res === 'deals' && !untracked(this.lost)) this.api.get('/r/stages?f.kind=lost&size=500').then((s) => this.lost.set(s.rows.map((x: Row) => x['id'])), () => 0);
-      if (!id) { untracked(() => { const r: Row = {}; for (const f of this.def().fields) if (f.default !== undefined) r[f.name] = structuredClone(f.default); else if (f.kind === 'enum' && f.req) r[f.name] = f.enum![0]; const cur = this.api.me()?.['company']?.settings?.currency; if ('currency' in r && cur) r['currency'] = cur; this.row.set({ ...r, ...this.preset() }); });
+      if (!id) { untracked(() => { const r: Row = {}; for (const f of this.def().fields) if (f.default !== undefined) r[f.name] = structuredClone(f.default); else if (f.kind === 'enum' && f.req) r[f.name] = f.enum![0]; const cur = this.api.me()?.['company']?.settings?.currency; if (cur && this.def().fields.some((f) => f.name === 'currency' && f.own !== 'sum')) r['currency'] = cur; this.row.set({ ...r, ...this.preset() }); });
         if (this.def().fields.some((f) => f.name === 'stage_id') && !this.preset()['stage_id']) this.api.get('/r/stages?f.kind=open&size=1' + (this.preset()['pipeline_id'] ? '&f.pipeline_id=' + this.preset()['pipeline_id'] : '')).then((s) => { const x = s.rows[0]; if (x && !this.row()?.['stage_id']) this.row.update((r) => ({ ...r, stage_id: x.id, stage_id_label: x.name })); }).catch(() => 0);
         return; }
       try { this.row.set(await this.api.get(`/r/${res}/${id}`)); } catch (e) { this.ui.err(e); this.close.emit(); }

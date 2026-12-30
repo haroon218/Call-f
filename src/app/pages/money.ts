@@ -51,17 +51,6 @@ class PPrices {
 }
 
 @Component({
-  selector: 'sy-p-currencies', imports: KIT, changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `<div class="page"><div class="head"><div><h1>Currencies</h1><p>Exchange rates for the profit report. Costs and prices keep the rate of the day of the call.</p></div></div><section class="panel" style="max-width:560px"><div class="grid-table"><table><thead><tr><th>Currency</th><th class="r">1 US dollar is</th><th></th></tr></thead><tbody>@for (c of rows(); track c['name']) { <tr><td><b>{{ c['name'] }}</b></td><td class="r"><input class="in num" style="width:150px;text-align:right" inputmode="decimal" [attr.aria-label]="'1 dollar in ' + c['name']" [disabled]="c['name'] === 'USD'" [(ngModel)]="c['per_base']" (keydown.enter)="save(c['name'], c['per_base'])"></td><td class="r">@if (c['name'] !== 'USD') { <button class="btn small" (click)="save(c['name'], c['per_base'])">Save</button> }</td></tr> }
-    <tr><td><input class="in" style="width:90px" maxlength="3" placeholder="AED" aria-label="New currency" [(ngModel)]="n.code"></td><td class="r"><input class="in num" style="width:150px;text-align:right" inputmode="decimal" placeholder="3.67" aria-label="1 dollar in the new currency" [(ngModel)]="n.per_base"></td><td class="r"><button class="btn small main" (click)="save(n.code, n.per_base)">Add</button></td></tr></tbody></table></div></section></div>`,
-})
-class PCurrencies {
-  private api = inject(Api); private ui = inject(Ui); rows = signal<Row[]>([]); n = { code: '', per_base: '' }; constructor() { this.load(); }
-  async load() { const r = await this.api.get('/r/currencies?size=500').catch(this.ui.err); if (r) this.rows.set(r.rows); }
-  async save(code: string, v: any) { if (await this.ui.run(this.api.put('/platform/currencies', { code, per_base: Number(v) }).then(() => true), 'Saved.')) { this.n = { code: '', per_base: '' }; this.load(); } }
-}
-
-@Component({
   selector: 'sy-p-profit', imports: [...KIT, ...CHARTS], changeDetection: ChangeDetectionStrategy.OnPush,
   template: `<div class="page"><div class="head"><div><h1>Profit</h1><p>What providers charged you, what companies paid, and what is left. In US dollars.</p></div><div class="row wrap"><select class="in" style="width:200px" aria-label="Company" [ngModel]="co()" (ngModelChange)="co.set(+$event)"><option [value]="0">All companies</option>@for (c of names(); track c['id']) { <option [value]="c['id']">{{ c['name'] }}</option> }</select><div class="seg">@for (r of ranges; track r[0]) { <button [class.on]="range() === r[0]" (click)="range.set(r[0])">{{ r[1] }}</button> }</div></div></div>
     @if (d(); as d) { @let t = d['totals'];
@@ -79,4 +68,4 @@ class PProfit {
   constructor() { this.api.get('/r/companies?size=500&sort=name').then((r) => this.names.set(r.rows)).catch(() => 0); effect(() => { const u = `/platform/margin?range=${this.range()}&company=${this.co()}`; untracked(() => this.api.get(u).then((d) => this.d.set(d)).catch(this.ui.err)); }); }
 }
 
-export const MONEY_ROUTES: Routes = [{ path: 'balances', component: PBalances, title: 'Balances' }, { path: 'prices', component: PPrices, title: 'Price lists' }, { path: 'currencies', component: PCurrencies, title: 'Currencies' }, { path: 'profit', component: PProfit, title: 'Profit' }];
+export const MONEY_ROUTES: Routes = [{ path: 'balances', component: PBalances, title: 'Balances' }, { path: 'prices', component: PPrices, title: 'Price lists' }, { path: 'currencies', loadComponent: () => import('./currencies').then((m) => m.PlatformCurrencies), title: 'Currencies' }, { path: 'profit', component: PProfit, title: 'Profit' }];
