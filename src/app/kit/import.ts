@@ -5,18 +5,8 @@ import { Icon } from '../core/icons';
 import { Ui } from '../core/ui';
 import { Row, words } from '../core/util';
 import { Drawer } from './basic';
+import { peek, readTable } from './sheet';
 
-/** First rows of a CSV, only to show them. The server reads the file itself. */
-function peek(csv: string, n = 6): string[][] {
-  const out: string[][] = [[]]; let cell = '', q = false; const sep = (csv.split('\n')[0].match(/;/g)?.length ?? 0) > (csv.split('\n')[0].match(/,/g)?.length ?? 0) ? ';' : ',';
-  for (let i = 0; i < csv.length && out.length <= n; i++) {
-    const c = csv[i];
-    if (q) { if (c === '"' && csv[i + 1] === '"') { cell += '"'; i++; } else if (c === '"') q = false; else cell += c; }
-    else if (c === '"') q = true; else if (c === sep) { out[out.length - 1].push(cell); cell = ''; } else if (c === '\n') { out[out.length - 1].push(cell.replace(/\r$/, '')); cell = ''; out.push([]); } else cell += c;
-  }
-  if (cell || out[out.length - 1].length) out[out.length - 1].push(cell);
-  return out.filter((r) => r.some((x) => x.trim())).slice(0, n);
-}
 const GUESS: Record<string, RegExp> = { name: /^(full.?)?name|customer|contact$/i, phone: /phone|mobile|cell|number|whatsapp/i, email: /mail/i, organization: /company|organi[sz]ation/i, job_title: /title|position|job/i, city: /city|town/i, address: /address|street/i, alt_phone: /alt|second/i, phone_2: /(phone|mobile|cell|number).?2|second|alt|home|other/i, phone_3: /(phone|mobile|cell|number).?3|third|work|office/i, reason: /reason|why|note/i, id: /^(order.?)?(id|no|number|#)$/i, number: /number|name|order/i, state: /status|state|result/i, note: /remark|note|comment|reason/i, customer_name: /customer|name/i, amount: /amount|total|price/i, currency: /currency/i, items: /item|product/i, prefix: /prefix|code|dial/i, destination: /destination|country|name/i, per_minute: /rate|price|minute|cost/i, connect_fee: /fee|connect|setup/i, first_block: /first|initial|minimum|min/i, next_block: /next|increment|sub/i, direction: /direction/i };
 
 @Component({
@@ -25,7 +15,7 @@ const GUESS: Record<string, RegExp> = { name: /^(full.?)?name|customer|contact$/
     <sy-drawer [title]="title()" [width]="680" (close)="close.emit()">
       @if (done(); as d) { <div class="empty"><h3>{{ d['added'] ?? d['rows'] }} added</h3>@for (x of d['problems'] ?? []; track $index) { <p>{{ x }}</p> }<p>@if (d['updated']) { {{ d['updated'] }} were already there and got the new details. }@if (d['skipped']) { {{ d['skipped'] }} lines were left out because a value was missing or wrong, or because they were there already. }</p>@if (d['taken']) { <p class="note warn">{{ d['taken'] }} {{ d['taken'] === 1 ? 'customer belongs' : 'customers belong' }} to colleagues and stayed as they were. Ask them to share the contact with you.</p> }@if (d['erased']) { <p class="note warn">{{ d['erased'] }} {{ d['erased'] === 1 ? 'person was' : 'people were' }} left out, because they asked to be deleted.</p> }</div> }
       @else if (!head().length) {
-        <label class="drop" (dragover)="$event.preventDefault()" (drop)="$event.preventDefault(); read($event.dataTransfer?.files?.[0])"><sy-icon name="upload" [size]="26" /><b>Choose a CSV file or drop it here</b><span class="faint">Excel and Google Sheets can save as CSV. The first line needs the column names.</span><input type="file" accept=".csv,text/csv" #f (change)="read(f.files?.[0])"></label>
+        <label class="drop" (dragover)="$event.preventDefault()" (drop)="$event.preventDefault(); read($event.dataTransfer?.files?.[0])"><sy-icon name="upload" [size]="26" /><b>Choose an Excel or CSV file, or drop it here</b><span class="faint">The first line needs the column names.</span><input type="file" accept=".xlsx,.csv,.txt,text/csv" #f (change)="read(f.files?.[0])"></label>
       } @else {
         <div class="stack"><p class="muted">Check which column goes where.</p>
           @for (k of fields(); track k) { <div class="m"><label [for]="'m-' + k">{{ names()[k] || says[k] || words(k) }}</label><select class="in" [id]="'m-' + k" [ngModel]="map()[k] ?? ''" (ngModelChange)="put(k, $event)"><option value="">Not in the file</option>@for (h of head(); track $index) { <option [value]="h">{{ h }}</option> }</select><span class="faint cut">{{ sample(k) }}</span></div> }
@@ -45,12 +35,11 @@ export class Import {
   private api = inject(Api); private ui = inject(Ui); words = words;
   title = input('Import contacts'); path = input('/contacts/import'); fields = input(['name', 'phone', 'email', 'organization', 'job_title', 'city', 'address', 'alt_phone']); tagged = input(true); extra = input<Row>({}); need = input<string[]>([]);
   close = output<void>(); imported = output<void>();
-  head = signal<string[]>([]); rows = signal<string[][]>([]); map = signal<Row>({}); done = signal<Row | null>(null); busy = signal(false); error = signal(''); tag = ''; from = ''; agreed = signal<string[]>([]); offers = computed(() => this.path() === '/contacts/import' && this.api.mod('outreach|meta')); private csv = '';
+  head = signal<string[]>([]); rows = signal<string[][]>([]); map = signal<Row>({}); done = signal<Row | null>(null); busy = signal(false); error = signal(''); tag = ''; from = ''; agreed = signal<string[]>([]); offers = computed(() => this.path() === '/contacts/import' && this.api.mod('outreach|meta')); private csv = ''; private file = '';
   others = computed(() => this.head().filter((h) => h && !Object.values(this.map()).includes(h)));
   async read(f?: File) {
     if (!f) return;
-    if (f.size > 15e6) { this.ui.say('This file is larger than 15 MB. Split it first.', 'error'); return; }
-    this.csv = (await f.text()).replace(/^\uFEFF/, ''); const r = peek(this.csv); if (r.length < 2) { this.ui.say('This file has no lines to import.', 'error'); return; }
+    try { this.csv = (await readTable(this.api, f)).csv; } catch (e) { this.ui.say((e as Error).message, 'error'); return; } this.file = f.name; const r = peek(this.csv); if (r.length < 2) { this.ui.say('This file has no lines to import.', 'error'); return; }
     const used = new Set<string>(), m: Row = {}; for (const k of this.fields()) { const h = r[0].find((x) => !used.has(x) && GUESS[k]?.test(x.trim())); if (h) { m[k] = h.trim(); used.add(h); } }
     this.map.set(m); this.rows.set(r.slice(1)); this.head.set(r[0].map((x) => x.trim())); this.error.set('');
   }
@@ -58,5 +47,5 @@ export class Import {
   put(k: string, v: string) { this.map.update((m) => ({ ...m, [k]: v })); }
   tick(w: string) { this.agreed.update((l) => (l.includes(w) ? l.filter((x) => x !== w) : [...l, w])); }
   sample(k: string) { const i = this.head().indexOf(this.map()[k]); return i < 0 ? '' : this.rows().map((r) => r[i]).filter(Boolean).slice(0, 2).join(', '); }
-  async go() { this.busy.set(true); try { this.done.set((await this.api.post(this.path(), { csv: this.csv, map: this.map(), tag: this.tag, ...(this.agreed().length ? { agreed: this.agreed(), agreed_from: this.from } : {}), ...this.extra() })) ?? {}); this.imported.emit(); } catch (e) { this.error.set((e as Error).message); } this.busy.set(false); }
+  async go() { this.busy.set(true); try { this.done.set((await this.api.post(this.path(), { csv: this.csv, file: this.file, map: this.map(), tag: this.tag, ...(this.agreed().length ? { agreed: this.agreed(), agreed_from: this.from } : {}), ...this.extra() })) ?? {}); this.imported.emit(); } catch (e) { this.error.set((e as Error).message); } this.busy.set(false); }
 }

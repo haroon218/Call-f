@@ -11,10 +11,11 @@ import { Record_, SAYS } from './record';
 import { Cond, Filters } from './filters';
 import { Tel } from './tel';
 import { BULK, Bulk } from './bulk';
+import { ListFiles } from './listimport';
 
 /** A searchable, sortable list of one resource, with the add and edit form. */
 @Component({
-  selector: 'sy-table', imports: [Bulk, Icon, Drawer, Record_, Pick, Tel, Filters, FormsModule, NgTemplateOutlet, ...PIPES], changeDetection: ChangeDetectionStrategy.OnPush,
+  selector: 'sy-table', imports: [Bulk, Icon, ListFiles, Drawer, Record_, Pick, Tel, Filters, FormsModule, NgTemplateOutlet, ...PIPES], changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @let d = def();
     @if (d) {
@@ -29,6 +30,7 @@ import { BULK, Bulk } from './bulk';
         }
         @if (full()) { <button class="btn" [class.lit]="active()" [attr.aria-expanded]="panel()" (click)="panel.set(!panel()); panel() && !conds().length && begin()"><sy-icon name="filter" [size]="16" />Filter{{ active() ? ' (' + active() + ')' : '' }}</button><button class="btn quiet" aria-label="Choose columns" title="Choose columns" (click)="picking.set(true)"><sy-icon name="cols" [size]="16" /></button> }
         <span class="grow"></span>
+        @if (full() && own) { <sy-list-files [res]="res()" [query]="query()" (imported)="load()" /> }
         <ng-content select="[tools]" />
         @if (canAdd()) { <button class="btn main" (click)="add()"><sy-icon name="plus" [size]="16" />Add {{ d.one }}</button> }
       </header>

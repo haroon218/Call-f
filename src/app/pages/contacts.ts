@@ -11,7 +11,7 @@ import { KIT, Table } from '../kit';
   template: `
     <div class="page">
       <div class="head"><div><h1>Contacts<sy-sees k="contacts" /></h1><p>Everyone you talk to, with every call, message and order in one place.</p></div>
-        <div class="row wrap">@if (edit) { <button class="btn" (click)="dup()"><sy-icon name="users" [size]="16" />Find duplicates</button><button class="btn" (click)="imp.set(true)"><sy-icon name="upload" [size]="16" />Import</button> }<button class="btn" (click)="api.save('/contacts/export', 'contacts.csv')"><sy-icon name="download" [size]="16" />Export</button></div></div>
+        <div class="row wrap">@if (edit) { <button class="btn" (click)="dup()"><sy-icon name="users" [size]="16" />Find duplicates</button><button class="btn" (click)="imp.set(true)"><sy-icon name="upload" [size]="16" />Import</button> }</div></div>
       <sy-table res="contacts" [custom]="true" start="-created_at" [extra]="mine() ? { owner_id: 'me' } : {}" (opened)="router.navigate(['/contacts', $event['id']])" (changed)="$event['id'] && !$event['deleted'] && router.navigate(['/contacts', $event['id']])">
         <div tools class="seg"><button [class.on]="!mine()" (click)="mine.set(false)">Everyone</button><button [class.on]="mine()" (click)="mine.set(true)">Mine</button></div>
       </sy-table>
