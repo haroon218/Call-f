@@ -11,6 +11,7 @@ import { Live } from './core/live';
 import { Ui } from './core/ui';
 import { PIPES, Row, STATE, day, since, when } from './core/util';
 import { CallPanel } from './kit/callpanel';
+import { Device } from './core/device';
 import { Dialer } from './kit/dialer';
 
 const m = (group: string, l: [string, string, string, string][]): MenuItem[] => l.map(([key, label, icon, path]) => ({ key, label, icon, path, group }));
@@ -92,7 +93,7 @@ export class Search {
           }
         </div> }
     }`,
-  styles: `@media(max-width:480px){.pill .num{display:none}}:host{position:relative}.pill{display:flex;align-items:center;gap:8px;height:34px;padding:0 11px;border-radius:6px;font-weight:600;background:var(--away-bg)}.pill span{font-weight:500;opacity:.8}.free{background:var(--free-bg)}.ring{background:var(--ring-bg)}.busy{background:var(--busy-bg)}.wrapup{background:var(--wrap-bg)}.dot.free{background:var(--free)}.dot.ring{background:var(--ring)}.dot.busy{background:var(--busy)}.dot.wrapup{background:var(--wrap)}
+  styles: `@media(max-width:480px){.pill .num,.pill>sy-icon:last-child{display:none}}:host{position:relative}.pill{display:flex;align-items:center;gap:8px;height:34px;padding:0 11px;border-radius:6px;font-weight:600;background:var(--away-bg)}.pill span{font-weight:500;opacity:.8}.free{background:var(--free-bg)}.ring{background:var(--ring-bg)}.busy{background:var(--busy-bg)}.wrapup{background:var(--wrap-bg)}.dot.free{background:var(--free)}.dot.ring{background:var(--ring)}.dot.busy{background:var(--busy)}.dot.wrapup{background:var(--wrap)}
     .menu{position:absolute;z-index:50;right:0;top:44px;width:270px;padding:7px;background:var(--raised);border:1px solid var(--line);border-radius:8px;box-shadow:var(--pop);display:grid}.menu>button{display:flex;gap:10px;align-items:center;padding:8px 10px;border-radius:7px;text-align:left;font-weight:540}.menu>button:hover{background:var(--sunk)}small{color:var(--ink-3);margin-left:auto}.ph{display:flex;gap:9px;align-items:center;padding:6px 10px}.ph small{display:block}.q{display:flex;align-items:center;gap:10px;padding:6px 10px}.qh{padding:4px 10px;font-size:12px;font-weight:550;color:var(--ink-3)}hr{border:0;border-top:1px solid var(--line);margin:6px 0;width:100%}label{padding:5px 10px;font-size:12.500px;color:var(--ink-2);display:grid;gap:3px}`,
 })
 export class MeState {
@@ -134,12 +135,12 @@ export class MeState {
         @if (api.company() && !api.me()?.['client'] && !live.up()) { <span class="tag ring">Reconnecting</span> }
         @if (desk.usesPhone()) { @if (!onDesk()) { <button class="call" [class.on]="pad()" (click)="pad.set(!pad())" [disabled]="busy()" aria-label="Call a number" title="Call a number"><sy-icon name="phone" [size]="17" /></button> }<sy-me-state /> }<sy-ticket-clock /><sy-clock />
         @if (api.me()?.['talk']) { <a class="icon bell" routerLink="/team-chat" title="Team chat" [attr.aria-label]="'Team chat' + (badge('talk') ? ', ' + badge('talk') + ' not read' : '')"><sy-icon name="talk" [size]="18" />@if (badge('talk')) { <i></i> }</a> }
-        @if (!api.me()?.['client']) { <a class="icon bell" routerLink="/news" title="What is new" [attr.aria-label]="'What is new' + (fresh() ? ', ' + fresh() + ' not read' : '')"><sy-icon name="bell" [size]="18" />@if (fresh()) { <i></i> }</a> }
+        @if (!api.me()?.['client']) { <a class="icon bell" routerLink="/notices" title="Notices" [attr.aria-label]="'Notices' + (told() ? ', ' + told() + ' not read' : '')"><sy-icon name="bell" [size]="18" />@if (told()) { <i></i> }</a> }
         <div class="user" (focusout)="$event.relatedTarget && !u.contains($any($event.relatedTarget)) && menu.set(false)" #u>
           <button class="face" (click)="menu.set(!menu())" [attr.aria-expanded]="menu()" [attr.aria-label]="'Account of ' + api.me()?.['name']">{{ api.me()?.['name'] | initials }}</button>
           @if (menu()) { <div class="pop"><p><b>{{ api.me()?.['name'] }}</b><small class="cut">{{ api.me()?.['email'] }}</small></p>
             <div class="seg">@for (t of [['light','Light'],['dark','Dark'],['auto','Auto']]; track t[0]) { <button [class.on]="theme() === t[0]" (click)="api.theme(t[0])">{{ t[1] }}</button> }</div>
-            <a routerLink="/account" (click)="menu.set(false)"><sy-icon name="shield" [size]="16" />Password and security</a><button (click)="api.logout()"><sy-icon name="out" [size]="16" />Sign out</button></div> }
+            <a routerLink="/account" (click)="menu.set(false)"><sy-icon name="shield" [size]="16" />Password and security</a>@if (!api.me()?.['client']) { <a routerLink="/app-and-devices" (click)="menu.set(false)"><sy-icon name="sms" [size]="16" />App and devices</a><a routerLink="/news" (click)="menu.set(false)"><sy-icon name="star" [size]="16" />What is new</a> }<button (click)="api.logout()"><sy-icon name="out" [size]="16" />Sign out</button></div> }
         </div>
       </header>
       @if (closing()) { <div class="ban bad" role="alert"><span><b>You will be signed out in a moment,</b> because nothing happened for a while.</span><button class="stay" (click)="alive()">Stay signed in</button></div> }
@@ -178,6 +179,7 @@ export class MeState {
     .dock { position: fixed; right: 20px; bottom: 20px; z-index: 35; width: 352px; max-width: calc(100vw - 24px); display: grid; justify-items: end; } .dock sy-call, .dock sy-dialer { width: 100%; border-radius: 12px; box-shadow: var(--pop); animation: rise .18s; } .call { width: 36px; height: 36px; flex: none; border-radius: 6px; background: var(--accent); color: var(--accent-ink); display: grid; place-items: center; } .call:hover { filter: brightness(1.1); } .call:disabled { opacity: .4; } .call.on { background: var(--accent-soft); color: var(--accent); }
     .min { background: var(--raised); margin-bottom: 6px; box-shadow: var(--shadow); } .mini { display: flex; gap: 9px; align-items: center; height: 42px; padding: 0 16px; border-radius: 21px; background: var(--raised); box-shadow: var(--pop); font-weight: 600; }
     .burger { display: none; } .veil { position: fixed; inset: 0; background: rgb(10 18 38 / .5); z-index: 39; }
+    @media (max-width: 480px) { header { gap: 5px !important; padding-inline: 10px; } .call { width: 32px; } header .icon.bell { width: 28px; } }
     @media (max-width: 900px) { nav { position: fixed; inset: 0 auto 0 0; translate: -101%; transition: translate .18s; } nav.show { translate: 0; } .burger { display: grid; } .find span, .find kbd { display: none; } .find { width: 36px; } .where { display: none; } header { gap: 8px; } .strip { visibility: hidden; } .mods .fold { display: none; } .slim .menu { position: static; visibility: visible; translate: 0; opacity: 1; box-shadow: none; } }`,
 })
 export class Shell {
@@ -214,6 +216,10 @@ export class Shell {
   constructor() {
     this.router.events.subscribe((e) => { if (e instanceof NavigationEnd) { this.url.set(e.urlAfterRedirects); this.menu.set(false); this.picked.set(''); const p = this.parts().find((x) => !x.open && x.pages.some((y) => e.urlAfterRedirects.split('?')[0] === y.path)); if (p) this.unfold(p); } });
     this.live.on('notice', (n) => (n.talk && +n.talk === this.ui.room) || (n.kind !== 'error' && n.conversation_id && +n.conversation_id === this.ui.chat) || this.ui.say(n.text, n.kind === 'error' ? 'error' : 'info', n.ticket_id ? ['/tickets', n.ticket_id] : n.call_id ? ['/calls', n.call_id] : n.path ? [n.path] : undefined));
+    // A notice about what is on the screen is read already.
+    const told = () => { this.device.count(); }, seen0 = () => { const u = this.url(), l = [u.split('?')[0], u]; if (this.ui.chat) l.push('/inbox?open=' + this.ui.chat); if (this.device.unread() && !document.hidden) for (const path of new Set(l)) if (path.length > 8) this.api.post('/notices/seen', { path }).catch(() => 0); };
+    let t3: any; this.live.on('notices', () => { clearTimeout(t3); t3 = setTimeout(told, 400); dispatchEvent(new Event('sy-notices')); }); this.live.on('toast', (n) => this.ui.say(n.text, 'info', n.path ? [n.path.split('?')[0]] : undefined));
+    effect(() => { this.url(); if (this.device.unread()) { clearTimeout(this.t4); this.t4 = setTimeout(seen0, 900); } }); effect(() => { if (this.live.up()) told(); }); effect(() => { if (this.desk.typed() && !this.onDesk()) this.pad.set(true); });
     const count = () => this.api.can('inbox.view') && this.api.get('/inbox?size=1').then((r) => this.unread.set(r.unread.reduce((a: number, x: Row) => a + x['unread'], 0))).catch(() => 0);
     let t: any;
     this.live.on('inbox', () => { clearTimeout(t); t = setTimeout(count, 600); });
@@ -221,7 +227,7 @@ export class Shell {
     this.live.on('alert', soon); this.live.on('talk', soon); this.live.on('changed', (e) => ['plan', 'clock'].includes(e['res']) && soon());
     effect(() => { if (this.live.up()) { count(); todo(); } });
     const plat = () => this.api.me()?.['super'] && !this.api.company() && this.api.get('/platform/todo').then((r) => this.todo.set(r)).catch(() => 0);
-    plat(); this.loadNews(); const every = setInterval(() => { plat(); this.loadNews(); }, 120000), seen = () => this.loadNews(); addEventListener('sy-news-seen', seen); addEventListener('sy-todo', plat);
+    plat(); this.loadNews(); if (!this.api.company()) told(); const every = setInterval(() => { plat(); this.loadNews(); if (!this.api.company()) told(); }, 120000), seen = () => this.loadNews(); addEventListener('sy-news-seen', seen); addEventListener('sy-todo', plat);
     inject(DestroyRef).onDestroy(() => { clearInterval(every); removeEventListener('sy-news-seen', seen); removeEventListener('sy-todo', plat); });
     this.live.on('news', () => this.loadNews()); this.live.on('changed', (e) => e['res'] === 'invoices' && soon());
     // Nobody works here any more: sign out. What happens in another tab counts too, and so does a call.
@@ -241,6 +247,7 @@ export class Shell {
   alive() { this.last = Date.now(); localStorage.setItem('sy.seen', String(this.last)); this.closing.set(false); }
   /** The day until which the second step has to be there. */
   twoBy = computed(() => { const m = this.api.me(), d = m?.['two_step_by']; return !d || m!['totp'] ? '' : new Date(d).getTime() - Date.now() < 86400000 ? 'today' : 'before ' + day(d); });
+  private device = inject(Device); private t4: any; told = computed(() => this.device.unread() + this.fresh());
   fresh = computed(() => this.news().filter((n) => !n['seen']).length); banners = computed(() => this.news().filter((n) => n['banner'] && !n['closed']).slice(0, 2));
   note = computed<Row | null>(() => (this.api.me()?.['closed'] || this.url().startsWith('/your-plan') ? null : this.todo()['account'] ?? null));
   say = (n: Row) => (n['kind'] === 'late' ? `Invoice ${n['what']} was due on ${day(n['on'])}.` + (n['closes'] ? ` The panel closes on ${day(n['closes'])}.` : '') : n['kind'] === 'ends' ? `Your account ends on ${day(n['on'])}.` : `Your free time ends on ${day(n['on'])}.`);

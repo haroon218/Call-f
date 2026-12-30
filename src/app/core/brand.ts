@@ -11,6 +11,7 @@ function dress() {
   const b = brand(), st = document.documentElement.style, a = b['accent'];
   const v: Record<string, string> = a ? { '--accent': `light-dark(${a.light}, ${a.dark})`, '--accent-ink': 'light-dark(#ffffff, #10131c)', '--accent-soft': `light-dark(${a.soft_light}, ${a.soft_dark})`, '--rail': `light-dark(${a.rail}, color-mix(in oklab, ${a.rail}, #000 35%))`, '--rail-on': a.rail_on } : {};
   for (const k of ['--accent', '--accent-ink', '--accent-soft', '--rail', '--rail-on']) if (v[k]) st.setProperty(k, v[k]); else st.removeProperty(k);
+  document.querySelector<HTMLLinkElement>('link[rel=apple-touch-icon]')?.setAttribute('href', b['icon'] || '/icons/app-192.png');
   const l = document.querySelector<HTMLLinkElement>('link[rel=icon]'); if (l) { l.href = b['icon'] || 'favicon.svg'; if (b['icon']) l.removeAttribute('type'); else l.type = 'image/svg+xml'; }
 }
 export async function loadBrand() { try { const r = await fetch('/api/brand'); if (r.ok) site.set({ ...USUAL, ...(await r.json()) }); } catch { /* the usual look */ } dress(); }

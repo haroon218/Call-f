@@ -44,6 +44,8 @@ export class Desk {
     w = window.open(l['url'], '_blank') ?? undefined; if (!w) return false; this.windows.set(l['id'], w); return true;
   }
 
+  /** A number that came from outside, for the keypad. */
+  typed = signal('');
   constructor() {
     effect(() => {
       if (!this.live.up()) return;

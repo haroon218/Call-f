@@ -70,6 +70,7 @@
 
 @layer kit {
   .btn { display: inline-flex; align-items: center; justify-content: center; gap: 7px; height: 34px; padding: 0 13px; border-radius: 6px; border: 1px solid var(--edge); background: var(--surface); font-weight: 560; white-space: nowrap; transition: background .12s, border-color .12s; }
+  a.btn { color: var(--ink); }
   .btn:hover:not(:disabled) { background: var(--sunk); text-decoration: none; }
   .btn.main { background: var(--accent); border-color: transparent; color: var(--accent-ink); }
   .btn.main:hover:not(:disabled) { background: color-mix(in oklab, var(--accent), var(--ink) 14%); }

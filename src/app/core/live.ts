@@ -16,6 +16,9 @@ export class Live {
   constructor() {
     effect(() => { const on = !!this.api.company() && !this.api.me()?.['client']; if (on) this.open(); else this.close(); });
     addEventListener('online', () => this.open());
+    // The server sends notices to other devices only while nobody looks here.
+    const act = () => { const was = this.looks(); this.last = Date.now(); if (!was) this.look(); }; for (const e of ['pointerdown', 'pointermove', 'keydown', 'wheel', 'touchstart']) addEventListener(e, act, { passive: true });
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) this.last = Date.now(); this.look(); }); setInterval(() => this.look(), 40000);
   }
   on(type: string, fn: Fn, ref: DestroyRef | null = null) {
     let s = this.fns.get(type);
@@ -32,13 +35,16 @@ export class Live {
     ref.onDestroy(() => clearTimeout(t));
   }
   private close() { clearTimeout(this.timer); const w = this.ws; this.ws = undefined; w?.close(); this.up.set(false); }
+  private last = Date.now();
+  private looks = () => !document.hidden && Date.now() - this.last < 240000;
+  private look() { if (this.up()) this.ws?.send(JSON.stringify({ seen: this.looks() })); }
   private open() {
     if (this.ws || !this.api.token) return;
     const w = (this.ws = new WebSocket(location.origin.replace(/^http/, 'ws') + '/api/ws'));
     w.onopen = () => w.send(JSON.stringify({ token: this.api.token, company: this.api.acting() ? String(this.api.acting()) : '' }));
     w.onmessage = (m) => {
       const e = JSON.parse(m.data);
-      if (e.type === 'hello') { this.up.set(true); this.wait = 500; }
+      if (e.type === 'hello') { this.up.set(true); this.wait = 500; this.look(); }
       this.fns.get(e.type)?.forEach((f) => f(e.data));
     };
     w.onclose = async () => {

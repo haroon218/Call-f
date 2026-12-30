@@ -75,7 +75,8 @@ export class Dialer {
   });
   other = (c: Row) => (c['direction'] === 'inbound' ? c['from_number'] : c['to_number']);
   private t: any; private n = 0;
-  constructor() { inject(DestroyRef).onDestroy(() => clearTimeout(this.t)); effect(() => { if (this.view() === 'people') untracked(() => this.load()); }); inject(Live); }
+  constructor() {
+    effect(() => { const n = this.desk.typed(); if (n) untracked(() => { this.view.set('keys'); this.type(n); this.desk.typed.set(''); }); }); inject(DestroyRef).onDestroy(() => clearTimeout(this.t)); effect(() => { if (this.view() === 'people') untracked(() => this.load()); }); inject(Live); }
   load() { this.api.get('/desk/directory').then((d) => this.dir.set(d)).catch(() => 0); }
   open(v: string) { this.view.set(v); this.draft.set({}); this.error.set(''); if (v === 'recent' || v === 'later') this.desk.refresh(); }
   type(v: string) {

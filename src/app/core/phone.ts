@@ -20,6 +20,8 @@ export class Phone {
   mic = signal(localStorage.getItem('sy.mic') || '');
   speaker = signal(localStorage.getItem('sy.speaker') || '');
   volume = signal(Number(localStorage.getItem('sy.ring') ?? 0.5));
+  /** The call somebody took on the lock screen: it is answered as soon as it arrives here. */
+  private want = { id: 0, till: 0 };
   usable = computed(() => ['ready', 'desk'].includes(this.status()));
 
   private ua?: UserAgent;
@@ -105,14 +107,17 @@ export class Phone {
     // Set by our own server when the agent asked for this call.
     if (head('X-Auto-Answer') || head('X-Monitor')) { this.answer(); return; }
     const from = i.remoteIdentity.displayName || i.remoteIdentity.uri.user || '';
-    this.ringing.set({ from, id: Number(head('X-Call-Id')) || 0 });
+    const id = Number(head('X-Call-Id')) || 0;
+    this.ringing.set({ from, id });
+    if (id && id === this.want.id && Date.now() < this.want.till) { this.want.id = 0; this.answer(); return; }
     this.ring();
-    if (document.hidden && 'Notification' in window && Notification.permission === 'granted') {
+    if (document.hidden && !localStorage.getItem('sy.device') && 'Notification' in window && Notification.permission === 'granted') {
       const n = new Notification('Incoming call', { body: from, tag: 'call' });
       n.onclick = () => { window.focus(); n.close(); };
     }
   }
 
+  take(id: number) { if (this.ringing()?.id === id) { this.answer(); return; } this.want = { id, till: Date.now() + 45000 }; if (this.status() === 'elsewhere') this.start(true); else if (this.status() === 'failed') { this.wait = 1000; this.connect(); } }
   async answer() {
     const i = this.inv;
     if (!i) return;
