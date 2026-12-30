@@ -4,7 +4,7 @@ import { Ui } from '../core/ui';
 import { Row } from '../core/util';
 import { Cond, KIT } from '../kit';
 
-export const HOW: Row = { preview: 'The agent looks first', progressive: 'One call for each free agent', power: 'A fixed number of calls for each agent', predictive: 'Adjusts itself', broadcast: 'Plays a call flow, without agents' };
+export const HOW: Row = { preview: 'The agent looks first', progressive: 'One call for each free agent', power: 'A fixed number of calls for each agent', predictive: 'Adjusts itself', broadcast: 'Plays a call flow, without agents', ai: 'An AI agent talks with each person' };
 
 /** How far a list or a campaign is. */
 @Component({

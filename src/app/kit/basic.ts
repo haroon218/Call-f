@@ -125,7 +125,7 @@ export class Words {
   key(e: KeyboardEvent, i: HTMLInputElement) { if (e.key === 'Enter' || (e.key === ',' && i.value.trim())) { e.preventDefault(); this.add(i); } else if (e.key === 'Backspace' && !i.value) this.drop(this.list().length - 1); }
 }
 
-export interface Col { key: string; label: string; kind?: 'text' | 'num' | 'enum' | 'ref' | 'long'; options?: [string, string][]; ref?: string; width?: string; hint?: string; below?: boolean; if?: (r: Row) => boolean; }
+export interface Col { key: string; label: string; kind?: 'text' | 'num' | 'enum' | 'ref' | 'long'; options?: [string, string][]; ref?: string; width?: string; hint?: string; below?: boolean; head?: boolean; if?: (r: Row) => boolean; }
 
 /** A small table that people edit row by row. */
 @Component({
@@ -135,7 +135,7 @@ export interface Col { key: string; label: string; kind?: 'text' | 'num' | 'enum
     @for (r of list(); track $index; let n = $index) {
       <div class="r" [class.two]="wide()" [style.grid-template-columns]="grid()">
         @for (c of cols(); track c.key) {
-          @if (c.if && !c.if(r)) { <span></span> }
+          @if (c.if && !c.if(r)) { @if (!c.below) { <span></span> } }
           @else if (c.kind === 'enum') { <select class="in" [attr.aria-label]="c.label" [ngModel]="r[c.key]" (ngModelChange)="set(n, c.key, $event)">@for (o of c.options; track o[0]) { <option [ngValue]="o[0]">{{ o[1] }}</option> }</select> }
           @else if (c.kind === 'ref') { <sy-pick [ref]="c.ref!" [label]="c.label" [placeholder]="c.label" [value]="r[c.key]" (valueChange)="set(n, c.key, $event)" /> }
           @else if (c.below) { <input class="in bl" [attr.aria-label]="c.label" [placeholder]="c.hint ?? c.label" [ngModel]="r[c.key]" (ngModelChange)="set(n, c.key, $event)"> }
@@ -153,7 +153,7 @@ export class Rows {
   blank = input<Row>({});
   addLabel = input('Add');
   list = computed<Row[]>(() => this.value() ?? []);
-  heads = computed(() => this.cols().some((c) => c.kind === 'num'));
+  heads = computed(() => this.cols().some((c) => c.kind === 'num' || c.head));
   grid = computed(() => this.cols().filter((c) => !c.below).map((c) => c.width ?? 'minmax(0,1fr)').join(' ') + ' 34px');
   wide = computed(() => this.cols().some((c) => c.below));
   set(n: number, k: string, v: any) { this.value.set(this.list().map((r, i) => (i === n ? { ...r, [k]: v } : r))); }
