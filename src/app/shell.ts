@@ -14,6 +14,7 @@ import { CallPanel } from './kit/callpanel';
 import { Device } from './core/device';
 import { Dialer } from './kit/dialer';
 
+const OWN: Row = { organizations: 'companies', quotes: 'quotes', bills: 'customer-invoices', papers: 'documents' }; // search results with a page of their own
 const m = (group: string, l: [string, string, string, string][]): MenuItem[] => l.map(([key, label, icon, path]) => ({ key, label, icon, path, group }));
 const PLATFORM: MenuItem[] = [
   ...m('Companies', [['p-home', 'Overview', 'home', '/platform'], ['p-co', 'Companies', 'building', '/platform/companies'], ['p-plans', 'Plans', 'box', '/platform/plans'], ['p-signups', 'Sign-ups', 'users', '/platform/sign-ups'], ['p-signup-set', 'Sign-up settings', 'gear', '/platform/sign-up-settings'], ['p-news', 'Announcements', 'bell', '/platform/announcements'], ['p-brand', 'Brand', 'star', '/platform/brand']]),
@@ -50,7 +51,7 @@ export class Search {
   private t: any; private n = 0;
   show() { this.d().nativeElement.showModal(); this.on.set(true); this.i().nativeElement.value = ''; this.find(''); }
   hide() { this.d().nativeElement.close(); }
-  icon = (t: string) => ({ contact: 'users', deal: 'columns', ticket: 'ticket', call: 'history', order: 'bag', page: 'right', dial: 'phone' } as Row)[t] ?? this.api.schema()?.resources[t]?.type?.icon ?? 'right';
+  icon = (t: string) => ({ contact: 'users', deal: 'columns', ticket: 'ticket', call: 'history', order: 'bag', page: 'right', dial: 'phone', organizations: 'building', quotes: 'file', bills: 'file', papers: 'clipboard' } as Row)[t] ?? this.api.schema()?.resources[t]?.type?.icon ?? 'right';
   find(v: string) {
     this.q.set(v); clearTimeout(this.t); const n = ++this.n;
     const pages = (this.api.me()?.['menu'] ?? []).filter((m: Row) => !v || (m['label'] + ' ' + m['group'] + ' ' + (m['part'] ?? '')).toLowerCase().includes(v.toLowerCase())).slice(0, v ? 6 : 8).map((m: Row) => ({ type: 'page', label: m['label'], hint: m['group'] + (m['part'] ? ', ' + m['part'] : ''), path: m['path'] }));
@@ -66,6 +67,7 @@ export class Search {
     else if (r['type'] === 'page') this.router.navigateByUrl(r['path']);
     else if (r['type'].startsWith('x_')) this.router.navigate(['/records', r['type'], r['id']]);
     else if (r['type'] === 'contact' || r['type'] === 'ticket') this.router.navigate(['/' + r['type'] + 's', r['id']]);
+    else if (OWN[r['type']]) this.router.navigate(['/' + OWN[r['type']], r['id']]);
     else this.router.navigate(['/' + ({ deal: 'deals', call: 'calls', order: 'orders' } as Row)[r['type']]], { queryParams: { open: r['id'] } });
   }
 }

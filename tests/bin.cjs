@@ -11,6 +11,7 @@ T.undo = async (a) => {
   ok('one click and it is there again', await near(z, async () => (await z.locator('td', { hasText: 'Undo ' + X }).count()) > 0)); ok('an agent has no page for it', (await z.locator('a[href="/recycle-bin"]').count()) === 0); await z.close();
 };
 T.page = async (a) => {
+  sql('DELETE FROM bin WHERE company_id=1'); // what other suites left there
   const l = []; for (const n of ['Sadia', 'Imran', 'Nida']) l.push((await make(a, `${n} Bin ${X}`)).id); await api(a, 'POST', '/r/notes', { contact_id: l[0], body: 'Wants the blue sofa' }); await api(a, 'POST', '/r/tasks', { contact_id: l[0], title: 'Send samples' }); await api(a, 'POST', '/r/contacts/bulk', { ids: l, delete: true });
   const t = +sql("SELECT id FROM tasks WHERE company_id=1 ORDER BY id LIMIT 1"); await api(a, 'DELETE', '/r/tasks/' + t);
   await a.go('/recycle-bin'); await a.getByText('Sadia Bin ' + X).waitFor(); ok('the menu has it below “Data of customers”', (await a.locator('a[href="/recycle-bin"]').count()) > 0); await a.shot('98-bin');

@@ -9,7 +9,7 @@ const DAYS: [number, string][] = [[0, 'Delete at once'], [7, '7 days'], [14, '14
 /** Words for what went along. Everything else is counted together. */
 const PARTS: Record<string, string> = {
   notes: 'Notes', tasks: 'Tasks', ticket_items: 'Messages and history', media_files: 'Files', record_files: 'Files', deals: 'Deals', contacts: 'Contacts', tickets: 'Tickets', calls: 'Calls', orders: 'Orders', conversations: 'Chats', emails: 'Emails', sms: 'SMS',
-  payments: 'Payments', parcels: 'Parcels', quotes: 'Quotes', bills: 'Invoices', meetings: 'Meetings', deal_moves: 'Steps of the deal', quote_events: 'History', quote_versions: 'Older versions', visitors: 'Website visits', carts: 'Carts', consents: 'Consents',
+  payments: 'Payments', parcels: 'Parcels', quotes: 'Quotes', bills: 'Invoices', meetings: 'Meetings', deal_moves: 'Steps of the deal', quote_events: 'History', paper_people: 'People who sign', paper_log: 'History', paper_looks: 'Visits', papers: 'Documents', quote_versions: 'Older versions', visitors: 'Website visits', carts: 'Carts', consents: 'Consents',
   topic_choices: 'Choices of topics', reward_moves: 'Points', reward_members: 'Membership', survey_answers: 'Answers', campaign_contacts: 'Numbers to call', record_log: 'History', records: 'Records', campaigns: 'Campaigns', messages: 'Messages', bill_plans: 'Repeating invoices',
   sequence_people: 'Series they are in', outreach_people: 'People it went to', shop_items: 'Products', chat_products: 'Products', chat_orders: 'Chat orders', flow_versions: 'Older versions', help_notes: 'Notes of readers', bill_events: 'History',
 };

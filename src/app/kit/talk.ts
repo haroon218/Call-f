@@ -8,8 +8,8 @@ import { Ui } from '../core/ui';
 import { PIPES, Row, wayTo } from '../core/util';
 import { Drawer } from './basic';
 
-export const KIND: Row = { contacts: 'Contact', organizations: 'Company', deals: 'Deal', quotes: 'Quote', bills: 'Invoice', tickets: 'Ticket', calls: 'Call', conversations: 'Chat', orders: 'Order', chat_orders: 'Order' };
-export const KIND_ICON: Row = { contacts: 'user', organizations: 'building', deals: 'columns', quotes: 'file', bills: 'file', tickets: 'ticket', calls: 'phone', conversations: 'inbox', orders: 'bag', chat_orders: 'bag' };
+export const KIND: Row = { contacts: 'Contact', organizations: 'Company', deals: 'Deal', quotes: 'Quote', papers: 'Document', bills: 'Invoice', tickets: 'Ticket', calls: 'Call', conversations: 'Chat', orders: 'Order', chat_orders: 'Order' };
+export const KIND_ICON: Row = { contacts: 'user', organizations: 'building', deals: 'columns', quotes: 'file', papers: 'clipboard', bills: 'file', tickets: 'ticket', calls: 'phone', conversations: 'inbox', orders: 'bag', chat_orders: 'bag' };
 /** What a colleague does right now, in words and with a colour. */
 export function being(p: Row): [string, string] {
   if (p['away']) return ['On leave', 'away'];
