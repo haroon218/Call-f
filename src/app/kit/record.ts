@@ -10,6 +10,7 @@ import { Many } from './many';
 import { PhoneKeys } from './phonekeys';
 import { SpecialDays } from './specialdays';
 
+const EARNS: Record<string, string> = { deal_won: 'crm', bill_sent: 'crm', bill_paid: 'crm', meeting_held: 'crm', order_confirmed: 'robocall', order_delivered: 'robocall', chat_sale: 'meta|webchat', call_success: 'calls|dialer' };
 const RESULTS: [string, string][] = [['busy', 'Busy'], ['no_answer', 'No answer'], ['machine', 'Answering machine'], ['failed', 'Failed'], ['abandoned', 'Hung up in the queue'], ['hung_up', 'Hung up without a word']];
 export const OPS: [string, string][] = [['eq', 'is'], ['ne', 'is not'], ['contains', 'contains'], ['starts', 'starts with'], ['gt', 'is more than'], ['lt', 'is less than'], ['set', 'has a value'], ['empty', 'is empty']];
 
@@ -37,6 +38,8 @@ const JSONS: Record<string, { as: 'rows' | 'pairs' | 'words' | 'week' | 'conds' 
     { key: 'need', label: 'How important', kind: 'enum', width: '112px', options: [[false as any, 'If it fits'], [true as any, 'Needed']] }, { key: 'into', label: 'Save into the contact', head: true, kind: 'enum', width: '150px', options: [] }, { key: 'options', label: 'Choices', hint: 'The choices, with commas: 1 to 2, 3 to 5, more', below: true, if: (r) => r['kind'] === 'choice' }] },
   'campaigns.tries': { as: 'pairs', numeric: true, names: RESULTS, labels: ['Result', 'Most calls'], add: 'Add limit' },
   'campaigns.recycle': { as: 'pairs', numeric: true, names: RESULTS, labels: ['Result', 'Minutes'], add: 'Add rule' },
+  'comm_plans.steps': { as: 'rows', add: 'Add step', blank: { from: null, rate: null }, cols: [{ key: 'from', label: 'From', kind: 'num' }, { key: 'rate', label: 'New rate', kind: 'num' }] },
+  'comm_plans.goals': { as: 'rows', add: 'Add person', blank: { user_id: null, goal: null }, cols: [{ key: 'user_id', label: 'Person', kind: 'ref', ref: 'users' }, { key: 'goal', label: 'Goal', kind: 'num', width: '130px' }] },
   'users.skills': { as: 'pairs', numeric: true, labels: ['Skill', 'Level 1 to 5'], add: 'Add skill' },
   'organizations.custom': { as: 'pairs', labels: ['Name', 'Value'], add: 'Add field' }, 'deals.custom': { as: 'pairs', labels: ['Name', 'Value'], add: 'Add field' }, 'tickets.custom': { as: 'pairs', labels: ['Name', 'Value'], add: 'Add field' },
   'contacts.custom': { as: 'pairs', labels: ['Name', 'Value'], add: 'Add field' },
@@ -47,6 +50,7 @@ const JSONS: Record<string, { as: 'rows' | 'pairs' | 'words' | 'week' | 'conds' 
 export const MODULES: Record<string, string> = { crm: 'CRM', calls: 'Call centre', telephony: 'Phone system', flows: 'Call flows', dialer: 'Auto dialer', robocall: 'Order confirmation', meta: 'Meta channels', outreach: 'Email, SMS and robo calls', ai: 'AI assistant', reports: 'Call history and quality' };
 const INVOICE = { draft: 'Draft', open: 'Not paid', paid: 'Paid', void: 'Cancelled', returned: 'Given back' }, FOR = { plan: 'Plan', change: 'Change of the plan', topup: 'Balance', own: 'Other' };
 export const SAYS: Record<string, Record<string, string>> = {
+  'comm_plans.what': { deal_won: 'Deals they win', bill_sent: 'Invoices they send', bill_paid: 'Money that arrives for their invoices', order_confirmed: 'Orders they confirm', order_delivered: 'Orders they confirm, when they are delivered', chat_sale: 'Orders in their chats', call_success: 'Calls that end with a success', meeting_held: 'Meetings that take place' }, 'comm_plans.pay': { percent: 'A percentage of the amount', fixed: 'A fixed amount for each one' }, 'comm_plans.step_by': { amount: 'The amount', count: 'The number', goal: 'How much of the goal is reached, in percent' }, 'comm_plans.every': { month: 'Month', quarter: 'Quarter', year: 'Year' },
   'visitors.way': { direct: 'Typed the address', ads: 'Ads', social: 'Social media', ai: 'AI answers', link: 'Other website', campaign: 'Own campaign' }, 'carts.status': { open: 'Still open', left: 'Left behind', empty: 'Emptied' },
   'web_forms.ask_ways': { email: 'Email', sms: 'SMS', whatsapp: 'WhatsApp' },
   'custom_fields.kind': { text: 'Text', long: 'Long text', number: 'Number or amount', yes_no: 'Yes or no', choice: 'One of a list', choices: 'Several of a list', link: 'Web address', person: 'Person of your team', record: 'Link to another record', sum: 'Worked out from other fields' },
@@ -73,6 +77,7 @@ export const SAYS: Record<string, Record<string, string>> = {
 };
 /** Headings inside long forms, above the field that they stand for. */
 const HEADS: Record<string, string> = {
+  'comm_plans.everybody': 'Who', 'comm_plans.pay': 'How much', 'comm_plans.steps': 'More for more', 'comm_plans.most': 'Limits and time',
   'queues.strategy': 'Who gets the call', 'queues.welcome_audio_id': 'What callers hear', 'queues.max_wait_seconds': 'Limits', 'queues.wrapup_seconds': 'For the agent', 'queues.sla_seconds': 'Goals and warnings',
   'risk_signs.points': 'Then', 'order_offers.item': 'The product', 'order_offers.text': 'In the call', 'robocall_templates.address_text': 'When the address is asked for',
   'campaigns.window_start': 'When', 'campaigns.agent_id': 'What the AI does', 'campaigns.lead_order': 'Order', 'campaigns.max_attempts': 'How often', 'campaigns.caller_id': 'The call', 'dial_rules.max_per_day': 'How often, 0 means no limit', 'dial_lists.expires_on': 'Different from the campaign',
@@ -141,7 +146,7 @@ export class FieldInput {
   /** Where a call can go: only to what this company has. */
   /** Fields of a contact that an answer can fill. */
   private into = computed<[string, string][]>(() => [['', 'Only here'], ...(this.api.def('contacts')?.fields ?? []).filter((f) => (f.own ? !['person', 'record', 'sum'].includes(f.own) : ['email', 'city', 'organization', 'address', 'job_title'].includes(f.name))).map((f) => [f.name, f.label] as [string, string])]);
-  kinds = computed(() => { const f = this.field(), all = f.enum ?? []; if (this.res() === 'campaigns' && f.name === 'mode') return all.filter((o) => o !== 'ai' || o === this.value() || this.api.mod('ai')); return /^(dest|else)_type$/.test(f.name) ? all.filter((o) => o === this.value() || !GOES[o] || this.api.has(GOES[o])) : this.res() === 'alert_rules' && f.name === 'what' ? all.filter((o) => o === this.value() || this.api.mod(ALERTS[o] ?? 'calls')) : all; });
+  kinds = computed(() => { const f = this.field(), all = f.enum ?? []; if (this.res() === 'campaigns' && f.name === 'mode') return all.filter((o) => o !== 'ai' || o === this.value() || this.api.mod('ai')); return /^(dest|else)_type$/.test(f.name) ? all.filter((o) => o === this.value() || !GOES[o] || this.api.has(GOES[o])) : this.res() === 'alert_rules' && f.name === 'what' ? all.filter((o) => o === this.value() || this.api.mod(ALERTS[o] ?? 'calls')) : this.res() === 'comm_plans' && f.name === 'what' ? all.filter((o) => o === this.value() || this.api.mod(EARNS[o])) : all; });
   badJson = signal(false);
   private typedText = signal<string | null>(null);
   raw = computed(() => this.typedText() ?? JSON.stringify(this.value() ?? null, null, 2));
