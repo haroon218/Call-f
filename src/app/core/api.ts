@@ -66,6 +66,8 @@ export class Api {
       const e = (await r.json().catch(() => null))?.error;
       // The rules of the company changed while somebody was working: the sign-in page explains it.
       if (!path.startsWith('/auth/') && this.me() && (e?.code === 'network' || (e?.code === 'two_step_needed' && !this.me()!['must_two_step']))) location.assign('/login' + (e.code === 'network' ? '?sign=network' : ''));
+      // The company ended the visit, or its time is over.
+      if (e?.code === 'need_access' && this.acting() && this.me()?.['company']) { const c = this.acting(); this.leave(); location.assign('/platform/companies/' + c); }
       throw new ApiError(r.status, e?.code ?? 'error', e?.message ?? 'Something went wrong. Try again.', e?.field ?? '');
     }
     return r;

@@ -18,6 +18,7 @@ const OWN: Row = { organizations: 'companies', quotes: 'quotes', bills: 'custome
 const m = (group: string, l: [string, string, string, string][]): MenuItem[] => l.map(([key, label, icon, path]) => ({ key, label, icon, path, group }));
 const PLATFORM: MenuItem[] = [
   ...m('Companies', [['p-home', 'Overview', 'home', '/platform'], ['p-co', 'Companies', 'building', '/platform/companies'], ['p-plans', 'Plans', 'box', '/platform/plans'], ['p-signups', 'Sign-ups', 'users', '/platform/sign-ups'], ['p-signup-set', 'Sign-up settings', 'gear', '/platform/sign-up-settings'], ['p-news', 'Announcements', 'bell', '/platform/announcements'], ['p-brand', 'Brand', 'star', '/platform/brand']]),
+  ...m('Help', [['p-help', 'Help requests', 'chat', '/platform/help-requests'], ['p-help-rep', 'Help report', 'chart', '/platform/help-report'], ['p-help-set', 'Help settings', 'gear', '/platform/help-settings']]),
   ...m('Billing', [['p-inv', 'Invoices', 'file', '/platform/invoices'], ['p-subs', 'Subscriptions', 'refresh', '/platform/subscriptions'], ['p-paid', 'Payments received', 'check', '/platform/payments-received'], ['p-ways', 'Ways to be paid', 'card', '/platform/ways-to-be-paid'], ['p-inv-set', 'Invoice settings', 'gear', '/platform/invoice-settings'], ['p-revenue', 'Revenue report', 'chart', '/platform/revenue']]),
   ...m('Call costs', [['p-profit', 'Profit', 'chart', '/platform/profit'], ['p-bal', 'Balances', 'card', '/platform/balances'], ['p-prices', 'Price lists', 'tag', '/platform/prices'], ['p-cur', 'Currencies', 'globe', '/platform/currencies']]),
   ...m('AI', [['p-ai', 'AI settings', 'gear', '/platform/ai'], ['p-ai-svc', 'AI services', 'plug', '/platform/ai-services'], ['p-ai-co', 'AI by company', 'building', '/platform/ai-companies']]),
@@ -31,7 +32,7 @@ const PORTAL: MenuItem[] = m('Order confirmation', [['c-orders', 'Orders', 'bag'
 /** The icon and the short word of each module in the first column. */
 const MODULE: Record<string, [string, string]> = {
   Work: ['home', 'Work'], 'Call centre': ['headset', 'Calls'], 'Phone system': ['phone', 'Phones'], 'Auto dialer': ['broadcast', 'Dialer'], Orders: ['bag', 'Orders'], 'Order confirmation': ['bag', 'Orders'], Sales: ['columns', 'Sales'], Support: ['ticket', 'Support'], Messages: ['chat', 'Messages'], Marketing: ['send', 'Marketing'], Team: ['users', 'Team'], Reports: ['chart', 'Reports'], Settings: ['gear', 'Settings'], Records: ['box', 'Records'], Email: ['mail', 'Email'],
-  Companies: ['building', 'Companies'], SMS: ['chat', 'SMS'], Billing: ['file', 'Billing'], 'Call costs': ['card', 'Costs'], 'Phone network': ['phone', 'Network'], AI: ['star', 'AI'], Security: ['shield', 'Security'],
+  Help: ['help', 'Help'], Companies: ['building', 'Companies'], SMS: ['chat', 'SMS'], Billing: ['file', 'Billing'], 'Call costs': ['card', 'Costs'], 'Phone network': ['phone', 'Network'], AI: ['star', 'AI'], Security: ['shield', 'Security'],
 };
 
 /** Jump to a contact, deal, call or page. */
@@ -125,7 +126,7 @@ export class MeState {
     </nav>
     @if (drawer()) { <div class="veil" (click)="drawer.set(false)"></div> }
     <div class="main">
-      @if (api.acting()) { <div class="acting">You are working inside {{ api.company()?.['name'] }} as platform administrator. <button (click)="back()">Back to the platform</button></div> }
+      @if (api.acting()) { <div class="acting">You are {{ api.me()?.['guest']?.level === 'look' ? 'looking into' : 'working inside' }} {{ api.company()?.['name'] }} as platform administrator{{ api.me()?.['guest']?.until ? ', until ' + clock(api.me()!['guest'].until) : '' }}.{{ api.me()?.['guest']?.level === 'look' ? ' You cannot change anything.' : '' }} <button (click)="back()">Back to the platform</button></div> }
       <header>
         <button class="icon burger" (click)="drawer.set(true)" aria-label="Menu"><sy-icon name="menu" /></button>
         @if (api.company() && !api.me()?.['client']) { <span class="where">{{ api.company()?.['name'] }}@if (here()) { <i>/</i>{{ here() }} }</span><button class="find" (click)="search.show()"><sy-icon name="search" [size]="16" /><span>{{ desk.usesPhone() ? 'Search or call' : 'Search' }}</span><kbd>Ctrl K</kbd></button> }
@@ -226,7 +227,7 @@ export class Shell {
     let t: any;
     this.live.on('inbox', () => { clearTimeout(t); t = setTimeout(count, 600); });
     const todo = () => this.api.me()?.['company'] && !this.api.me()?.['client'] && this.api.get('/badges').then((r) => this.todo.set(r)).catch(() => 0); let t2: any; const soon = () => { clearTimeout(t2); t2 = setTimeout(todo, 700); };
-    this.live.on('alert', soon); this.live.on('talk', soon); this.live.on('changed', (e) => ['plan', 'clock'].includes(e['res']) && soon());
+    this.live.on('alert', soon); this.live.on('talk', soon); this.live.on('changed', (e) => ['plan', 'clock', 'provider_help', 'provider_access'].includes(e['res']) && soon());
     effect(() => { if (this.live.up()) { count(); todo(); } });
     const plat = () => this.api.me()?.['super'] && !this.api.company() && this.api.get('/platform/todo').then((r) => this.todo.set(r)).catch(() => 0);
     plat(); this.loadNews(); if (!this.api.company()) told(); const every = setInterval(() => { plat(); this.loadNews(); if (!this.api.company()) told(); }, 120000), seen = () => this.loadNews(); addEventListener('sy-news-seen', seen); addEventListener('sy-todo', plat);
@@ -258,6 +259,7 @@ export class Shell {
   private loadNews() { if (!this.api.me()?.['client']) this.api.get('/news').then((r) => this.news.set(r.rows)).catch(() => 0); }
   badge(k: string): number { return this.todo()[k] ? this.todo()[k] : k === 'inbox' ? this.unread() : k === 'callbacks' ? (this.desk.data()?.['callbacks'] ?? []).filter((c: Row) => c['due']).length : k === 'control' ? (this.desk.floor()?.['queues'] ?? []).reduce((a: number, q: Row) => a + q['waiting'].length, 0) : 0; }
   fold() { this.slim.set(!this.slim()); localStorage.setItem('sy.slim', this.slim() ? '1' : '0'); }
+  clock = (v: string) => when(v);
   back() { this.api.leave(); location.assign('/platform'); }
   @HostListener('document:keydown', ['$event']) hot(e: KeyboardEvent) { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k' && this.api.company()) { e.preventDefault(); this.search().show(); } }
   @HostListener('document:click', ['$event']) away(e: MouseEvent) { if (this.menu() && !(e.target as HTMLElement).closest('.user')) this.menu.set(false); }
