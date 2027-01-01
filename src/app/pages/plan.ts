@@ -5,7 +5,7 @@ import { Api } from '../core/api';
 import { loadBrand } from '../core/brand';
 import { Live } from '../core/live';
 import { Ui } from '../core/ui';
-import { Row, day, money } from '../core/util';
+import { Row, day, money, side } from '../core/util';
 import { KIT } from '../kit';
 import { MODULES as NAMES } from '../kit/record';
 
@@ -51,7 +51,7 @@ export class PlanChange {
   gone(p: Row): string[] { const now: string[] = this.s()['plan']?.modules ?? []; return now.filter((m) => !p['modules'].includes(m)).map((m) => NAMES[m] ?? m); }
   soon() { clearTimeout(this.t); this.q.set(null); this.t = setTimeout(() => this.ask(), 350); }
   private body = (preview: boolean) => ({ plan_id: this.plan(), cycle: this.cycle(), users: this.users(), channels: this.chan(), start: this.start(), preview });
-  private url = () => (this.platform() ? `/platform/companies/${this.s()['id']}/plan` : '/subscription');
+  private url = () => (this.platform() ? side() + `/companies/${this.s()['id']}/plan` : '/subscription');
   async ask() { const n = ++this.n; this.error.set(''); this.q.set(null); try { const r = await this.api.post(this.url(), this.body(true)); if (n === this.n) this.q.set(r.quote); } catch (e: any) { if (n === this.n) this.error.set(e.message); } }
   async save() { this.busy.set(true); const r = await this.ui.run(this.api.post(this.url(), this.body(false))); this.busy.set(false); if (!r) return; if (r.url) { location.assign(r.url); return; } this.ui.say(r.no_way ? 'Changed. The invoice is on the page Invoices.' : 'Changed.'); this.done.emit(r); }
 }

@@ -3,7 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { Router, RouterLink, Routes } from '@angular/router';
 import { Api, ApiError } from '../core/api';
 import { Ui } from '../core/ui';
-import { Row, day, money, pct } from '../core/util';
+import { Row, day, money, pct, side } from '../core/util';
 import { KIT } from '../kit';
 import { CHARTS } from '../kit/charts';
 import { Table } from '../kit/table';
@@ -15,7 +15,7 @@ const today = () => new Date().toISOString().slice(0, 10);
 @Component({
   selector: 'sy-bill-write', imports: KIT, changeDetection: ChangeDetectionStrategy.OnPush,
   template: `<sy-drawer [title]="old() ? 'Change the draft' : 'New invoice'" [width]="720" (close)="close.emit()"><div class="stack">
-    @if (!old() && !company()) { <div><label class="label" for="bwc">Company</label><sy-pick id="bwc" ref="companies" [(value)]="f.company_id" /></div> }
+    @if (!old() && !company()) { <div><label class="label" for="bwc">Company</label>@if (companies(); as l) { <select class="in" id="bwc" [(ngModel)]="f.company_id"><option [ngValue]="null">Choose a company</option>@for (c of l; track c['id']) { <option [ngValue]="c['id']">{{ c['name'] }}</option> }</select> } @else { <sy-pick id="bwc" ref="companies" [(value)]="f.company_id" /> }</div> }
     <div><span class="label">What it is for</span><sy-rows [(value)]="lines" [cols]="cols" [blank]="{ qty: 1 }" addLabel="Add a line" /></div>
     <p class="total"><span>{{ taxed() || 'Sum' }}</span><b class="num">{{ sum() | money: f.currency }}</b></p>
     <div class="two"><label class="field"><span>Currency</span><input class="in" maxlength="3" [placeholder]="'Of the plan'" [(ngModel)]="f.currency" (ngModelChange)="f.currency = f.currency.toUpperCase()"></label><label class="field"><span>Days to pay</span><input class="in" type="number" min="0" max="365" [placeholder]="setup()?.['due_days'] ?? ''" [(ngModel)]="f.due_days"></label></div>
@@ -25,15 +25,15 @@ const today = () => new Date().toISOString().slice(0, 10);
   styles: `.two{display:grid;grid-template-columns:1fr 1fr;gap:14px}.total{display:flex;justify-content:space-between;align-items:baseline;border-top:1px solid var(--line);padding-top:12px;color:var(--ink-2)}.total b{font-size:18px;color:var(--ink)}`,
 })
 export class BillWrite {
-  private api = inject(Api); private ui = inject(Ui); old = input<Row | null>(null); company = input(0); close = output<void>(); done = output<Row>(); setup = signal<Row | null>(null); err = signal(''); busy = signal(false);
+  private api = inject(Api); private ui = inject(Ui); old = input<Row | null>(null); company = input(0); companies = input<Row[] | null>(null); close = output<void>(); done = output<Row>(); setup = signal<Row | null>(null); err = signal(''); busy = signal(false);
   lines = signal<Row[]>([{ text: '', qty: 1, price: null }]); f: Row = { company_id: null, currency: '', due_days: null, note: '' };
   cols = [{ key: 'text', label: 'Text', hint: 'Training for the team' }, { key: 'qty', label: 'Quantity', kind: 'num' as const, width: '90px' }, { key: 'price', label: 'Price', kind: 'num' as const, width: '120px' }];
   sum = computed(() => this.lines().reduce((a, l) => a + Math.round((+l['qty'] || 0) * (+l['price'] || 0) * 100) / 100, 0)); taxed = computed(() => { const s = this.setup(); return s?.['tax_rate'] ? `Before ${s['tax_name'] || 'tax'} (${s['tax_rate']}%${s['tax_included'] ? ', included' : ''})` : ''; });
-  constructor() { this.api.get('/platform/setup').then((s) => this.setup.set(s)).catch(() => 0); }
+  constructor() { this.api.get(side() === '/partner' ? '/partner/settings' : '/platform/setup').then((s) => this.setup.set(s)).catch(() => 0); }
   ngOnInit() { const o = this.old(); if (o) { this.lines.set(o['lines'].map((l: Row) => ({ text: l['text'], qty: l['qty'], price: l['price'] }))); this.f = { company_id: o['company_id'], currency: o['currency'], due_days: null, note: o['note'] }; } else if (this.company()) this.f['company_id'] = this.company(); }
   async save(issue: boolean) {
     const b = { ...this.f, company_id: this.f['company_id'] ?? 0, due_days: this.f['due_days'] === null || this.f['due_days'] === '' ? null : +this.f['due_days'], lines: this.lines().map((l) => ({ text: l['text'], qty: +l['qty'] || 0, price: +l['price'] || 0 })), issue }, o = this.old();
-    this.busy.set(true); this.err.set(''); try { const r = await (o ? this.api.put('/platform/invoices/' + o['id'], b) : this.api.post('/platform/invoices', b)); this.ui.say(issue ? 'The invoice is issued.' : 'Saved as a draft.'); this.done.emit(r ?? {}); } catch (e: any) { this.err.set(e.message); } this.busy.set(false);
+    this.busy.set(true); this.err.set(''); try { const r = await (o ? this.api.put(side() + '/invoices/' + o['id'], b) : this.api.post(side() + '/invoices', b)); this.ui.say(issue ? 'The invoice is issued.' : 'Saved as a draft.'); this.done.emit(r ?? {}); } catch (e: any) { this.err.set(e.message); } this.busy.set(false);
   }
 }
 
@@ -41,7 +41,7 @@ export class BillWrite {
 @Component({
   selector: 'sy-bill-view', imports: [...KIT, BillLines, BillWrite, RouterLink], changeDetection: ChangeDetectionStrategy.OnPush,
   template: `@if (v(); as v) { @if (edit()) { <sy-bill-write [old]="v" (close)="edit.set(false)" (done)="edit.set(false); load()" /> } @else { <sy-drawer [title]="v['number'] ? 'Invoice ' + v['number'] : 'Draft'" [width]="600" (close)="close.emit()"><span extra [class]="'tag ' + state(v)[1]">{{ state(v)[0] }}</span><div class="stack">
-      <dl><dt>Company</dt><dd>@if (v['company_id']) { <a [routerLink]="['/platform/companies', v['company_id']]" (click)="close.emit()">{{ v['bill_name'] || v['company_id_label'] }}</a> } @else { {{ v['bill_name'] }} (deleted) }</dd>@if (v['issued_on']) { <dt>Issued</dt><dd>{{ dayOf(v['issued_on']) }}</dd><dt>Due</dt><dd>{{ dayOf(v['due_on']) }}</dd> }@if (v['from_on']) { <dt>Time</dt><dd>{{ dayOf(v['from_on']) }} to {{ dayOf(v['to_on']) }}</dd> }@if (v['bill_email']) { <dt>Sent to</dt><dd>{{ v['bill_email'] }}</dd> }@if (v['status'] !== 'draft') { <dt>Email</dt><dd>{{ v['sent_at'] ? 'Sent ' + when(v['sent_at']) : 'Not sent' }}{{ v['opened_at'] ? ', opened ' + when(v['opened_at']) : '' }}</dd> }@if (v['paid_at']) { <dt>Paid</dt><dd>{{ dayOf(v['paid_at']) }}{{ v['paid_by'] ? ' with ' + v['paid_by'] : '' }}{{ v['reference'] ? ', number ' + v['reference'] : '' }}</dd> }@if (v['made_by']) { <dt>Made by</dt><dd>{{ v['made_by'] }}</dd> }</dl>
+      <dl><dt>Company</dt><dd>@if (v['company_id']) { <a [routerLink]="[base + '/companies', v['company_id']]" (click)="close.emit()">{{ v['bill_name'] || v['company_id_label'] }}</a> } @else { {{ v['bill_name'] }} (deleted) }</dd>@if (v['issued_on']) { <dt>Issued</dt><dd>{{ dayOf(v['issued_on']) }}</dd><dt>Due</dt><dd>{{ dayOf(v['due_on']) }}</dd> }@if (v['from_on']) { <dt>Time</dt><dd>{{ dayOf(v['from_on']) }} to {{ dayOf(v['to_on']) }}</dd> }@if (v['bill_email']) { <dt>Sent to</dt><dd>{{ v['bill_email'] }}</dd> }@if (v['status'] !== 'draft') { <dt>Email</dt><dd>{{ v['sent_at'] ? 'Sent ' + when(v['sent_at']) : 'Not sent' }}{{ v['opened_at'] ? ', opened ' + when(v['opened_at']) : '' }}</dd> }@if (v['paid_at']) { <dt>Paid</dt><dd>{{ dayOf(v['paid_at']) }}{{ v['paid_by'] ? ' with ' + v['paid_by'] : '' }}{{ v['reference'] ? ', number ' + v['reference'] : '' }}</dd> }@if (v['made_by']) { <dt>Made by</dt><dd>{{ v['made_by'] }}</dd> }</dl>
       <section class="panel pad"><sy-bill-lines [lines]="v['lines']" [cur]="v['currency']" [sub]="v['subtotal']" [tax]="v['tax']" [taxName]="v['tax_name']" [total]="v['total']" /></section>@if (v['note']) { <p class="note" style="white-space:pre-line">{{ v['note'] }}</p> }
       @if (ask(); as a) { <form id="bv" class="panel pad stack" (ngSubmit)="act(a)"><h3>{{ a === 'paid' ? 'The money is here' : a === 'void' ? 'Cancel the invoice' : 'The money went back' }}</h3>
         @if (a === 'paid') { <div class="two"><label class="field"><span>Day</span><input class="in" type="date" name="d" [max]="now" [(ngModel)]="f.on"></label><label class="field"><span>How</span><input class="in" name="b" placeholder="Bank transfer" [(ngModel)]="f.by"></label></div><label class="field"><span>Number of the payment (optional)</span><input class="in" name="r" [(ngModel)]="f.reference"></label> } @else { <label class="field"><span>Why</span><input class="in" name="w" [required]="a === 'void'" [(ngModel)]="f.why"></label>@if (a === 'void') { <p class="help">The number stays used, and the invoice stays in the list as cancelled.</p> } @else { <p class="help">Send the money back yourself first. Here it is only written down.</p> } }
@@ -52,17 +52,17 @@ export class BillWrite {
   styles: `dl{display:grid;grid-template-columns:90px 1fr;gap:6px 14px}dt{color:var(--ink-3)}.two{display:grid;grid-template-columns:1fr 1fr;gap:14px}`,
 })
 export class BillView {
-  private api = inject(Api); ui = inject(Ui); id = input.required<number>(); close = output<void>(); changed = output<void>(); v = signal<Row | null>(null); edit = signal(false); ask = signal(''); busy = signal(false); state = state; dayOf = day; origin = location.origin; now = today(); f = { on: today(), by: '', reference: '', why: '' };
+  base = side(); private api = inject(Api); ui = inject(Ui); id = input.required<number>(); close = output<void>(); changed = output<void>(); v = signal<Row | null>(null); edit = signal(false); ask = signal(''); busy = signal(false); state = state; dayOf = day; origin = location.origin; now = today(); f = { on: today(), by: '', reference: '', why: '' };
   when = (t: string) => new Date(t).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
   ngOnInit() { this.load(true); }
-  async load(first = false) { const v = await this.api.get('/r/platform_invoices/' + this.id()).catch(this.ui.err); if (v) this.v.set(v); else this.close.emit(); if (!first) this.changed.emit(); }
+  async load(first = false) { const v = await (this.base === '/partner' ? this.api.get('/partner/invoices?id=' + this.id()).then((r) => r.rows[0]) : this.api.get('/r/platform_invoices/' + this.id())).catch(this.ui.err); if (v) this.v.set(v); else this.close.emit(); if (!first) this.changed.emit(); }
   open(a: string) { this.f = { on: today(), by: '', reference: '', why: '' }; this.ask.set(a); }
   async act(a: string) {
     if (a === 'delete' && !(await this.ui.confirm('Delete this draft?', 'It has no number yet, so nothing is missing afterwards.', 'Delete'))) return;
-    this.busy.set(true); const ok = await this.ui.run(this.api.post(`/platform/invoices/${this.id()}/${a}`, a === 'paid' ? { on: this.f.on, by: this.f.by, reference: this.f.reference } : { why: this.f.why }).then(() => true), ({ issue: 'The invoice is issued.', send: 'Sent.', paid: 'Marked as paid.', void: 'Cancelled.', returned: 'Written down.', delete: 'Deleted.' } as Row)[a]); this.busy.set(false);
+    this.busy.set(true); const ok = await this.ui.run(this.api.post(`${this.base}/invoices/${this.id()}/${a}`, a === 'paid' ? { on: this.f.on, by: this.f.by, reference: this.f.reference } : { why: this.f.why }).then(() => true), ({ issue: 'The invoice is issued.', send: 'Sent.', paid: 'Marked as paid.', void: 'Cancelled.', returned: 'Written down.', delete: 'Deleted.' } as Row)[a]); this.busy.set(false);
     if (!ok) return; this.ask.set(''); if (a === 'delete') { this.changed.emit(); this.close.emit(); } else this.load();
   }
-  pdf(v: Row) { this.ui.run(this.api.save(`/platform/invoices/${v['id']}/pdf`, v['number'].replace(/[^\w-]+/g, '-') + '.pdf')); }
+  pdf(v: Row) { this.ui.run(this.api.save(`${this.base}/invoices/${v['id']}/pdf`, v['number'].replace(/[^\w-]+/g, '-') + '.pdf')); }
 }
 
 @Component({
@@ -98,19 +98,19 @@ class PPaid {
 }
 
 /** One form over the settings of the platform. Two pages use it, each with its own part. */
-abstract class SetupPage {
-  protected api = inject(Api); ui = inject(Ui); s = signal<Row | null>(null); err = signal<ApiError | null>(null); busy = signal(false); dirty = signal(false); zones: string[] = (Intl as any).supportedValuesOf?.('timeZone') ?? [];
-  constructor() { this.load(); }
-  async load() { const s = await this.api.get('/platform/setup').catch(this.ui.err); if (s) { this.s.set(s); this.dirty.set(false); } }
+export abstract class SetupPage {
+  protected path = '/platform/setup'; protected api = inject(Api); ui = inject(Ui); s = signal<Row | null>(null); err = signal<ApiError | null>(null); busy = signal(false); dirty = signal(false); zones: string[] = (Intl as any).supportedValuesOf?.('timeZone') ?? [];
+  constructor() { queueMicrotask(() => this.load()); }
+  async load() { const s = await this.api.get(this.path).catch(this.ui.err); if (s) { this.s.set(s); this.dirty.set(false); } }
   put(k: string, v: any) { this.dirty.set(true); this.s.update((s) => ({ ...s, [k]: v })); if (this.err()?.field === k) this.err.set(null); }
   num = (k: string, v: any) => this.put(k, v === '' || v === null ? 0 : +v);
   bad = (k: string) => (this.err()?.field === k ? this.err()!.message : '');
   days = (k: string): string[] => (this.s()![k] ?? []).map(String); putDays(k: string, l: string[]) { this.put(k, l.map((x) => parseInt(x, 10)).filter((x) => !isNaN(x))); }
-  async save() { this.busy.set(true); this.err.set(null); try { await this.api.put('/platform/setup', this.s()); this.ui.say('Saved.'); await this.load(); } catch (e: any) { this.err.set(e); if (!e.field) this.ui.err(e); else setTimeout(() => document.querySelector('.err')?.scrollIntoView({ block: 'center' })); } this.busy.set(false); }
+  async save() { this.busy.set(true); this.err.set(null); try { await this.api.put(this.path, this.s()); this.ui.say('Saved.'); await this.load(); } catch (e: any) { this.err.set(e); if (!e.field) this.ui.err(e); else setTimeout(() => document.querySelector('.err')?.scrollIntoView({ block: 'center' })); } this.busy.set(false); }
 }
-const SET = `.g{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start}.two{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start}.on{display:flex;gap:12px;align-items:flex-start}.on .sw{flex:none;margin-top:1px}.on b{font-weight:560;display:block}.on small{color:var(--ink-3)}@media(max-width:1000px){.g{grid-template-columns:1fr}}@media(max-width:560px){.two{grid-template-columns:1fr}}`;
-function ON(k: string, title: string, text: string) { return `<div class="on"><button class="sw" type="button" role="switch" aria-label="${title}" [attr.aria-checked]="s['${k}']" (click)="put('${k}', !s['${k}'])"><i></i></button><span><b>${title}</b><small>${text}</small>@if (bad('${k}')) { <span class="err" style="display:block">{{ bad('${k}') }}</span> }</span></div>`; }
-function IN(k: string, title: string, more = '', help = '', type = 'text') { return `<label class="field"><span>${title}</span><input class="in" type="${type}" ${more} [ngModel]="s['${k}']" (ngModelChange)="${type === 'number' ? 'num' : 'put'}('${k}', $event)">${help ? `<small class="help">${help}</small>` : ''}@if (bad('${k}')) { <span class="err" style="display:block">{{ bad('${k}') }}</span> }</label>`; }
+export const SET = `.g{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start}.two{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start}.on{display:flex;gap:12px;align-items:flex-start}.on .sw{flex:none;margin-top:1px}.on b{font-weight:560;display:block}.on small{color:var(--ink-3)}@media(max-width:1000px){.g{grid-template-columns:1fr}}@media(max-width:560px){.two{grid-template-columns:1fr}}`;
+export function ON(k: string, title: string, text: string) { return `<div class="on"><button class="sw" type="button" role="switch" aria-label="${title}" [attr.aria-checked]="s['${k}']" (click)="put('${k}', !s['${k}'])"><i></i></button><span><b>${title}</b><small>${text}</small>@if (bad('${k}')) { <span class="err" style="display:block">{{ bad('${k}') }}</span> }</span></div>`; }
+export function IN(k: string, title: string, more = '', help = '', type = 'text') { return `<label class="field"><span>${title}</span><input class="in" type="${type}" ${more} [ngModel]="s['${k}']" (ngModelChange)="${type === 'number' ? 'num' : 'put'}('${k}', $event)">${help ? `<small class="help">${help}</small>` : ''}@if (bad('${k}')) { <span class="err" style="display:block">{{ bad('${k}') }}</span> }</label>`; }
 
 @Component({
   selector: 'sy-p-bill-setup', imports: [...KIT, RouterLink], changeDetection: ChangeDetectionStrategy.OnPush,
@@ -196,7 +196,7 @@ class PNews { st: Row = { draft: 'Draft', planned: 'Planned', live: 'Shown now',
 export class CompanyBill {
   private api = inject(Api); id = input.required<number>(); choose = output<Row>(); d = signal<Row | null>(null); rows = signal<Row[]>([]); at = signal(0); write = signal(false); state = state; dayOf = day; why: Row = { trial: 'the free days are over', unpaid: 'an invoice is not paid', left: 'the company left', first: 'the first invoice is not paid' };
   ngOnInit() { this.load(); }
-  async load() { this.api.get(`/platform/companies/${this.id()}/subscription`).then((d) => this.d.set(d)).catch(() => 0); this.api.get(`/r/platform_invoices?size=6&f.company_id=${this.id()}`).then((r) => this.rows.set(r.rows)).catch(() => 0); }
+  async load() { this.api.get(`${side()}/companies/${this.id()}/subscription`).then((d) => this.d.set(d)).catch(() => 0); this.api.get(side() === '/partner' ? '/partner/invoices?company=' + this.id() : `/r/platform_invoices?size=6&f.company_id=${this.id()}`).then((r) => this.rows.set(r.rows)).catch(() => 0); }
 }
 
 export const BILL_ROUTES: Routes = [

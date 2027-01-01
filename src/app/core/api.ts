@@ -67,7 +67,7 @@ export class Api {
       // The rules of the company changed while somebody was working: the sign-in page explains it.
       if (!path.startsWith('/auth/') && this.me() && (e?.code === 'network' || (e?.code === 'two_step_needed' && !this.me()!['must_two_step']))) location.assign('/login' + (e.code === 'network' ? '?sign=network' : ''));
       // The company ended the visit, or its time is over.
-      if (e?.code === 'need_access' && this.acting() && this.me()?.['company']) { const c = this.acting(); this.leave(); location.assign('/platform/companies/' + c); }
+      if (e?.code === 'need_access' && this.acting() && this.me()?.['company']) { const c = this.acting(), to = this.me()!['partner'] ? '/partner' : '/platform'; this.leave(); location.assign(to + '/companies/' + c); }
       throw new ApiError(r.status, e?.code ?? 'error', e?.message ?? 'Something went wrong. Try again.', e?.field ?? '');
     }
     return r;
@@ -118,7 +118,7 @@ export class Api {
   signedOut() { this.token = ''; this.leave(); this.me.set(null); wear(null); }
   leave() { sessionStorage.removeItem('sy.company'); this.acting.set(0); }
   async open(id: number, to = '/home') {
-    await this.post(`/platform/companies/${id}/open`);
+    await this.post(`${location.pathname.startsWith('/partner') ? '/partner' : '/platform'}/companies/${id}/open`);
     sessionStorage.setItem('sy.company', String(id));
     location.assign(to); // a fresh start, so nothing of the last company stays in memory
   }

@@ -17,7 +17,7 @@ import { Dialer } from './kit/dialer';
 const OWN: Row = { organizations: 'companies', quotes: 'quotes', bills: 'customer-invoices', papers: 'documents' }; // search results with a page of their own
 const m = (group: string, l: [string, string, string, string][]): MenuItem[] => l.map(([key, label, icon, path]) => ({ key, label, icon, path, group }));
 const PLATFORM: MenuItem[] = [
-  ...m('Companies', [['p-home', 'Overview', 'home', '/platform'], ['p-co', 'Companies', 'building', '/platform/companies'], ['p-plans', 'Plans', 'box', '/platform/plans'], ['p-signups', 'Sign-ups', 'users', '/platform/sign-ups'], ['p-signup-set', 'Sign-up settings', 'gear', '/platform/sign-up-settings'], ['p-news', 'Announcements', 'bell', '/platform/announcements'], ['p-brand', 'Brand', 'star', '/platform/brand']]),
+  ...m('Companies', [['p-home', 'Overview', 'home', '/platform'], ['p-co', 'Companies', 'building', '/platform/companies'], ['p-plans', 'Plans', 'box', '/platform/plans'], ['p-resellers', 'Resellers', 'store', '/platform/resellers'], ['p-signups', 'Sign-ups', 'users', '/platform/sign-ups'], ['p-signup-set', 'Sign-up settings', 'gear', '/platform/sign-up-settings'], ['p-news', 'Announcements', 'bell', '/platform/announcements'], ['p-brand', 'Brand', 'star', '/platform/brand']]),
   ...m('Help', [['p-help', 'Help requests', 'chat', '/platform/help-requests'], ['p-help-rep', 'Help report', 'chart', '/platform/help-report'], ['p-help-set', 'Help settings', 'gear', '/platform/help-settings']]),
   ...m('Billing', [['p-inv', 'Invoices', 'file', '/platform/invoices'], ['p-subs', 'Subscriptions', 'refresh', '/platform/subscriptions'], ['p-paid', 'Payments received', 'check', '/platform/payments-received'], ['p-ways', 'Ways to be paid', 'card', '/platform/ways-to-be-paid'], ['p-inv-set', 'Invoice settings', 'gear', '/platform/invoice-settings'], ['p-revenue', 'Revenue report', 'chart', '/platform/revenue']]),
   ...m('Call costs', [['p-profit', 'Profit', 'chart', '/platform/profit'], ['p-bal', 'Balances', 'card', '/platform/balances'], ['p-prices', 'Price lists', 'tag', '/platform/prices'], ['p-cur', 'Currencies', 'globe', '/platform/currencies']]),
@@ -26,13 +26,13 @@ const PLATFORM: MenuItem[] = [
   ...m('Marketing', [['p-net', 'Network apps', 'plug', '/platform/network-apps']]),
   ...m('SMS', [['p-sms', 'SMS services', 'chat', '/platform/sms-services']]),
   ...m('Security', [['p-sign', 'Sign-in rules', 'shield', '/platform/sign-in-rules'], ['p-sign-ways', 'Sign-in services', 'key', '/platform/sign-in-services'], ['p-devices', 'People and devices', 'users', '/platform/people-and-devices']]),
-  ...m('Phone network', [['p-health', 'Phone health', 'activity', '/platform/health'], ['p-queues', 'Live queues', 'queue', '/platform/live-queues'], ['p-line', 'Encrypted line', 'lock', '/platform/encrypted-line'], ['p-trunks', 'Carriers', 'phone', '/platform/trunks'], ['p-num', 'Numbers', 'keypad', '/platform/numbers'], ['p-pre', 'Prefixes', 'hash', '/platform/prefixes'], ['p-ast', 'Asterisk tables', 'database', '/platform/asterisk']]),
+  ...m('Phone network', [['p-health', 'Phone health', 'activity', '/platform/health'], ['p-queues', 'Live queues', 'queue', '/platform/live-queues'], ['p-line', 'Encrypted line', 'lock', '/platform/encrypted-line'], ['p-trunks', 'Carriers', 'phone', '/platform/trunks'], ['p-num', 'Numbers', 'keypad', '/platform/numbers'], ['p-num-price', 'Number prices', 'tag', '/platform/number-prices'], ['p-num-rep', 'Number report', 'chart', '/platform/number-report'], ['p-pre', 'Prefixes', 'hash', '/platform/prefixes'], ['p-ast', 'Asterisk tables', 'database', '/platform/asterisk']]),
 ];
 const PORTAL: MenuItem[] = m('Order confirmation', [['c-orders', 'Orders', 'bag', '/portal'], ['c-connect', 'Connect', 'plug', '/portal/connect'], ['c-balance', 'Balance', 'card', '/portal/balance']]);
 /** The icon and the short word of each module in the first column. */
 const MODULE: Record<string, [string, string]> = {
   Work: ['home', 'Work'], 'Call centre': ['headset', 'Calls'], 'Phone system': ['phone', 'Phones'], 'Auto dialer': ['broadcast', 'Dialer'], Orders: ['bag', 'Orders'], 'Order confirmation': ['bag', 'Orders'], Sales: ['columns', 'Sales'], Support: ['ticket', 'Support'], Messages: ['chat', 'Messages'], Marketing: ['send', 'Marketing'], Team: ['users', 'Team'], Reports: ['chart', 'Reports'], Settings: ['gear', 'Settings'], Records: ['box', 'Records'], Email: ['mail', 'Email'],
-  Help: ['help', 'Help'], Companies: ['building', 'Companies'], SMS: ['chat', 'SMS'], Billing: ['file', 'Billing'], 'Call costs': ['card', 'Costs'], 'Phone network': ['phone', 'Network'], AI: ['star', 'AI'], Security: ['shield', 'Security'],
+  Partner: ['store', 'Partner'], Help: ['help', 'Help'], Companies: ['building', 'Companies'], SMS: ['chat', 'SMS'], Billing: ['file', 'Billing'], 'Call costs': ['card', 'Costs'], 'Phone network': ['phone', 'Network'], AI: ['star', 'AI'], Security: ['shield', 'Security'],
 };
 
 /** Jump to a contact, deal, call or page. */
@@ -121,12 +121,12 @@ export class MeState {
         <button class="fold" (click)="fold()" [attr.aria-label]="slim() ? 'Keep the menu open' : 'Narrow menu'"><sy-icon [name]="slim() ? 'right' : 'left'" [size]="18" /></button></div>
       <div class="menu"><h2>{{ solo() ? brand()['name'] : shown() }}</h2>
         @for (p of parts(); track p.id) { @if (p.name) { <button class="part" [attr.aria-expanded]="p.open" (click)="unfold(p)"><span>{{ p.name }}</span>@if (!p.open && count(p.pages); as b) { <em class="num">{{ b }}</em> }<sy-icon name="down" [size]="14" /></button> }
-        @if (p.open) { @for (x of p.pages; track x.key) { <a [routerLink]="x.path" routerLinkActive="on" [routerLinkActiveOptions]="{ exact: x.path === '/platform' || x.path === '/portal' }" (click)="drawer.set(false); peek.set(false)"><sy-icon [name]="x.icon" /><span>{{ x.label }}</span>@if (badge(x.key); as b) { <em class="num">{{ b }}</em> }</a> } } }
+        @if (p.open) { @for (x of p.pages; track x.key) { <a [routerLink]="x.path" routerLinkActive="on" [routerLinkActiveOptions]="{ exact: x.path === '/platform' || x.path === '/partner' || x.path === '/portal' }" (click)="drawer.set(false); peek.set(false)"><sy-icon [name]="x.icon" /><span>{{ x.label }}</span>@if (badge(x.key); as b) { <em class="num">{{ b }}</em> }</a> } } }
       </div>
     </nav>
     @if (drawer()) { <div class="veil" (click)="drawer.set(false)"></div> }
     <div class="main">
-      @if (api.acting()) { <div class="acting">You are {{ api.me()?.['guest']?.level === 'look' ? 'looking into' : 'working inside' }} {{ api.company()?.['name'] }} as platform administrator{{ api.me()?.['guest']?.until ? ', until ' + clock(api.me()!['guest'].until) : '' }}.{{ api.me()?.['guest']?.level === 'look' ? ' You cannot change anything.' : '' }} <button (click)="back()">Back to the platform</button></div> }
+      @if (api.acting()) { <div class="acting">You are {{ api.me()?.['guest']?.level === 'look' ? 'looking into' : 'working inside' }} {{ api.company()?.['name'] }} {{ api.me()?.['partner'] ? 'as their provider' : 'as platform administrator' }}{{ api.me()?.['guest']?.until ? ', until ' + clock(api.me()!['guest'].until) : '' }}.{{ api.me()?.['guest']?.level === 'look' ? ' You cannot change anything.' : '' }} <button (click)="back()">{{ api.me()?.['partner'] ? 'Back to your own account' : 'Back to the platform' }}</button></div> }
       <header>
         <button class="icon burger" (click)="drawer.set(true)" aria-label="Menu"><sy-icon name="menu" /></button>
         @if (api.company() && !api.me()?.['client']) { <span class="where">{{ api.company()?.['name'] }}@if (here()) { <i>/</i>{{ here() }} }</span><button class="find" (click)="search.show()"><sy-icon name="search" [size]="16" /><span>{{ desk.usesPhone() ? 'Search or call' : 'Search' }}</span><kbd>Ctrl K</kbd></button> }
@@ -260,7 +260,7 @@ export class Shell {
   badge(k: string): number { return this.todo()[k] ? this.todo()[k] : k === 'inbox' ? this.unread() : k === 'callbacks' ? (this.desk.data()?.['callbacks'] ?? []).filter((c: Row) => c['due']).length : k === 'control' ? (this.desk.floor()?.['queues'] ?? []).reduce((a: number, q: Row) => a + q['waiting'].length, 0) : 0; }
   fold() { this.slim.set(!this.slim()); localStorage.setItem('sy.slim', this.slim() ? '1' : '0'); }
   clock = (v: string) => when(v);
-  back() { this.api.leave(); location.assign('/platform'); }
+  back() { const to = this.api.me()?.['partner'] ? '/partner/companies' : '/platform'; this.api.leave(); location.assign(to); }
   @HostListener('document:keydown', ['$event']) hot(e: KeyboardEvent) { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k' && this.api.company()) { e.preventDefault(); this.search().show(); } }
   @HostListener('document:click', ['$event']) away(e: MouseEvent) { if (this.menu() && !(e.target as HTMLElement).closest('.user')) this.menu.set(false); }
 }

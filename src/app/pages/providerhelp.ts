@@ -3,9 +3,10 @@ import { Router } from '@angular/router';
 import { Api } from '../core/api';
 import { Live } from '../core/live';
 import { Ui } from '../core/ui';
-import { Row } from '../core/util';
+import { Row, side } from '../core/util';
 import { KIT } from '../kit';
 import { CHARTS } from '../kit/charts';
+import { NumOrder } from './numbershop';
 
 const STATE: Row = { open: ['Waits for your provider', 'ring'], answered: ['Waits for you', 'accent'], solved: ['Solved', ''] };
 const DESK: Row = { open: ['Waits for us', 'ring'], answered: ['Waits for them', 'accent'], solved: ['Solved', ''] };
@@ -34,11 +35,11 @@ export class HelpTalk {
   text = signal(''); files = signal<Row[]>([]); busy = signal(false); ready = computed(() => !!this.text().trim() || this.files().length > 0);
   get(f: Row) { this.ui.run(this.api.save(`/${this.desk() ? 'platform/help-files' : 'provider-help/files'}/${f['id']}`, f['name'])); }
   async add(i: HTMLInputElement) { const r = await this.up(i); if (r) this.files.update((l) => [...l, ...r]); }
-  private async up(i: HTMLInputElement): Promise<Row[] | null> { const l = Array.from(i.files ?? []); i.value = ''; if (!l.length) return null; const f = new FormData(); for (const x of l) f.append('file', x); this.busy.set(true); const r = await this.ui.run(this.api.post(this.desk() ? `/platform/companies/${this.d()['company_id']}/help-files` : '/provider-help/files', f)); this.busy.set(false); return r ? r.files : null; }
+  private async up(i: HTMLInputElement): Promise<Row[] | null> { const l = Array.from(i.files ?? []); i.value = ''; if (!l.length) return null; const f = new FormData(); for (const x of l) f.append('file', x); this.busy.set(true); const r = await this.ui.run(this.api.post(this.desk() ? side() + `/companies/${this.d()['company_id']}/help-files` : '/provider-help/files', f)); this.busy.set(false); return r ? r.files : null; }
   drop(f: Row) { this.files.update((l) => l.filter((x) => x !== f)); }
   async send(solved: boolean) {
     if (!this.ready() || this.busy()) return; this.busy.set(true);
-    if (await this.ui.run(this.api.post(`${this.desk() ? '/platform/help' : '/provider-help'}/${this.d()['id']}/messages`, { text: this.text(), files: this.files().map((f) => f['id']), solved }), solved ? 'Sent, and marked as solved.' : 'Sent.')) { this.text.set(''); this.files.set([]); this.sent.emit(); }
+    if (await this.ui.run(this.api.post(`${this.desk() ? side() + '/help' : '/provider-help'}/${this.d()['id']}/messages`, { text: this.text(), files: this.files().map((f) => f['id']), solved }), solved ? 'Sent, and marked as solved.' : 'Sent.')) { this.text.set(''); this.files.set([]); this.sent.emit(); }
     this.busy.set(false);
   }
 }
@@ -162,11 +163,11 @@ export class Entry {
   open = computed(() => !!this.d()?.['why']); asked = computed(() => (this.d()?.['rows'] ?? []).find((a: Row) => a['state'] === 'asked')); names = computed(() => this.d()!['deciders'].map((x: Row) => x['name']).join(', '));
   text = computed(() => { const d = this.d()!, t = d['until'] ? new Date(d['until']).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }) : ''; return { allowed: `${level(d['level'])}, until ${t}.`, emergency: `In an emergency, until ${t}. The company knows.`, always: 'This company lets us in at any time.', free: 'By the rule of the platform, without asking.', new: 'Nobody of the company has signed in yet. Set it up for them; after the first sign-in we have to ask.' }[d['why'] as string] ?? 'The company has to allow it before we see its data.'; });
   constructor() { effect(() => { this.company(); untracked(() => { this.d.set(null); this.load(); }); }); const t = setInterval(() => !document.hidden && this.load(), 20000); inject(DestroyRef).onDestroy(() => clearInterval(t)); }
-  async load() { const c = this.company(), d = await this.api.get(`/platform/companies/${c}/entry`).catch(() => null); if (d && c === this.company()) this.d.set(d); }
+  async load() { const c = this.company(), d = await this.api.get(side() + `/companies/${c}/entry`).catch(() => null); if (d && c === this.company()) this.d.set(d); }
   go() { this.ui.run(this.api.open(this.company())); } put(v: Row) { this.f_.update((f) => f && { ...f, ...v }); }
   ask(what: string) { this.f_.set({ do: what, level: 'look', hours: 24, reason: '', password: '' }); }
-  async send() { const f = this.f_()!; this.busy.set(true); if (await this.ui.run(this.api.post(`/platform/companies/${this.company()}/entry/${f['do']}`, { level: f['level'], hours: f['hours'], reason: f['reason'], password: f['password'], request_id: this.request() }), f['do'] === 'ask' ? 'The company was asked.' : 'You can go in for one hour. The company was told.')) { this.f_.set(null); this.load(); } this.busy.set(false); }
-  async act(what: string, say: string) { if (await this.ui.run(this.api.post(`/platform/companies/${this.company()}/entry/${what}`), say)) this.load(); }
+  async send() { const f = this.f_()!; this.busy.set(true); if (await this.ui.run(this.api.post(side() + `/companies/${this.company()}/entry/${f['do']}`, { level: f['level'], hours: f['hours'], reason: f['reason'], password: f['password'], request_id: this.request() }), f['do'] === 'ask' ? 'The company was asked.' : 'You can go in for one hour. The company was told.')) { this.f_.set(null); this.load(); } this.busy.set(false); }
+  async act(what: string, say: string) { if (await this.ui.run(this.api.post(side() + `/companies/${this.company()}/entry/${what}`), say)) this.load(); }
 }
 
 /** The desk of the platform: what the companies ask. */
@@ -187,20 +188,21 @@ export class PHelp {
   private api = inject(Api); private ui = inject(Ui); private router = inject(Router); STATE = DESK; KPI = [['open', 'Wait for us'], ['answered', 'Wait for them'], ['solved', 'Solved']];
   d = signal<Row | null>(null); status = signal(''); mine = signal(false); q = signal(''); f_ = signal<Row | null>(null); f = this.f_; busy = signal(false); private t: any;
   constructor() { effect(() => { this.status(); this.mine(); this.q(); clearTimeout(this.t); this.t = setTimeout(() => this.load(), this.d() === null ? 0 : 250); }); const e = setInterval(() => !document.hidden && this.load(), 20000); inject(DestroyRef).onDestroy(() => { clearInterval(e); clearTimeout(this.t); }); }
-  async load() { const d = await this.api.get(`/platform/help?status=${this.status()}&mine=${this.mine() ? 1 : ''}&q=${encodeURIComponent(this.q())}`).catch(this.ui.err); if (d) this.d.set(d); }
-  open(id: number) { this.router.navigate(['/platform/help-requests', id]); } put(v: Row) { this.f_.update((f) => f && { ...f, ...v }); }
-  async send() { this.busy.set(true); const r = await this.ui.run(this.api.post('/platform/help', this.f_()), 'Sent. They get it in the panel and by email.'); this.busy.set(false); if (r) { this.f_.set(null); this.open(r.id); } }
+  async load() { const d = await this.api.get(side() + `/help?status=${this.status()}&mine=${this.mine() ? 1 : ''}&q=${encodeURIComponent(this.q())}`).catch(this.ui.err); if (d) this.d.set(d); }
+  open(id: number) { this.router.navigate([side() + '/help-requests', id]); } put(v: Row) { this.f_.update((f) => f && { ...f, ...v }); }
+  async send() { this.busy.set(true); const r = await this.ui.run(this.api.post(side() + '/help', this.f_()), 'Sent. They get it in the panel and by email.'); this.busy.set(false); if (r) { this.f_.set(null); this.open(r.id); } }
 }
 
 /** One request at the desk of the platform. */
 @Component({
-  selector: 'sy-p-request', imports: [...KIT, HelpTalk, Entry], changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `<div class="page">@if (d(); as d) { <div class="head"><div><a class="back" routerLink="/platform/help-requests"><sy-icon name="left" [size]="15" />Help requests</a><h1>{{ d['subject'] }}</h1><p>{{ d['company'] }}, {{ d['name'] }}, {{ d['created_at'] | when }}</p></div>@if (d['status'] === 'solved') { <button class="btn" (click)="act('again', 'Open again.')">Open again</button> } @else { <button class="btn" (click)="act('solved', 'Marked as solved.')"><sy-icon name="check" [size]="16" />Mark as solved</button> }</div>
+  selector: 'sy-p-request', imports: [...KIT, HelpTalk, Entry, NumOrder], changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `<div class="page">@if (d(); as d) { <div class="head"><div><a class="back" [routerLink]="base + '/help-requests'"><sy-icon name="left" [size]="15" />Help requests</a><h1>{{ d['subject'] }}</h1><p>{{ d['company'] }}, {{ d['name'] }}, {{ d['created_at'] | when }}</p></div>@if (d['status'] === 'solved') { <button class="btn" (click)="act('again', 'Open again.')">Open again</button> } @else { <button class="btn" (click)="act('solved', 'Marked as solved.')"><sy-icon name="check" [size]="16" />Mark as solved</button> }</div>
       <div class="cols"><section class="panel"><sy-help-talk [d]="d" [desk]="true" (sent)="load()" /></section>
         <aside class="stack"><section class="panel pad stack"><span><span [class]="'tag ' + STATE[d['status']][1]">{{ STATE[d['status']][0] }}</span>@if (d['happy'] !== null) { <span class="tag second" [class.bad]="!d['happy']">{{ d['happy'] ? 'They were happy' : 'They were not happy' }}</span> }</span>
-            <dl><dt>Company</dt><dd><a [routerLink]="['/platform/companies', d['company_id']]">{{ d['company'] }}</a></dd>@if (d['plan']) { <dt>Plan</dt><dd>{{ d['plan'] }}</dd> }<dt>Topic</dt><dd>{{ d['topic'] || 'None' }}</dd>@if (d['page']) { <dt>Page</dt><dd class="mono">{{ d['page'] }}</dd> }@if (d['email']) { <dt>Email</dt><dd class="cut">{{ d['email'] }}</dd> }</dl>
+            <dl><dt>Company</dt><dd><a [routerLink]="[base + '/companies', d['company_id']]">{{ d['company'] }}</a></dd>@if (d['plan']) { <dt>Plan</dt><dd>{{ d['plan'] }}</dd> }<dt>Topic</dt><dd>{{ d['topic'] || 'None' }}</dd>@if (d['page']) { <dt>Page</dt><dd class="mono">{{ d['page'] }}</dd> }@if (d['email']) { <dt>Email</dt><dd class="cut">{{ d['email'] }}</dd> }</dl>
             <label class="field"><span>Who has it</span><select class="in" [ngModel]="d['assigned_to'] ?? 0" (ngModelChange)="set({ assigned_to: $event })"><option [ngValue]="0">Nobody yet</option>@for (p of people(); track p['id']) { <option [ngValue]="p['id']">{{ p['name'] }}</option> }</select></label>
             <label class="row"><input type="checkbox" [ngModel]="d['urgent']" (ngModelChange)="set({ urgent: $event })"><span>Urgent</span></label></section>
+          @if (base === '/platform') { <sy-num-order [request]="d['id']" (done)="load()" /> }
           <sy-entry [company]="d['company_id']" [request]="d['id']" />
           <section class="panel pad stack"><h2>Notes for the team</h2><p class="faint">The company never sees them.</p>@for (n of d['notes']; track n.id) { <div class="nt"><small>{{ n.name }}, {{ n.at | when }}</small><p>{{ n.text }}</p></div> }
             <form class="stack" (ngSubmit)="add()"><textarea class="in" rows="2" name="n" maxlength="10000" aria-label="Note" placeholder="Write a note" [ngModel]="note()" (ngModelChange)="note.set($event)"></textarea><button class="btn small" [disabled]="!note().trim()">Keep the note</button></form></section></aside></div>
@@ -209,11 +211,11 @@ export class PHelp {
 })
 export class PRequest {
   private api = inject(Api); private ui = inject(Ui); private router = inject(Router); STATE = DESK; id = input.required<string>(); d = signal<Row | null>(null); people = signal<Row[]>([]); note = signal('');
-  constructor() { effect(() => { this.id(); untracked(() => { this.d.set(null); this.load(); }); }); this.api.get('/platform/help?status=none').then((r) => this.people.set(r.people)).catch(() => 0); const e = setInterval(() => !document.hidden && this.load(), 15000); inject(DestroyRef).onDestroy(() => clearInterval(e)); }
-  async load() { try { this.d.set(await this.api.get('/platform/help/' + this.id())); dispatchEvent(new Event('sy-todo')); } catch (e) { if (this.d()) return; this.ui.err(e); this.router.navigateByUrl('/platform/help-requests'); } }
-  async act(what: string, say: string) { if (await this.ui.run(this.api.post(`/platform/help/${this.id()}/${what}`), say)) this.load(); }
-  async set(v: Row) { await this.ui.run(this.api.patch('/platform/help/' + this.id(), v), 'Saved.'); this.load(); }
-  async add() { if (await this.ui.run(this.api.post(`/platform/help/${this.id()}/notes`, { text: this.note() }))) { this.note.set(''); this.load(); } }
+  base = side(); constructor() { effect(() => { this.id(); untracked(() => { this.d.set(null); this.load(); }); }); this.api.get(side() + '/help?status=none').then((r) => this.people.set(r.people)).catch(() => 0); const e = setInterval(() => !document.hidden && this.load(), 15000); inject(DestroyRef).onDestroy(() => clearInterval(e)); }
+  async load() { try { this.d.set(await this.api.get(side() + '/help/' + this.id())); dispatchEvent(new Event('sy-todo')); } catch (e) { if (this.d()) return; this.ui.err(e); this.router.navigateByUrl(side() + '/help-requests'); } }
+  async act(what: string, say: string) { if (await this.ui.run(this.api.post(side() + `/help/${this.id()}/${what}`), say)) this.load(); }
+  async set(v: Row) { await this.ui.run(this.api.patch(side() + '/help/' + this.id(), v), 'Saved.'); this.load(); }
+  async add() { if (await this.ui.run(this.api.post(side() + `/help/${this.id()}/notes`, { text: this.note() }))) { this.note.set(''); this.load(); } }
 }
 
 /** How companies reach the platform, and how the platform reaches into a company. */
