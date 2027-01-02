@@ -37,10 +37,10 @@ export class Automations {
   examples = computed(() => { const k = this.kit(); return k ? EXAMPLES.filter((x) => x['need'].every((n: string) => k.kinds.some((y) => y.key === n) || k.events.some((y) => y.name === n))) : []; });
   ngOnInit() { if (this.new()) this.adding.set(true); }
   constructor() { this.load(); this.api.get('/automations/kit').then((k) => this.kit.set(k), () => 0); }
-  async load() { const r = await this.ui.run(this.api.get('/r/automations?size=200&sort=name')); this.l.set(r?.rows ?? []); }
+  async load() { const r = await this.ui.run(this.api.get('/r/automations?size=200&sort=name')); this.l.set((r?.rows ?? []).filter((a: Row) => a['event'] !== 'chat')); }
   starts(a: Row) { const e = a['event'], one = this.kit()?.kinds.find((k) => k.key === a['entity'])?.def.one; return START[e] && one ? eventName(e).replace('A record', one[0].toUpperCase() + one.slice(1)) : eventName(e); }
   async flip(a: Row) { if (await this.ui.run(this.api.patch('/r/automations/' + a['id'], { enabled: !a['enabled'] }).then(() => true), a['enabled'] ? 'It is off. What waits goes on when you turn it on again.' : 'It is on.')) this.load(); }
-  ready = computed(() => { const k = this.kit(); return k ? READY.filter((x) => x['need'].every((n: string) => k.kinds.some((y) => y.key === n) || k.events.some((y) => y.name === n)) && x['uses'].every((r: string) => this.api.has(r))) : []; });
+  ready = computed(() => { const k = this.kit(); return k ? READY.filter((x) => x['need'].every((n: string) => k.kinds.some((y) => y.key === n) || k.events.some((y) => y.name === n)) && x['event'] !== 'chat' && x['uses'].every((r: string) => this.api.has(r))) : []; });
   go(x: string, canvas = false) { this.router.navigate(['/automations', 'new'], { queryParams: { ...(x ? { from: x } : {}), ...(canvas ? { canvas: 1 } : {}) } }); }
   async file(i: HTMLInputElement) {
     const f = i.files?.[0]; i.value = ''; if (!f) return;

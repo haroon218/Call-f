@@ -10,9 +10,13 @@ import { Canvas, FNode, Graph, Item, Look, Mark, layout } from '../kit/canvas';
 import { bareHeads, download, fileName, fromFile, toFile } from '../kit/canvasfile';
 import type { AutoEdit } from './autoedit';
 import { AutoLogSteps, STATE } from './autolog';
+import { ChatTalk } from './autotalk';
 
 /** What a workflow points to in this company, by the name of the setting. */
-export const AUTO_REFS: Record<string, string> = { queue_id: 'queues', template_id: 'wa_templates', schedule_id: 'schedules', flow_id: 'flows', audio_id: 'audio_files', agent_id: 'ai_agents', service_id: 'chat_services', automation_id: 'automations', user_id: 'users', campaign_id: 'campaigns', sequence_id: 'sequences', stage_id: 'stages', outreach_id: 'outreach', kind_id: 'ticket_kinds', fax_line_id: 'fax_lines', paper_id: 'paper_templates' };
+export const AUTO_REFS: Record<string, string> = { queue_id: 'queues', template_id: 'wa_templates', schedule_id: 'schedules', flow_id: 'flows', audio_id: 'audio_files', agent_id: 'ai_agents', service_id: 'chat_services', automation_id: 'automations', user_id: 'users', campaign_id: 'campaigns', sequence_id: 'sequences', stage_id: 'stages', outreach_id: 'outreach', kind_id: 'ticket_kinds', fax_line_id: 'fax_lines', paper_id: 'paper_templates', page_id: 'booking_pages', file_id: 'media_files' };
+
+/** When a chat flow begins, in words. */
+export const CHAT_WHEN = (t: Row) => ({ new: 'First message of somebody new', quiet: `After ${t['quiet'] || 24} quiet hours`, words: 'Words: ' + (t['words'] ?? []).slice(0, 4).join(', '), any: 'Every other message' } as Row)[t['when']] + (t['hours'] ? `, while you are ${t['hours']}` : '');
 
 /** Turns steps in a list into boxes with lines. */
 export function toGraph(list: Row[]): Graph {
@@ -33,15 +37,15 @@ export const fromWorkflowFile = (f: any, api: Api) => fromFile('workflow', 'This
 
 /** An automation on a canvas: every step is a box, every way out of it a line. */
 @Component({
-  selector: 'sy-auto-canvas', imports: [...KIT, ...AUTO, AutoStart, AutoLogSteps, Canvas], changeDetection: ChangeDetectionStrategy.Eager, styleUrl: './autocanvas.css',
+  selector: 'sy-auto-canvas', imports: [...KIT, ...AUTO, AutoStart, AutoLogSteps, Canvas, ChatTalk], changeDetection: ChangeDetectionStrategy.Eager, styleUrl: './autocanvas.css',
   template: `@let p = page(); @let e = p.ed!; @let a = e.a;
-    <header><a class="icon" routerLink="/automations" aria-label="All automations"><sy-icon name="left" /></a>
+    <header><a class="icon" [routerLink]="p.home()" [attr.aria-label]="p.home() === '/chat-flows' ? 'All chat flows' : 'All automations'"><sy-icon name="left" /></a>
       <input class="title" aria-label="Name of the automation" placeholder="Name of the workflow" maxlength="120" [(ngModel)]="a['name']">
       @if (run(); as r) { <span class="tag">Run {{ r['id'] }}, {{ st(r)[0].toLowerCase() }}</span> } @else if (dirty()) { <span class="tag ring">Not saved</span> } @else if (trouble().size) { <span class="tag bad">{{ trouble().size }} to finish</span> } @else if (a['version']) { <span class="tag">Version {{ a['version'] }}</span> }<span class="grow"></span>
       @if (run()) { <button class="btn small main" (click)="leave()">Back to the workflow</button> } @else {
         <button class="icon" (click)="cv.undo()" [disabled]="!cv.past.length || !cv.tick()" title="Undo (Ctrl Z)" aria-label="Undo"><sy-icon name="undo" /></button><button class="icon" (click)="cv.redo()" [disabled]="!cv.next.length || !cv.tick()" title="Redo (Ctrl Y)" aria-label="Redo"><sy-icon name="redo" /></button>
         @if (a['id']) { <button class="btn small quiet" [attr.aria-pressed]="!!days()" [class.on]="!!days()" (click)="traffic(days() ? 0 : 30)"><sy-icon name="chart" [size]="15" />Traffic</button><button class="btn small quiet" [class.on]="panel() === 'runs'" (click)="runs()"><sy-icon name="history" [size]="15" />Runs</button><button class="btn small quiet" [class.on]="panel() === 'old'" (click)="history()">Versions</button> }
-        <button class="icon" (click)="panel.set('about')" title="About this workflow" aria-label="About this workflow"><sy-icon name="dots" /></button><button class="btn small" (click)="panel.set('test')"><sy-icon name="play" [size]="15" />Test</button>
+        <button class="icon" (click)="panel.set('about')" title="About this workflow" aria-label="About this workflow"><sy-icon name="dots" /></button><button class="btn small" (click)="panel.set(talks() ? 'talk' : 'test')"><sy-icon [name]="talks() ? 'chat' : 'play'" [size]="15" />{{ talks() ? 'Try the chat' : 'Test' }}</button>
         <label class="row on"><button type="button" class="sw" role="switch" [attr.aria-checked]="a['enabled']" aria-label="It is on" (click)="a['enabled'] = !a['enabled']"><i></i></button>{{ a['enabled'] ? 'On' : 'Off' }}</label><button class="btn small main" [disabled]="p.busy()" (click)="save()">Save</button> }</header>
     <sy-canvas #cv [(g)]="g" [(sel)]="sel" [edit]="!run()" hello="Drag a step from the left, or press the plus on the start." [items]="items()" [group]="group" [look]="look()" [ports]="ports" [sum]="sum()" [blank]="blank" [trouble]="trouble()" [ran]="ran()" [marks]="marks()" [counting]="!!days()" [went]="went" [seen]="seen" [lost]="lost" [most]="most()" (touched)="touched()">
       @if (days()) { <div class="traffic" (pointerdown)="$event.stopPropagation()"><b>Where the runs went</b><select class="in" aria-label="Period" [ngModel]="days()" (ngModelChange)="traffic(+$event)"><option [ngValue]="1">Last 24 hours</option><option [ngValue]="7">Last 7 days</option><option [ngValue]="30">Last 30 days</option><option [ngValue]="60">Last 60 days</option></select>@if (counts()?.['runs']; as t) { <span class="muted">{{ t.all | money }} {{ t.all === 1 ? 'run' : 'runs' }}, {{ t.done | money }} done, {{ t.failed | money }} failed</span> }<button class="icon" (click)="traffic(0)" aria-label="Close"><sy-icon name="x" [size]="15" /></button></div> }
@@ -58,6 +62,7 @@ export const fromWorkflowFile = (f: any, api: Api) => fromFile('workflow', 'This
         @if (e.entity) { @for (k of [e.entity]; track k) { <div class="field"><span class="label">With this {{ e.kinds.get(k)?.def?.one }}</span><sy-pick [ref]="k" label="Record" placeholder="Search" [value]="p.row" (valueChange)="p.row = $event" /></div> } } @else if (e.kinds.has('contacts')) { <div class="field"><span class="label">With this contact</span><sy-pick ref="contacts" label="Contact" placeholder="Search" [value]="p.person" (valueChange)="p.person = $event" /></div> }
         <label class="row"><input type="checkbox" [(ngModel)]="p.late"> As if nobody answers in time</label><button class="btn main" [disabled]="p.busy() || (!!e.entity && !p.row)" (click)="test()">Run the test</button>
         @if (p.res(); as r) { <p [class]="'note ' + (r['starts'] ? '' : 'warn')">{{ r['starts'] ? 'It would start.' : 'It would not start: the conditions are not met. If they were:' }}</p><sy-auto-steps-log [log]="r['log']" [names]="nm" (show)="look_($event)" /> }</aside> }
+    @else if (panel() === 'talk') { <aside class="side talk" aria-label="Try the chat"><div class="sh"><h2>Try the chat</h2><button class="icon" (click)="close()" aria-label="Close"><sy-icon name="x" [size]="16" /></button></div><sy-chat-talk [page]="p" [names]="nm" (log)="ran.set(trail($event, g()))" (show)="look_($event)" /></aside> }
     @else if (panel() === 'runs') { <aside class="side" aria-label="Runs"><div class="sh"><h2>Runs</h2><button class="icon" (click)="runs()" aria-label="Refresh"><sy-icon name="refresh" [size]="16" /></button><button class="icon" (click)="close()" aria-label="Close"><sy-icon name="x" [size]="16" /></button></div>
         <select class="in" aria-label="State" [ngModel]="state()" (ngModelChange)="state.set($event); runs()"><option value="">All states</option><option value="going">Not finished</option><option value="waiting">Waits</option><option value="failed">Failed</option><option value="done">Done</option></select>
         @for (r of list(); track r['id']) { <button class="use" (click)="open(r['id'])"><span class="row"><b class="cut grow">{{ r['title'] || r['contact'] || 'Run ' + r['id'] }}</b><span [class]="'tag ' + st(r)[1]">{{ st(r)[0] }}</span></span><small>{{ r['started_at'] | when }}, {{ r['steps'] }} {{ r['steps'] === 1 ? 'step' : 'steps' }}</small>@if (r['error']) { <small class="err">{{ r['error'] }}</small> }</button> } @empty { <p class="faint">No runs.</p> }<a routerLink="/automation-log" [queryParams]="{ automation: a['id'] }">The whole log</a></aside> }
@@ -92,7 +97,7 @@ export class AutoCanvas {
   group = groupOf; face = lookOf; blank = (t: string): Row => { const { type, ...data } = this.page().ed!.fresh(t); return data; }; ports = (n: FNode) => portsOf(n.type, n.data);
   look = computed(() => { this.turn(); const s = this.page().start(this.page().ed!.a['event']); return (t: string): Look => (t === 'start' ? { icon: s[2], tone: 'start', label: s[0], hint: s[3] || 'This starts the workflow' } : lookOf(t)); });
   sum = computed(() => { this.names(); this.turn(); const e = this.page().ed!; return (n: FNode) => (n.type === 'start' ? this.starts(e) : e.sum({ type: n.type, ...n.data })); });
-  private starts(e: AutoEd) { const a = e.a, t = a['trigger'] ?? {}, k = e.entity ? e.one(e.entity) : ''; return [a['event'] === 'schedule' ? 'Every ' + (t['every'] ?? 'day') + (t['at'] && t['every'] !== 'hour' ? ' at ' + t['at'] : '') : k, a['conditions'].length ? a['conditions'].length + (a['conditions'].length === 1 ? ' condition' : ' conditions') : ''].filter(Boolean).join(', '); }
+  private starts(e: AutoEd) { const a = e.a, t = a['trigger'] ?? {}, k = e.entity ? e.one(e.entity) : ''; return [a['event'] === 'schedule' ? 'Every ' + (t['every'] ?? 'day') + (t['at'] && t['every'] !== 'hour' ? ' at ' + t['at'] : '') : k, a['event'] === 'chat' ? CHAT_WHEN(t) : '', a['conditions'].length ? a['conditions'].length + (a['conditions'].length === 1 ? ' condition' : ' conditions') : ''].filter(Boolean).join(', '); }
   counts = signal<Row | null>(null); days = signal(0); oops = computed(() => new Map<string, Row>((this.counts()?.['failed'] ?? []).map((x: Row) => [x['node'], x])));
   private tally = computed(() => { const m = new Map<string, number>(); for (const x of this.counts()?.['ways'] ?? []) { m.set(x.node + '|' + (x.port || 'ok'), x.n); m.set(x.node, (m.get(x.node) ?? 0) + x.n); } for (const [k, x] of this.oops()) m.set(k, (m.get(k) ?? 0) + x['n']); const r = this.counts()?.['runs']; if (r) { m.set('start', r.all); m.set('start|ok', r.all); } return m; });
   went = (id: string, port: string) => this.tally().get(id + '|' + port) ?? 0; seen = (id: string) => this.tally().get(id) ?? 0; lost = (id: string) => (this.oops().has(id) ? this.oops().get(id)!['n'] + ' failed here' : ''); most = computed(() => Math.max(1, ...this.tally().values()));
@@ -121,12 +126,12 @@ export class AutoCanvas {
     if (await p.save()) { this.dirty.set(false); this.numbers(30); }
   }
   touched() { if (['old', 'runs', 'about'].includes(this.panel())) this.panel.set(''); }
-  look_(id: string) { if (!this.g().nodes.some((n) => n.id === id)) return; this.sel.set(new Set([id])); if (this.panel() !== 'test') this.panel.set(''); this.cv().reveal(id); }
+  look_(id: string) { if (!this.g().nodes.some((n) => n.id === id)) return; this.sel.set(new Set([id])); if (this.panel() !== 'test' && this.panel() !== 'talk') this.panel.set(''); this.cv().reveal(id); }
   close() { this.panel.set(''); this.sel.set(new Set()); this.ran.set(new Set()); }
 
   // ── tests and runs ──
   ran = signal<Set<string>>(new Set()); run = signal<Row | null>(null); list = signal<Row[]>([]); state = signal(''); versions = signal<Row[]>([]); private mine: Graph | null = null;
-  private trail(log: Row[], g: Graph) { const s = new Set<string>(log.length ? ['start', 'start|ok'] : []); for (const x of log) { s.add(x['p']); const port = x['o'] || 'ok'; if (x['ok'] && g.edges.some((e) => e.from === x['p'] && e.port === port)) s.add(x['p'] + '|' + port); } return s; }
+  talks = () => this.page().ed?.a['event'] === 'chat'; trail(log: Row[], g: Graph) { const s = new Set<string>(log.length ? ['start', 'start|ok'] : []); for (const x of log) { s.add(x['p']); const port = x['o'] || 'ok'; if (x['ok'] && g.edges.some((e) => e.from === x['p'] && e.port === port)) s.add(x['p'] + '|' + port); } return s; }
   async test() { await this.page().test(); const r = this.page().res(); if (r) this.ran.set(this.trail(r['log'] ?? [], this.g())); }
   async runs() { this.panel.set('runs'); const r = await this.ui.run(this.api.get('/automation-runs?automation=' + this.page().ed!.a['id'] + (this.state() ? '&status=' + this.state() : ''))); if (r) this.list.set(r.rows); }
   async open(id: number, again = false) {
@@ -145,7 +150,7 @@ export class AutoCanvas {
   // ── versions, files, copies ──
   async history() { this.panel.set('old'); const r = await this.ui.run(this.api.get(`/automations/${this.page().ed!.a['id']}/versions`)); if (r) this.versions.set(r.rows ?? r); }
   async restore(n: number) { const v = await this.ui.run(this.api.get(`/automations/${this.page().ed!.a['id']}/versions/${n}`)); if (!v) return; this.cv().change(this.clean(v.graph)); setTimeout(() => this.cv().fit()); this.ui.say('Version ' + n + ' is on the canvas. Save to use it.'); }
-  async twin() { const b = this.page().body(), r = await this.ui.run(this.api.post('/r/automations', { ...b, name: ('Copy of ' + b['name']).slice(0, 120), enabled: false }), 'This is the copy. It is off.'); if (r) { this.panel.set(''); this.router.navigate(['/automations', r.id]); } }
+  async twin() { const b = this.page().body(), r = await this.ui.run(this.api.post('/r/automations', { ...b, name: ('Copy of ' + b['name']).slice(0, 120), enabled: false }), 'This is the copy. It is off.'); if (r) { this.panel.set(''); this.router.navigate([this.page().home(), r.id]); } }
   async file() {
     const b = this.page().body(), g = structuredClone(b['graph']) as Graph; for (const n of g.nodes) for (const [k, res] of Object.entries(AUTO_REFS)) if (n.data[k] && !this.names()[res]?.has(n.data[k])) this.name(res, n.data[k]); await new Promise((f) => setTimeout(f, 600));
     download(fileName(b['name'] || 'workflow') + '.workflow.json', toFile('workflow', b['name'], b['about'], g, AUTO_REFS, (r, id) => this.names()[r]?.get(id) ?? '', (n) => { if (n.type === 'web_request') n.data['headers'] = bareHeads(n.data['headers'], 'name', 'value'); delete n.data['users']; }, { start: { event: b['event'], entity: b['entity'], trigger: b['trigger'], match: b['match'], conditions: b['conditions'], once: b['once'] } }));

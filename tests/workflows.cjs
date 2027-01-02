@@ -8,7 +8,7 @@ const clean = () => sql(`DELETE FROM automations WHERE name LIKE '%${U}%'; DELET
   if (has('ready')) {
     await p.goto(URL + '/automations'); await p.getByRole('button', { name: 'New automation' }).first().click(); await p.getByText('Ready on a canvas').waitFor(); await p.waitForTimeout(500); await shot(p, 'workflows-new');
     const names = await p.locator('.ex button b').allTextContents(); console.log(names.length, names.join(' | ')); ok(names.includes('Left cart: chat, then a call, then an agent'), 'ready canvas examples');
-    await p.getByText('Left cart: chat, then a call, then an agent').click(); await p.locator('sy-canvas [data-node]').nth(3).waitFor(); await p.waitForTimeout(500); await shot(p, 'workflows-ready'); ok(await p.locator('sy-canvas [data-node]').count() === 9, 'boxes ' + await p.locator('sy-canvas [data-node]').count());
+    await p.getByRole('button', { name: 'Left cart: chat, then a call' }).click(); await p.locator('sy-canvas [data-node]').nth(3).waitFor(); await p.waitForTimeout(500); await shot(p, 'workflows-ready'); ok(await p.locator('sy-canvas [data-node]').count() === 9, 'boxes ' + await p.locator('sy-canvas [data-node]').count());
   }
   const open = async (id, q = '') => { await p.goto(URL + '/automations/' + id + q); await p.locator('[data-node=start]').waitFor(); await p.waitForTimeout(500); };
   const node = (id) => p.locator(`[data-node="${id}"]`), side = p.locator('aside.side');
