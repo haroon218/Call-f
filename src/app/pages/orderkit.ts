@@ -10,11 +10,11 @@ export const levelOf = (n: number, s: Row | null) => (n >= (s?.['risk_high'] ?? 
 const OP: Row = { gt: 'at least', lt: 'at most', is: '', in: '', not: 'not', has: 'contains', hasnt: 'without', set: 'is filled in', empty: 'is empty', last: 'in the last', older: 'older than', next: 'in the next', before: 'before', after: 'after' };
 
 /** Conditions on orders as people say them. */
-export function condText(api: Api, c: Cond, stores: Row[] = []): string {
-  const f = api.columns('orders').find((x) => x.name === c.f); if (!f) return 'A deleted field';
+export function condText(api: Api, c: Cond, stores: Row[] = [], res = 'orders'): string {
+  const f = api.columns(res).find((x) => x.name === c.f); if (!f) return 'A deleted field';
   if (f.kind === 'bool') return String(c.v) === 'true' ? f.label : 'Not: ' + f.label[0].toLowerCase() + f.label.slice(1);
   if (c.o === 'set' || c.o === 'empty') return f.label + ' ' + OP[c.o];
-  const one = (v: any) => (f.kind === 'ref' ? stores.find((s) => s['id'] === +v)?.['name'] ?? '…' : f.enum ? SAYS['orders.' + f.name]?.[v] ?? words(v) : f.kind === 'num' || f.kind === 'int' ? money(+v) : String(v ?? ''));
+  const one = (v: any) => (f.kind === 'ref' ? stores.find((s) => s['id'] === +v)?.['name'] ?? '…' : f.enum ? SAYS[res + '.' + f.name]?.[v] ?? words(v) : f.kind === 'num' || f.kind === 'int' ? money(+v) : String(v ?? ''));
   const v = (Array.isArray(c.v) ? c.v : [c.v]).map(one).join(' or ');
   if (f.kind === 'int' && c.o === 'lt' && +c.v === 0) return f.label + ': none';
   return f.label + (c.o === 'has' || c.o === 'hasnt' ? ' ' + OP[c.o] + ' “' + v + '”' : ': ' + (OP[c.o] ? OP[c.o] + ' ' : '') + v + (['last', 'older', 'next'].includes(c.o) ? ' days' : ''));
