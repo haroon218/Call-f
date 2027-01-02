@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
 import { Router } from '@angular/router';
 import { Api } from '../core/api';
 import { Ui } from '../core/ui';
@@ -11,10 +11,10 @@ export const STATE: Record<string, [string, string]> = { ready: ['Starts now', '
 /** What an automation did, step by step. */
 @Component({
   selector: 'sy-auto-steps-log', imports: KIT, changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `<ol>@for (x of log(); track $index) { <li [class.bad]="!x['ok']"><span class="p num">{{ nice(x['p']) }}</span><div><b>{{ name(x['type']) }}</b>@if (x['text']) { <p>{{ x['text'] }}</p> }@if (x['error']) { <p class="err">{{ x['error'] }}</p> }@if (x['at']) { <small>{{ x['at'] | when }}</small> }</div></li> } @empty { <li class="faint">No step so far.</li> }</ol>`,
-  styles: `ol{list-style:none;margin:0;padding:0;display:grid;gap:2px}li{display:flex;gap:12px;padding:9px 0;border-bottom:1px solid var(--line)}li:last-child{border:0}.p{min-width:34px;color:var(--ink-3);font-size:12.5px;padding-top:2px}p{color:var(--ink-2);overflow-wrap:anywhere;white-space:pre-wrap}b{font-weight:570}small{color:var(--ink-3);font-size:12.5px}`,
+  template: `<ol>@for (x of log(); track $index) { <li [class.bad]="!x['ok']">@if (names(); as f) { <span class="p num">{{ $index + 1 }}</span> } @else { <span class="p num">{{ nice(x['p']) }}</span> }<div>@if (names(); as f) { <button type="button" (click)="show.emit(x['p'])"><b>{{ f(x['p']) || name(x['type']) }}</b></button> } @else { <b>{{ name(x['type']) }}</b> }@if (x['text']) { <p>{{ x['text'] }}</p> }@if (x['error']) { <p class="err">{{ x['error'] }}</p> }@if (x['at']) { <small>{{ x['at'] | when }}</small> }</div></li> } @empty { <li class="faint">No step so far.</li> }</ol>`,
+  styles: `ol{list-style:none;margin:0;padding:0;display:grid;gap:2px}li{display:flex;gap:12px;padding:9px 0;border-bottom:1px solid var(--line)}li:last-child{border:0}button{text-align:left;padding:0}button:hover{color:var(--accent)}.p{min-width:34px;color:var(--ink-3);font-size:12.5px;padding-top:2px}p{color:var(--ink-2);overflow-wrap:anywhere;white-space:pre-wrap}b{font-weight:570}small{color:var(--ink-3);font-size:12.5px}`,
 })
-export class AutoLogSteps { log = input<Row[]>([]); name = (t: string) => STEP[t]?.[0] ?? words(t); nice = (p: string) => p.replace(/\.a/g, ' yes ').replace(/\.b/g, ' no '); }
+export class AutoLogSteps { log = input<Row[]>([]); /** On a canvas: the names of the boxes. A press shows the box. */ names = input<((id: string) => string) | null>(null); show = output<string>(); name = (t: string) => STEP[t]?.[0] ?? words(t); nice = (p: string) => p.replace(/\.a/g, ' yes ').replace(/\.b/g, ' no '); }
 
 @Component({
   selector: 'sy-auto-log', imports: [...KIT, AutoLogSteps], changeDetection: ChangeDetectionStrategy.OnPush,
@@ -27,7 +27,7 @@ export class AutoLogSteps { log = input<Row[]>([]); name = (t: string) => STEP[t
     @if (d(); as d) { <sy-drawer [title]="d['name']" [width]="600" (close)="d_.set(null)"><div class="stack"><div class="row wrap"><span [class]="'tag ' + st(d)[1]">{{ st(d)[0] }}</span><span class="muted">{{ d['started_at'] | when }}{{ d['user'] ? ', because of ' + d['user'] : '' }}</span>@if (way(d); as w) { <a class="btn small" [routerLink]="w.path" [queryParams]="w.q">Open {{ d['title'] || 'the record' }}</a> }@if (d['contact_id'] && d['entity'] !== 'contacts' && crm) { <a class="btn small" [routerLink]="['/contacts', d['contact_id']]">Open {{ d['contact'] }}</a> }</div>
         @if (d['error']) { <p class="note bad">{{ d['error'] }}</p> } @if (d['status'] === 'waiting') { <p class="note">{{ next(d) }}</p> }
         <sy-auto-steps-log [log]="d['log']" /><details><summary>Values</summary><dl>@for (v of vals(d); track v[0]) { <dt>{{ v[0] }}</dt><dd>{{ v[1] }}</dd> }</dl></details></div>
-      <ng-container foot><a class="btn quiet" style="margin-right:auto" [routerLink]="['/automations', d['automation_id']]">Open the automation</a>@if (d['status'] === 'waiting') { <button class="btn danger" (click)="act(d, 'stop')">Stop</button><button class="btn main" (click)="act(d, 'now')">Go on now</button> }@if (d['status'] === 'failed') { <button class="btn main" (click)="act(d, 'again')">Try the step again</button> }</ng-container></sy-drawer> }`,
+      <ng-container foot><a class="btn quiet" style="margin-right:auto" [routerLink]="['/automations', d['automation_id']]" [queryParams]="d['graph'] ? { run: d['id'] } : {}">{{ d['graph'] ? 'Show it on the canvas' : 'Open the automation' }}</a>@if (d['status'] === 'waiting') { <button class="btn danger" (click)="act(d, 'stop')">Stop</button><button class="btn main" (click)="act(d, 'now')">Go on now</button> }@if (d['status'] === 'failed') { <button class="btn main" (click)="act(d, 'again')">Try the step again</button> }</ng-container></sy-drawer> }`,
   styles: `.find{position:relative;width:230px}.find sy-icon{position:absolute;left:10px;top:9px;color:var(--ink-3)}.find .in{padding-left:33px}.flt{width:200px}b{font-weight:570}summary{cursor:pointer;font-weight:560}dl{display:grid;grid-template-columns:minmax(110px,auto) minmax(0,1fr);gap:5px 14px;margin-top:10px;font-size:13px}dt{color:var(--ink-3)}dd{overflow-wrap:anywhere}`,
 })
 export class AutoLog {
