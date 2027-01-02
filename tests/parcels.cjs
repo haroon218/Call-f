@@ -4,11 +4,12 @@ const L = require('./lib.cjs'), crypto = require('crypto');
 const cour = (p, b) => fetch('http://127.0.0.1:9500' + p, { method: 'POST', body: JSON.stringify(b) }).then((r) => r.json());
 const pub = L.sql("SELECT public_id FROM meta_accounts WHERE external_id='1000001'"); let n = 0;
 const wa = async (from, t) => { const b = JSON.stringify({ object: 'whatsapp_business_account', entry: [{ id: '2000001', changes: [{ field: 'messages', value: { metadata: { phone_number_id: '1000001' }, contacts: [{ wa_id: from, profile: { name: 'Nida Parcel' } }], messages: [{ from, id: 'wamid.pc' + Date.now() + n++, timestamp: String(Date.now() / 1000 | 0), type: 'text', text: { body: t } }] } }] }] }); const r = await fetch(L.URL + '/hooks/meta/' + pub, { method: 'POST', headers: { 'content-type': 'application/json', 'x-hub-signature-256': 'sha256=' + crypto.createHmac('sha256', 'dev-app-secret').update(b).digest('hex') }, body: b }); if (!r.ok) throw new Error('hook ' + r.status); };
+let setup = null;
 (async () => {
   const peer = '9238' + String(Date.now()).slice(-8), num = 'TB-' + String(Date.now()).slice(-8);
   L.sql("DELETE FROM parcels WHERE company_id=1 AND (number LIKE 'TB-%' OR number LIKE 'FC-%'); DELETE FROM couriers WHERE company_id=1 AND name<>'Demo Express'; DELETE FROM parcel_texts WHERE company_id=1; DELETE FROM conversations WHERE peer_name='Nida Parcel'; DELETE FROM contacts WHERE name='Nida Parcel'; UPDATE ai_agents SET enabled=false WHERE company_id=1"); await cour('/_reset', {});
   await cour('/_set', { number: num, status: 'In Transit', text: 'Arrived at the Lahore hub', city: 'Lahore', eta: 'Friday' });
-  const a = await L.open('admin'), d = a.locator('dialog[open]');
+  const a = await L.open('admin'), d = a.locator('dialog[open]'); setup = (await L.api(a, 'GET', '/case-setup')).setup; await L.api(a, 'PUT', '/case-setup', { ...setup, enabled: false }); // with it, tests/returns.cjs
   // a courier that nobody programmed
   await a.goto(L.URL + '/couriers'); await a.getByRole('button', { name: 'Add a courier' }).click(); await d.getByLabel('Name that customers see').fill('Tez Courier'); await d.locator('sy-words input').first().fill('TB-########'); await a.keyboard.press('Enter');
   await d.getByLabel('Public page for customers').fill('https://tez.example.com/track'); await d.getByRole('button', { name: 'We ask its API' }).click(); await d.getByRole('button', { name: 'Save' }).click(); await d.getByText('Enter the address of the request').waitFor(); L.ok(true, 'the address is needed');
@@ -32,5 +33,5 @@ const wa = async (from, t) => { const b = JSON.stringify({ object: 'whatsapp_bus
   await a.goto(L.URL + '/reports/parcels'); await a.getByText('Days until delivered').waitFor(); await a.waitForTimeout(700); await a.shot('pc-report');
   const m = await L.open('admin', { w: 390, h: 844 }); for (const p of ['/parcels', '/couriers', '/parcel-messages', '/reports/parcels']) { await m.goto(L.URL + p); await m.locator('h1').waitFor(); await m.waitForTimeout(500); L.ok(await m.evaluate(() => document.documentElement.scrollWidth <= innerWidth), p + ' fits a phone'); }
   L.sql("DELETE FROM parcels WHERE number LIKE 'TB-9%'"); for (let i = L.errors.length; i--;) if (/400|502/.test(L.errors[i])) L.errors.splice(i, 1);
-  await L.done();
-})().catch((e) => { console.log('FAIL', e.message.slice(0, 900), L.errors.slice(0, 3), (L.refused ?? []).slice(-2)); Promise.all(L.pages.map((p, i) => p.shot('pc-fail' + i))).finally(() => process.exit(1)); });
+  await L.api(a, 'PUT', '/case-setup', setup); setup = null; await L.done();
+})().catch((e) => { if (setup) L.api(L.pages[0], 'PUT', '/case-setup', setup).catch(() => 0); console.log('FAIL', e.message.slice(0, 900), L.errors.slice(0, 3), (L.refused ?? []).slice(-2)); Promise.all(L.pages.map((p, i) => p.shot('pc-fail' + i))).finally(() => process.exit(1)); });

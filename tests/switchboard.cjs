@@ -1,6 +1,7 @@
 // Switchboard and conference rooms with real calls: drag a waiting caller to a colleague, drag the conversation into a room, invite, mute, lock, end.
 const { open, api, callIn, sql, ok, done, pages, errors } = require('./lib.cjs');
 (async () => {
+  await require('./lib.cjs').webPhones(await open('admin')); // other suites make desk phones of them
   const [bilal, ayesha, boss] = await Promise.all(['bilal', 'ayesha', 'admin'].map((w) => open(w, { h: 960 })));
   for (const p of [bilal, ayesha]) await api(p, 'POST', '/desk/state', { state: 'offline' });
   for (const p of [bilal, ayesha]) { await p.go('/desk'); await p.waitForFunction(() => { const x = [...document.querySelectorAll('button')].find((e) => e.textContent.trim() === 'Take calls'); return x && !x.disabled; }); }
