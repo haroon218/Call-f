@@ -52,20 +52,21 @@ export class Search {
   private t: any; private n = 0;
   show() { this.d().nativeElement.showModal(); this.on.set(true); this.i().nativeElement.value = ''; this.find(''); }
   hide() { this.d().nativeElement.close(); }
-  icon = (t: string) => ({ contact: 'users', deal: 'columns', ticket: 'ticket', call: 'history', order: 'bag', page: 'right', dial: 'phone', organizations: 'building', quotes: 'file', bills: 'file', papers: 'clipboard' } as Row)[t] ?? this.api.schema()?.resources[t]?.type?.icon ?? 'right';
+  icon = (t: string) => ({ contact: 'users', deal: 'columns', ticket: 'ticket', call: 'history', order: 'bag', page: 'right', ask: 'chart', dial: 'phone', organizations: 'building', quotes: 'file', bills: 'file', papers: 'clipboard' } as Row)[t] ?? this.api.schema()?.resources[t]?.type?.icon ?? 'right';
   find(v: string) {
     this.q.set(v); clearTimeout(this.t); const n = ++this.n;
     const pages = (this.api.me()?.['menu'] ?? []).filter((m: Row) => !v || (m['label'] + ' ' + m['group'] + ' ' + (m['part'] ?? '')).toLowerCase().includes(v.toLowerCase())).slice(0, v ? 6 : 8).map((m: Row) => ({ type: 'page', label: m['label'], hint: m['group'] + (m['part'] ? ', ' + m['part'] : ''), path: m['path'] }));
+    const asks = this.api.can('reports.ask') && (v.trim().endsWith('?') || v.trim().split(/\s+/).length > 3) ? [{ type: 'ask', label: v.trim(), hint: 'Ask your data', path: '/ask?q=' + encodeURIComponent(v.trim()) }] : [];
     const call = /^\+?[\d\s()-]{3,}$/.test(v.trim()) && this.desk.usesPhone() ? [{ type: 'dial', label: 'Call ' + v, hint: 'Phone', number: v }] : [];
-    this.rows.set([...call, ...pages]); this.at.set(0);
+    this.rows.set([...call, ...asks, ...pages]); this.at.set(0);
     if (v.trim().length < 2) return;
-    this.t = setTimeout(async () => { const l = await this.api.get('/search?q=' + encodeURIComponent(v)).catch(() => []); if (n === this.n) this.rows.set([...call, ...l, ...pages]); }, 160);
+    this.t = setTimeout(async () => { const l = await this.api.get('/search?q=' + encodeURIComponent(v)).catch(() => []); if (n === this.n) this.rows.set([...call, ...asks, ...l, ...pages]); }, 160);
   }
   key(e: KeyboardEvent) { const l = this.rows().length; if (e.key === 'ArrowDown') { e.preventDefault(); this.at.set((this.at() + 1) % l || 0); } else if (e.key === 'ArrowUp') { e.preventDefault(); this.at.set((this.at() - 1 + l) % l || 0); } else if (e.key === 'Enter' && this.rows()[this.at()]) this.go(this.rows()[this.at()]); }
   go(r: Row) {
     this.hide();
     if (r['type'] === 'dial') this.desk.dial(r['number']);
-    else if (r['type'] === 'page') this.router.navigateByUrl(r['path']);
+    else if (r['type'] === 'page' || r['type'] === 'ask') this.router.navigateByUrl(r['path']);
     else if (r['type'].startsWith('x_')) this.router.navigate(['/records', r['type'], r['id']]);
     else if (r['type'] === 'contact' || r['type'] === 'ticket') this.router.navigate(['/' + r['type'] + 's', r['id']]);
     else if (OWN[r['type']]) this.router.navigate(['/' + OWN[r['type']], r['id']]);

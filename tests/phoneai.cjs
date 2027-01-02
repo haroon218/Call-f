@@ -10,7 +10,7 @@ async function caller(from) {
   return { say: async (text, heard) => { await mock('/_say', { text: [heard ?? text] }); const f = String(++seq); execFileSync('espeak-ng', ['-s', '160', '-a', '150', '-w', `${W}/heard/${f}-a.wav`, text]); execFileSync('ffmpeg', ['-y', '-v', 'error', '-i', `${W}/heard/${f}-a.wav`, '-ar', '8000', '-ac', '1', `${W}/heard/${f}.wav`]); world(`channel redirect ${chan} caller,say${f},1`); }, hangup: () => world('channel request hangup ' + chan) };
 }
 (async () => {
-  L.sql("UPDATE companies SET ai_phone_price=NULL WHERE id=1; DELETE FROM ai_agents WHERE company_id=1 AND name='Hina'; DELETE FROM contacts WHERE company_id=1 AND phone_norm='923361112233'");
+  L.sql("UPDATE chat_services SET enabled=true WHERE company_id=1 AND name IN ('Order','Showroom visit'); UPDATE companies SET ai_phone_price=NULL WHERE id=1; DELETE FROM ai_agents WHERE company_id=1 AND name='Hina'; DELETE FROM contacts WHERE company_id=1 AND phone_norm='923361112233'");
   const s = await L.open('super@switchyard.test'); await s.goto(L.URL + '/platform/ai'); await s.getByLabel('Price of one minute of an AI phone call').fill('4'); await s.getByRole('button', { name: 'Save' }).click(); await s.getByText('Saved').first().waitFor(); await s.waitForTimeout(400); await s.shot('pa-super');
   L.ok(L.sql('SELECT phone_price::float8 FROM ai_platform') === '4', 'the super admin sets the price of a minute');
   await s.goto(L.URL + '/platform/ai-usage').catch(() => 0);
