@@ -5,7 +5,7 @@ import { Row, span, words } from '../core/util';
 import { Qr } from '../kit/qr';
 import { KIT } from '../kit';
 
-const FROM: Row = { api: 'website and API', leadads: 'lead ads', manual: 'added by hand', call: 'phone calls', order: 'orders', import: 'imports', whatsapp: 'WhatsApp', messenger: 'Messenger', instagram: 'Instagram', webchat: 'website chat', sms: 'SMS' };
+const FROM: Row = { api: 'website and API', leadads: 'lead ads', manual: 'added by hand', call: 'phone calls', order: 'orders', import: 'imports', whatsapp: 'WhatsApp', messenger: 'Messenger', instagram: 'Instagram', webchat: 'website chat', sms: 'SMS', telegram: 'Telegram', own: 'own channels' };
 
 /** Who gets a new contact, and how fast they must get in touch. */
 @Component({

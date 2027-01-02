@@ -9,7 +9,7 @@ export interface Spec { type: string; label: string; group: string; hint: string
 export const W = 224, HEAD = 52, SUM = 24, PORT = 25;
 export const LOOK: Record<string, [string, string]> = {
   start: ['in', 'start'], say: ['speaker', 'talk'], menu: ['keypad', 'talk'], listen: ['mic', 'talk'], input: ['hash', 'talk'], code: ['lock', 'talk'], rating: ['chart', 'talk'], language: ['chat', 'talk'], voicemail: ['voicemail', 'talk'],
-  queue: ['queue', 'connect'], group: ['users', 'connect'], extension: ['headset', 'connect'], owner: ['user', 'connect'], directory: ['grid', 'connect'], ai: ['aicall', 'connect'], dial: ['outgoing', 'connect'], callback: ['callback', 'connect'],
+  queue: ['queue', 'connect'], group: ['users', 'connect'], extension: ['headset', 'connect'], owner: ['user', 'connect'], directory: ['grid', 'connect'], ai: ['aicall', 'connect'], fax: ['printer', 'connect'], dial: ['outgoing', 'connect'], callback: ['callback', 'connect'],
   hours: ['clock', 'decide'], load: ['activity', 'decide'], condition: ['branch', 'decide'], switch: ['flow', 'decide'], split: ['swap', 'decide'], repeat: ['refresh', 'decide'], goto: ['right', 'decide'],
   contact: ['search', 'data'], save_contact: ['edit', 'data'], find_order: ['truck', 'data'], pay: ['card', 'data'], set: ['database', 'data'], http: ['globe', 'data'], crm: ['bolt', 'data'], tag: ['tag', 'data'], ticket: ['ticket', 'data'], whatsapp: ['whatsapp', 'data'], sms: ['chat', 'data'], order: ['bag', 'data'], wait: ['pause', 'end'], hangup: ['hangup', 'end'],
 };
@@ -38,7 +38,7 @@ export function summary(n: FNode, name: (res: string, id: any) => string): strin
   const d = n.data;
   if (SPEAKS.includes(n.type)) return d['audio_id'] ? 'Plays ' + name('audio_files', d['audio_id']) : d['text'] || '';
   switch (n.type) {
-    case 'queue': case 'load': case 'callback': return name('queues', d['queue_id']); case 'extension': return name('extensions', d['extension_id']); case 'ai': return name('phone_agents', d['agent_id']); case 'group': return name('ring_groups', d['group_id']); case 'dial': return d['number'] || ''; case 'hours': return name('schedules', d['schedule_id']);
+    case 'queue': case 'load': case 'callback': return name('queues', d['queue_id']); case 'extension': return name('extensions', d['extension_id']); case 'ai': return name('phone_agents', d['agent_id']); case 'fax': return name('fax_lines', d['fax_line_id']); case 'group': return name('ring_groups', d['group_id']); case 'dial': return d['number'] || ''; case 'hours': return name('schedules', d['schedule_id']);
     case 'goto': return name('flows', d['flow_id']); case 'whatsapp': return name('wa_templates', d['template_id']); case 'sms': return d['text'] ?? '';
     case 'condition': return d['var'] ? cond(d) + (d['more'] ?? []).filter((c: Row) => c['var']).map((c: Row) => (d['any'] ? ' or ' : ' and ') + cond(c).toLowerCase()).join('') : ''; case 'switch': return d['var'] ? 'By ' + words(d['var']).toLowerCase() : '';
     case 'set': return d['var'] ? `${d['var']} ${({ add: '+', subtract: '−', multiply: '×' } as Row)[d['op']] ?? '='} ${d['op'] === 'random' ? 'random code' : d['value'] ?? ''}` : ''; case 'http': return d['url'] || ''; case 'tag': return d['tag'] || ''; case 'ticket': return d['subject'] || ''; case 'order': return ({ address: 'Takes down a new address', offer_said: 'Makes an offer', offer_taken: 'Adds the offer', offer_declined: 'Offer not taken', link: 'Sends the order page' } as Row)[d['status']] ?? (d['status'] ? words(d['status']) : ''); case 'wait': return (d['seconds'] || 1) + ' seconds'; case 'contact': return d['create'] ? 'Adds new callers' : 'Only looks them up';
@@ -56,7 +56,7 @@ export const START: Row = {
 };
 
 /** What a flow points to in this company, by the name of the setting. */
-export const REFS: Record<string, string> = { queue_id: 'queues', extension_id: 'extensions', group_id: 'ring_groups', schedule_id: 'schedules', audio_id: 'audio_files', template_id: 'wa_templates', flow_id: 'flows', agent_id: 'phone_agents', ticket_kind_id: 'ticket_kinds', user_id: 'users', campaign_id: 'campaigns', sequence_id: 'sequences', stage_id: 'stages' };
+export const REFS: Record<string, string> = { fax_line_id: 'fax_lines', queue_id: 'queues', extension_id: 'extensions', group_id: 'ring_groups', schedule_id: 'schedules', audio_id: 'audio_files', template_id: 'wa_templates', flow_id: 'flows', agent_id: 'phone_agents', ticket_kind_id: 'ticket_kinds', user_id: 'users', campaign_id: 'campaigns', sequence_id: 'sequences', stage_id: 'stages' };
 
 /** A flow as a file. Names stand for what the flow points to, and secrets stay here. */
 export function pack(name: string, about: string, g: Graph, label: (res: string, id: any) => string) {

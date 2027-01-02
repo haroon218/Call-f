@@ -22,6 +22,7 @@ import { Drawer, Words } from './basic';
         <div class="row wrap"><span class="faint">Fill in</span>@for (w of fills; track w[0]) { <button type="button" class="chip" (click)="put(b, w[0])">{{ w[1] }}</button> }</div>
         @if (files().length) { <div class="row wrap">@for (f of files(); track f['id']) { <span class="tag"><sy-icon name="clip" [size]="12" />{{ f['name'] }}<button type="button" (click)="files.set(without(f))" [attr.aria-label]="'Remove ' + f['name']"><sy-icon name="x" [size]="12" /></button></span> }</div> }
         <div class="row wrap"><button type="button" class="btn small" [disabled]="busy()" (click)="p.click()"><sy-icon name="clip" [size]="15" />Attach a file</button><input class="sr" type="file" #p aria-label="Attach a file" tabindex="-1" (change)="file(p)"><label class="row"><input type="checkbox" name="l" [ngModel]="later()" (ngModelChange)="later.set($event)"><span>Send later</span></label>@if (later()) { <input class="in when" type="datetime-local" name="a" aria-label="Send at" [ngModel]="at()" (ngModelChange)="at.set($event)"> }</div>
+        @if (!many() && o['own']) { <label class="row"><span class="faint">Remind me without an answer</span><select class="in when" name="rm" [ngModel]="remind()" (ngModelChange)="remind.set(+$event)"><option [value]="0">Never</option><option [value]="1">After 1 day</option><option [value]="3">After 3 days</option><option [value]="7">After a week</option><option [value]="14">After 2 weeks</option></select></label> }
         @if (many()) { <p class="note">Each contact gets an email of their own. Contacts without an address, and those who stopped your emails, are left out. The email has a link to stop them.</p> }
         @if (bad()) { <p class="note bad" role="alert">{{ bad() }}</p> }
       </form> } } @else { <div class="skeleton" style="height:320px"></div> }
@@ -32,7 +33,7 @@ export class Write {
   private api = inject(Api); private ui = inject(Ui);
   to = input<Row | null>(null); ids = input<number[]>([]); all = input<{ n: number; query: string } | null>(null); deal = input<number | null>(null); close = output<boolean>();
   n = computed(() => this.all()?.n ?? (this.ids().length || 1)); many = computed(() => this.n() > 1);
-  o = signal<Row | null>(null); from = signal('company'); cc = signal<string[] | null>(null); subject = signal(''); text = signal(''); files = signal<Row[]>([]); later = signal(false); at = signal(''); busy = signal(false); bad = signal(''); private first = '';
+  o = signal<Row | null>(null); from = signal('company'); cc = signal<string[] | null>(null); subject = signal(''); text = signal(''); files = signal<Row[]>([]); later = signal(false); remind = signal(0); at = signal(''); busy = signal(false); bad = signal(''); private first = '';
   fills = [['first_name', 'First name'], ['name', 'Full name'], ['organization', 'Company'], ['me', 'My name']]; without = (f: Row) => this.files().filter((x) => x !== f);
   constructor() { this.api.get('/email/options').then((o) => { this.o.set(o); this.from.set(o.own ? 'own' : 'company'); this.first = o.signature ? '\n\n' + o.signature : ''; if (!this.text()) this.text.set(this.first); }, (e) => { this.ui.err(e); this.close.emit(false); }); }
   use(s: HTMLSelectElement) { const t = this.o()!['texts'].find((x: Row) => x['id'] === +s.value); if (!t) return; this.subject.set(t.subject); this.text.set(t.body + this.first); }
@@ -43,7 +44,7 @@ export class Write {
     const l = this.many() && !(await this.ui.confirm(`Send this to ${this.n()} contacts?`, 'An email that is out cannot be taken back.', 'Send')); if (l) return;
     this.busy.set(true); this.bad.set('');
     try {
-      const a = this.all(), r = await this.api.post('/email/send' + (a ? '?' + a.query : ''), { ...(a ? { all: true } : { ids: this.to() ? [this.to()!['id']] : this.ids() }), from: this.from(), cc: this.cc() ?? [], subject: this.subject(), text: this.text(), files: this.files().map((f) => f['id']), deal_id: this.deal() ?? 0, at: this.later() && this.at() ? fromLocal(this.at()) : '' });
+      const a = this.all(), r = await this.api.post('/email/send' + (a ? '?' + a.query : ''), { ...(a ? { all: true } : { ids: this.to() ? [this.to()!['id']] : this.ids() }), from: this.from(), cc: this.cc() ?? [], subject: this.subject(), text: this.text(), files: this.files().map((f) => f['id']), deal_id: this.deal() ?? 0, remind: this.remind(), at: this.later() && this.at() ? fromLocal(this.at()) : '' });
       this.ui.say(this.many() ? `${r.done} emails are on their way.${r.skipped ? ` ${r.skipped} contacts were left out.` : ''}` : this.later() ? 'The email waits for its time.' : 'The email is on its way.'); this.close.emit(true);
     } catch (e) { if (e instanceof ApiError) this.bad.set(e.message); else this.ui.err(e); }
     this.busy.set(false);

@@ -117,14 +117,14 @@ export class MailDesigns {
 /** Lets the AI write a first draft. */
 @Component({
   selector: 'sy-mail-ai', imports: KIT, changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `<sy-drawer [mid]="true" [width]="520" [title]="way() === 'sms' ? 'Write a text with the AI' : way() === 'push' ? 'Write a notification with the AI' : 'Write an email with the AI'" (close)="done.emit(null)"><div class="stack"><label class="field"><span>What is it about?</span><textarea class="in" rows="5" [(ngModel)]="about" placeholder="Our new brass lamps are here. The showroom is open on Sunday from 12 to 6."></textarea><small class="help">Write the facts: the AI makes nothing up.</small></label>
+  template: `<sy-drawer [mid]="true" [width]="520" [title]="way() === 'sms' ? 'Write a text with the AI' : way() === 'push' ? 'Write a notification with the AI' : way() === 'telegram' ? 'Write a message with the AI' : 'Write an email with the AI'" (close)="done.emit(null)"><div class="stack"><label class="field"><span>What is it about?</span><textarea class="in" rows="5" [(ngModel)]="about" placeholder="Our new brass lamps are here. The showroom is open on Sunday from 12 to 6."></textarea><small class="help">Write the facts: the AI makes nothing up.</small></label>
       <div class="g"><label class="field"><span>Tone</span><select class="in" [(ngModel)]="tone">@for (t of tones; track t[0]) { <option [value]="t[0]">{{ t[1] }}</option> }</select></label><label class="field"><span>Language (optional)</span><input class="in" [(ngModel)]="language" placeholder="The one you write in"></label></div>
       @if (way() === 'email') { <label class="row chk"><input type="checkbox" [(ngModel)]="products">Show favourite products from the shop</label> }@if (coupon()) { <p class="help">It uses the coupon that you chose.</p> }</div>
     <ng-container foot><button class="btn main" type="button" [disabled]="busy() || !about.trim()" (click)="go()">{{ busy() ? 'Writing…' : 'Write it' }}</button></ng-container></sy-drawer>`,
   styles: '.g{display:grid;grid-template-columns:1fr 1fr;gap:12px}.chk{font-size:13.5px}',
 })
 export class MailAi {
-  private api = inject(Api); private ui = inject(Ui); way = input<'email' | 'sms' | 'push' | 'call'>('email'); coupon = input<number | null | undefined>(null); done = output<Row | null>(); about = ''; tone = 'friendly'; language = ''; products = false; tones = TONES; busy = signal(false);
+  private api = inject(Api); private ui = inject(Ui); way = input<'email' | 'sms' | 'push' | 'telegram' | 'call'>('email'); coupon = input<number | null | undefined>(null); done = output<Row | null>(); about = ''; tone = 'friendly'; language = ''; products = false; tones = TONES; busy = signal(false);
   async go() { this.busy.set(true); const r = await this.ui.run(this.api.post('/outreach-write', { do: this.way(), about: this.about, tone: this.tone, language: this.language, products: this.products, coupon_id: this.coupon() ?? 0 })); this.busy.set(false); if (r) this.done.emit(r); }
 }
 

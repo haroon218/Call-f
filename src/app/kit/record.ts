@@ -11,7 +11,7 @@ import { Many } from './many';
 import { PhoneKeys } from './phonekeys';
 import { SpecialDays } from './specialdays';
 
-const EARNS: Record<string, string> = { deal_won: 'crm', bill_sent: 'crm', bill_paid: 'crm', meeting_held: 'crm', order_confirmed: 'robocall', order_delivered: 'robocall', chat_sale: 'meta|webchat', call_success: 'calls|dialer' };
+const EARNS: Record<string, string> = { deal_won: 'crm', bill_sent: 'crm', bill_paid: 'crm', meeting_held: 'crm', order_confirmed: 'robocall', order_delivered: 'robocall', chat_sale: 'meta|webchat|chatapps', call_success: 'calls|dialer' };
 const RESULTS: [string, string][] = [['busy', 'Busy'], ['no_answer', 'No answer'], ['machine', 'Answering machine'], ['failed', 'Failed'], ['abandoned', 'Hung up in the queue'], ['hung_up', 'Hung up without a word']];
 export const OPS: [string, string][] = [['eq', 'is'], ['ne', 'is not'], ['contains', 'contains'], ['starts', 'starts with'], ['gt', 'is more than'], ['lt', 'is less than'], ['set', 'has a value'], ['empty', 'is empty']];
 
@@ -75,7 +75,7 @@ export const SAYS: Record<string, Record<string, string>> = {
   'alert_rules.what': { waiting: 'more callers wait than … people', wait: 'somebody waits longer than … seconds', in_time: 'fewer calls of today are answered in time than … %', lost: 'more callers of today hang up than … %', ready: 'fewer agents take calls than … people', away: 'more people with a shift are not signed in than … people', break: 'a break is longer than … minutes', wrapup: 'the work after a call is longer than … minutes', call: 'a call is longer than … minutes', busy: 'more calls come than … % of a usual half hour', chats: 'a chat waits for an answer longer than … minutes', phone: 'the phone system has a problem' },
   'qa_reviews.state': { open: 'Not checked', done: 'Checked', disputed: 'Not agreed' }, 'call_words.mode': { said: 'one of the words is said', missing: 'none of the words is said' }, 'call_words.side': { any: 'Anybody', customer: 'The customer', agent: 'We' }, 'call_words.directions': { inbound: 'Calls that come in', outbound: 'Calls that you make', internal: 'Calls between colleagues' }, 'qa_forms.directions': { inbound: 'Calls that come in', outbound: 'Calls that you make', internal: 'Calls between colleagues' },
   'lead_rules.how': { turns: 'In turns, by share', free: 'To the person with the fewest open leads' }, 'lead_rules.late': { next: 'Give it to the next person', tell: 'Only tell somebody' }, 'booking_pages.how': { turns: 'The person with the fewest bookings', guest: 'The person that the guest chooses' },
-  'lead_rules.sources': { call: 'Phone call', whatsapp: 'WhatsApp', messenger: 'Messenger', instagram: 'Instagram', webchat: 'Website chat', sms: 'SMS', leadads: 'Lead ads', order: 'Order', email: 'Email to support', api: 'Website, booking page, API', manual: 'Added by hand', import: 'Import' }, 'meetings.kind': { phone: 'Phone call', busy: 'Not free (no guest)' }, 'booking_pages.place': { phone: 'Phone call: we call the guest' },
+  'lead_rules.sources': { call: 'Phone call', whatsapp: 'WhatsApp', messenger: 'Messenger', instagram: 'Instagram', webchat: 'Website chat', sms: 'SMS', telegram: 'Telegram', own: 'Own channels', leadads: 'Lead ads', order: 'Order', email: 'Email to support', api: 'Website, booking page, API', manual: 'Added by hand', import: 'Import' }, 'meetings.kind': { phone: 'Phone call', busy: 'Not free (no guest)' }, 'booking_pages.place': { phone: 'Phone call: we call the guest' },
 };
 /** Headings inside long forms, above the field that they stand for. */
 const HEADS: Record<string, string> = {
@@ -162,7 +162,7 @@ export class FieldInput {
 /** The modules that things to count and to watch belong to. */
 const POINTS: Record<string, string> = { good_scores: 'reports', low_scores: 'reports', happy_calls: 'ai+reports', chats_answered: 'meta', chat_stars: 'meta', tickets_solved: 'crm', ticket_stars: 'crm', deals_won: 'crm', won_amount: 'crm', meetings_held: 'crm', tasks_done: 'crm' };
 const ALERTS: Record<string, string> = { chats: 'meta', phone: 'telephony|calls|dialer', ready: 'calls|dialer', away: 'calls|dialer', break: 'calls|dialer', wrapup: 'calls|dialer', call: 'calls|dialer' };
-const GOES: Record<string, string> = { flow: 'flows', queue: 'queues', extension: 'extensions', group: 'ring_groups', room: 'conference_rooms', ai: 'phone_agents' };
+const GOES: Record<string, string> = { flow: 'flows', queue: 'queues', extension: 'extensions', group: 'ring_groups', room: 'conference_rooms', ai: 'phone_agents', fax: 'fax_lines' };
 
 /** The form for one record, made from the schema. */
 @Component({
@@ -235,7 +235,7 @@ export class Record_ {
   });
   facts = computed(() => (this.id() && !this.only() ? this.def().fields.filter((f) => f.read && this.row()?.[f.name] != null && this.row()?.[f.name] !== '' && f.kind !== 'json') : []));
   fieldShown = computed(() => [...this.fields(), ...this.own()].some((f) => f.name === this.bad()?.field && f.name !== 'dest_id'));
-  destRef = computed(() => ({ flow: 'flows', queue: 'queues', extension: 'extensions', group: 'ring_groups', room: 'conference_rooms', ai: 'phone_agents' } as Row)[this.row()?.['dest_type'] || this.row()?.['else_type']] ?? 'flows');
+  destRef = computed(() => ({ flow: 'flows', queue: 'queues', extension: 'extensions', group: 'ring_groups', room: 'conference_rooms', ai: 'phone_agents', fax: 'fax_lines' } as Row)[this.row()?.['dest_type'] || this.row()?.['else_type']] ?? 'flows');
   keys = Object.keys;
   constructor() {
     effect(async () => {

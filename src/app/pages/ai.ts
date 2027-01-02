@@ -6,7 +6,7 @@ import { Ui } from '../core/ui';
 import { Row, when, words } from '../core/util';
 import { KIT } from '../kit';
 
-export const CHANNEL: Row = { whatsapp: 'WhatsApp', facebook: 'Messenger', instagram: 'Instagram', web: 'Website chat', sms: 'SMS' };
+export const CHANNEL: Row = { whatsapp: 'WhatsApp', facebook: 'Messenger', instagram: 'Instagram', web: 'Website chat', sms: 'SMS', telegram: 'Telegram', own: 'Own channel' };
 
 /** Says why the AI does not answer, and how much of the month is used. */
 @Component({

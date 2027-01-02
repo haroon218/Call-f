@@ -6,11 +6,12 @@ import { Row } from '../core/util';
 import { KIT } from '../kit';
 import { Phone } from './chatrules';
 
-export type Way = 'email' | 'sms' | 'push' | 'call';
+export type Way = 'email' | 'sms' | 'push' | 'telegram' | 'call';
 export const WAYS: Record<Way, { title: string; about: string; path: string; one: string; icon: string; empty: string }> = {
   email: { title: 'Email campaigns', about: 'Send news and offers to a customer group, and see who opened them and who bought.', path: '/email-campaigns', one: 'Email', icon: 'mail', empty: 'Write an email, choose a customer group, and send it now or later.' },
   sms: { title: 'SMS campaigns', about: 'Short texts to many customers. Answers come back to you, and STOP works by itself.', path: '/sms-campaigns', one: 'SMS', icon: 'chat', empty: 'Write a text, choose a customer group, and send it now or later.' },
   push: { title: 'Notification campaigns', about: 'Short messages on the phone or computer of everybody who allowed them on your website, also visitors without a name.', path: '/push-campaigns', one: 'Notification', icon: 'bell', empty: 'Write a title and a line of text. It appears on the screen even when your website is closed.' },
+  telegram: { title: 'Telegram campaigns', about: 'Messages in the chat with your bot, with a picture and a button. Everybody who started the bot can get them, also without a phone number.', path: '/telegram-campaigns', one: 'Telegram', icon: 'telegram', empty: 'Write a message, add a picture or a button, and send it now or later. Answers land in your Inbox.' },
   call: { title: 'Robo calls', about: 'The system calls, says your message, and does what the pressed key means.', path: '/robo-calls', one: 'Robo call', icon: 'phone', empty: 'Write what the call says, and what each key does.' },
 };
 export const KINDS: Record<string, string> = { campaign: 'Campaign', reminder: 'Reminder', demand: 'On demand' };
@@ -52,6 +53,7 @@ export class PushLook {
   template: `@switch (way()) {
     @case ('email') { <div class="mail"><div class="hd"><b class="cut">{{ d()?.['subject'] || 'No subject yet' }}</b><small class="cut">{{ content()['preview'] || 'to Ayesha Khan' }}</small></div>@if (page(); as p) { <div class="fr" [class.wide]="wide()"><iframe title="Preview of the email" sandbox="" [srcdoc]="p"></iframe></div> } @else { <p class="faint none">The email appears here while you write.</p> }</div><div class="as"><div class="seg"><button type="button" [class.on]="!wide()" (click)="wide.set(false)">Phone</button><button type="button" [class.on]="wide()" (click)="wide.set(true)">Computer</button></div>@if (people) { <sy-pick ref="contacts" label="See it as" placeholder="See it as a contact" [value]="who() || null" (chosen)="who.set($event?.['id'] ?? 0)" /> }</div> }
     @case ('sms') { <sy-phone [answer]="d()?.['text'] || 'Your text appears here.'" /><p class="faint cnt">@if (d(); as d) { {{ d['parts'] }} {{ d['parts'] === 1 ? 'part' : 'parts' }} for each person. A text of more than 160 letters, or 70 with other alphabets, costs more parts. }</p> }
+    @case ('telegram') { <sy-phone [answer]="d()?.['text'] || (content()['image'] ? '' : 'Your message appears here.')" [image]="content()['image'] ?? ''" [link]="d()?.['button'] ?? ''" />@if (d()?.['text_b']) { <span class="label">Second text</span><sy-phone [answer]="d()!['text_b']" [image]="content()['image'] ?? ''" [link]="d()?.['button'] ?? ''" /> } }
     @case ('push') { <sy-push-look [d]="d()" [content]="content()" /> }
     @case ('call') { <ol class="way"><li><sy-icon name="phone" [size]="15" /><div><b>The phone rings</b><small>{{ content()['caller_id'] ? 'from ' + content()['caller_id'] : 'from your usual number' }}</small></div></li>
       @if (content()['flow_id']) { <li><sy-icon name="flow" [size]="15" /><div><b>A call flow takes over</b><small>{{ content()['flow_label'] }}</small></div></li> } @else {

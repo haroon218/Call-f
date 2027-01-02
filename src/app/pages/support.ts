@@ -3,6 +3,7 @@ import { Api, ApiError } from '../core/api';
 import { Ui } from '../core/ui';
 import { Row, words } from '../core/util';
 import { KIT } from '../kit';
+import { MailWays, mailBack } from '../kit/mailways';
 
 const hours = (n: number) => (!n ? '–' : n < 1 ? Math.round(n * 60) + ' min' : n % 24 === 0 && n >= 48 ? n / 24 + ' days' : +n.toFixed(2) + (n === 1 ? ' hour' : ' hours'));
 const mins = (n: number) => (n < 120 ? n + ' min' : Math.round(n / 6) / 10 + ' hours');
@@ -65,10 +66,10 @@ export class TicketTeams extends Ordered { constructor() { super('ticket_teams')
 
 /** The addresses that customers write to. */
 @Component({
-  selector: 'sy-ticket-boxes', imports: KIT, changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `<div class="page"><div class="head"><div><h1>Support mailboxes</h1><p>Emails to these addresses become tickets, and the answers go back to the customer from there.</p></div><button class="btn main" (click)="form.set({})"><sy-icon name="plus" [size]="16" />Add mailbox</button></div>
+  selector: 'sy-ticket-boxes', imports: [...KIT, MailWays], changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `<div class="page"><div class="head"><div><h1>Support mailboxes</h1><p>Emails to these addresses become tickets, and the answers go back to the customer from there.</p></div><button class="btn main" (click)="form.set({})"><sy-icon name="plus" [size]="16" />Add mailbox</button></div><sy-mail-ways for="box" />
     @if (rows(); as l) { <div class="g">@for (b of l; track b['id']) { <section class="panel"><header><h2>{{ b['name'] }}</h2>@if (!b['enabled']) { <span class="tag">Off</span> } @else if (b['last_error']) { <span class="tag bad">Problem</span> } @else if (b['how'] === 'imap' && !b['looked_at']) { <span class="tag ring">Connecting</span> } @else { <span class="tag free">Ready</span> }</header>
-          <div class="pad stack"><div><b class="cut ad">{{ b['address'] }}</b><p class="muted">{{ b['how'] === 'imap' ? 'Read from ' + b['host'] : 'Your mail service forwards the emails' }}</p></div>@if (b['last_error'] && b['enabled']) { <p class="note bad">{{ b['last_error'] }}</p> }
+          <div class="pad stack"><div><b class="cut ad">{{ b['address'] }}</b><p class="muted">{{ b['how'] === 'imap' ? (b['way'] ? 'Connected with ' + b['way'] : 'Read from ' + b['host']) : 'Your mail service forwards the emails' }}</p></div>@if (b['last_error'] && b['enabled']) { <p class="note bad">{{ b['last_error'] }}</p> }
             @if (b['how'] === 'forward') { <div><span class="label">Let your mail service send every email here</span><div class="copy"><code>{{ hook(b) }}</code><button class="btn small" (click)="ui.copy(hook(b))">Copy</button></div><p class="help">As a webhook with the whole email (MIME), for example from Mailgun, Postmark or SendGrid.</p></div> }
             <p class="muted"><b class="num">{{ b['month'] }}</b> {{ b['month'] === 1 ? 'ticket' : 'tickets' }} in 30 days{{ b['last_mail_at'] ? ', the last email' : '' }} {{ b['last_mail_at'] | ago }}</p></div>
           <footer>@if (b['how'] === 'imap') { <button class="btn small" [disabled]="busy() === b['id']" (click)="test(b)">{{ busy() === b['id'] ? 'Testing' : 'Test it' }}</button> }<span class="grow"></span><button class="btn small" (click)="form.set({ id: b['id'] })">Edit</button></footer></section> }
@@ -77,7 +78,7 @@ export class TicketTeams extends Ordered { constructor() { super('ticket_teams')
   styles: '.g{display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));gap:16px}.g .empty{grid-column:1/-1}.ad{display:block;font-size:16px;font-weight:600}footer{display:flex;gap:8px;padding:10px 14px;border-top:1px solid var(--line)}@media(max-width:420px){.g{grid-template-columns:1fr}}',
 })
 export class TicketBoxes extends Ordered {
-  busy = signal(0); hook = (b: Row) => location.origin + '/hooks/mail/' + b['token']; constructor() { super('ticket_boxes'); }
+  busy = signal(0); hook = (b: Row) => location.origin + '/hooks/mail/' + b['token']; constructor() { super('ticket_boxes'); mailBack(this.ui, '/support-mailboxes'); }
   async test(b: Row) { this.busy.set(b['id']); await this.ui.run(this.api.post(`/ticket-boxes/${b['id']}/test`), 'The mailbox answers. New emails become tickets.'); this.busy.set(0); this.load(); }
 }
 
