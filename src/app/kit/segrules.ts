@@ -1,7 +1,7 @@
 import { Row, words } from '../core/util';
 
 export type Pair = [string, string];
-export interface F { key: string; label: string; ops: Pair[]; kind: 'text' | 'num' | 'days' | 'pick' | 'choice' | 'none'; any?: string; ref?: string; options?: Pair[]; unit?: string; }
+export interface F { key: string; label: string; ops: Pair[]; kind: 'text' | 'num' | 'days' | 'pick' | 'choice' | 'none' | 'step'; any?: string; ref?: string; options?: Pair[]; unit?: string; }
 const SAW: Pair[] = [['has', 'with'], ['not', 'never with']], IS: Pair[] = [['is', 'is'], ['not', 'is not']], TEXT: Pair[] = [...IS, ['has', 'contains']], SIZE: Pair[] = [['more', 'at least'], ['less', 'less than']], AGO: Pair[] = [['within', 'in the last'], ['before', 'not in the last']];
 export const STAGES: Pair[] = ['new', 'contacted', 'qualified', 'customer', 'lost'].map((s) => [s, words(s)]);
 export const LEVELS: Pair[] = [['hot', 'Hot'], ['warm', 'Warm'], ['cold', 'Cold']];
@@ -17,8 +17,9 @@ export const FIELDS: F[] = [
   { key: 'feedback', label: 'Last survey answer', ops: [['good', 'was happy'], ['mid', 'was so-so'], ['bad', 'was unhappy'], ['any', 'was given'], ['none', 'was never given']], kind: 'pick', ref: 'surveys', any: 'any survey' }, { key: 'event', label: 'Event', ops: [['any', 'registered for'], ['came', 'was at'], ['missed', 'registered but was not at'], ['waits', 'waits for a place at'], ['none', 'never registered for']], kind: 'pick', ref: 'mkt_events', any: 'any event' }, { key: 'review', label: 'Review', ops: [['any', 'was written'], ['good', 'with 4 or 5 stars'], ['bad', 'with 1 or 2 stars'], ['none', 'was never written']], kind: 'none' },
   { key: 'broadcast', label: 'Broadcast', ops: [['got', 'received'], ['read', 'read'], ['unread', 'did not read'], ['clicked', 'opened the link in'], ['unclicked', 'did not open the link in'], ['replied', 'answered'], ['quiet', 'did not answer'], ['not', 'did not receive']], kind: 'pick', ref: 'wa_broadcasts' },
   { key: 'sequence', label: 'Message series', ops: [['is', 'was in'], ['not', 'was never in']], kind: 'pick', ref: 'sequences' }, { key: 'form', label: 'Customer form', ops: [['is', 'filled'], ['not', 'did not fill']], kind: 'pick', ref: 'chat_forms' }, { key: 'link', label: 'Chat link', ops: [['is', 'used'], ['not', 'did not use']], kind: 'pick', ref: 'chat_links' },
+  { key: 'journey', label: 'Customer journey', ops: [['stopped', 'stopped after'], ['reached', 'came at least to'], ['done', 'reached the end of']], kind: 'step' },
   { key: 'label', label: 'Conversation label', ops: IS, kind: 'pick', ref: 'chat_labels' }, { key: 'ad', label: 'Came from an ad', ops: [['is', ':']], kind: 'choice', options: [['yes', 'yes'], ['no', 'no']] },
 ];
 export const field = (k: string) => FIELDS.find((f) => f.key === k) ?? FIELDS[0];
 /** One rule as a sentence. */
-export const sentence = (r: Row) => { const f = field(r['field']), op = f.ops.find((o) => o[0] === r['op'])?.[1] ?? '', v = f.kind === 'choice' ? f.options!.find((o) => o[0] === r['value'])?.[1] : f.kind === 'none' ? '' : f.kind === 'pick' ? r['label'] || f.any : f.kind === 'days' ? r['value'] + (+r['value'] === 1 ? ' day' : ' days') : r['value']; return `${f.label} ${op} ${v ?? ''}`.replace(' :', ':').trim(); };
+export const sentence = (r: Row) => { const f = field(r['field']), op = f.ops.find((o) => o[0] === r['op'])?.[1] ?? '', v = f.kind === 'choice' ? f.options!.find((o) => o[0] === r['value'])?.[1] : f.kind === 'none' ? '' : f.kind === 'pick' || f.kind === 'step' ? r['label'] || f.any : f.kind === 'days' ? r['value'] + (+r['value'] === 1 ? ' day' : ' days') : r['value']; return `${f.label} ${op} ${v ?? ''}`.replace(' :', ':').trim(); };

@@ -18,9 +18,11 @@ type Pair = [string, string];
   selector: 'sy-rules', imports: KIT, changeDetection: ChangeDetectionStrategy.OnPush,
   template: `@if (rules().length > 1) { <div class="row"><span>People match</span><div class="seg"><button type="button" [class.on]="match() === 'all'" (click)="match.set('all')">all rules</button><button type="button" [class.on]="match() === 'any'" (click)="match.set('any')">one of the rules</button></div></div> }
     @for (r of rules(); track $index; let i = $index) { @let f = of(r); <div class="rl"><select class="in" [attr.aria-label]="'Rule ' + (i + 1)" [ngModel]="r['field']" (ngModelChange)="turn(i, $event)">@for (x of fields(); track x.key) { <option [value]="x.key">{{ x.label }}</option> }</select>
-      <select class="in" [attr.aria-label]="'Comparison ' + (i + 1)" [ngModel]="r['op']" (ngModelChange)="set(i, { op: $event })">@for (o of f.ops; track o[0]) { <option [value]="o[0]">{{ o[1] }}</option> }</select>
+      <select class="in" [attr.aria-label]="'Comparison ' + (i + 1)" [ngModel]="r['op']" (ngModelChange)="set(i, f.kind === 'step' && ($event === 'done') !== (r['op'] === 'done') ? { op: $event, value: '', label: '' } : { op: $event })">@for (o of f.ops; track o[0]) { <option [value]="o[0]">{{ o[1] }}</option> }</select>
       @switch (f.kind) { @case ('choice') { <select class="in" [attr.aria-label]="'Value ' + (i + 1)" [ngModel]="r['value']" (ngModelChange)="set(i, { value: $event })">@for (o of f.options; track o[0]) { <option [value]="o[0]">{{ o[1] }}</option> }</select> }
         @case ('pick') { <sy-pick [ref]="f.ref!" [label]="'Value ' + (i + 1)" [placeholder]="f.any ? 'Any' : 'Choose'" [value]="+r['value'] || null" [text]="r['label'] ?? ''" (chosen)="set(i, { value: $event ? '' + $event['id'] : f.any ? '0' : '', label: $event?.['label'] ?? '' })" /> }
+        @case ('step') { <select class="in" [attr.aria-label]="'Value ' + (i + 1)" [ngModel]="r['value']" (ngModelChange)="set(i, { value: $event, label: stepName($event) })">@if (!r['value']) { <option value="">{{ journeys().length ? 'Choose' : 'No journey yet' }}</option> }@if (r['value'] && !known(r)) { <option [value]="r['value']">{{ r['label'] || 'A journey' }}</option> }
+            @if (r['op'] === 'done') { @for (j of journeys(); track j['id']) { <option [value]="j['id'] + ':0'">{{ j['name'] }}</option> } } @else { @for (j of journeys(); track j['id']) { <optgroup [label]="j['name']">@for (s of j['steps']; track $index) { <option [value]="j['id'] + ':' + ($index + 1)">{{ s }}</option> }</optgroup> } }</select> }
         @case ('none') { <span></span> }
         @case ('text') { <input class="in" [attr.aria-label]="'Value ' + (i + 1)" [ngModel]="r['value']" (ngModelChange)="set(i, { value: $event })"> }
         @default { <span class="row nu"><input class="in" type="number" min="0" [attr.aria-label]="'Value ' + (i + 1)" [ngModel]="r['value']" (ngModelChange)="set(i, { value: '' + ($event ?? '') })">@if (f.kind === 'days') { <span>days</span> }</span> } }
@@ -32,12 +34,17 @@ type Pair = [string, string];
 })
 export class RuleEditor {
   private api = inject(Api); ways = (c: Row) => { const l = [this.api.mod('meta') && `${c['reach'].toLocaleString('en-US')} on WhatsApp`, this.api.mod('outreach') && `${(c['email'] ?? 0).toLocaleString('en-US')} by email, ${(c['sms'] ?? 0).toLocaleString('en-US')} by SMS, ${(c['call'] ?? 0).toLocaleString('en-US')} by phone${c['push'] ? ', ' + c['push'].toLocaleString('en-US') + ' by notification' : ''}`].filter(Boolean); return 'can get offers: ' + l.join(', '); }; rules = model<Row[]>([]); match = model('all'); without = input<string[]>([]); fields = computed(() => FIELDS.filter((f) => !this.without().includes(f.key))); of = (r: Row) => field(r['field']); n = signal<Row | null>(null); private t: any; private k = 0;
-  constructor() { effect(() => { const b = { match: this.match(), rules: this.rules() }; untracked(() => { clearTimeout(this.t); const k = ++this.k; if (!b.rules.length || b.rules.some((r) => `${r['value'] ?? ''}`.trim() === '')) { this.n.set(null); return; } this.t = setTimeout(() => this.api.post('/segments/preview', b).then((d) => k === this.k && this.n.set(d)).catch(() => k === this.k && this.n.set(null)), 300); }); }); inject(DestroyRef).onDestroy(() => clearTimeout(this.t)); }
+  constructor() { effect(() => { const b = { match: this.match(), rules: this.rules() }; untracked(() => { if (b.rules.some((r) => r['field'] === 'journey')) this.steps(); clearTimeout(this.t); const k = ++this.k; if (!b.rules.length || b.rules.some((r) => `${r['value'] ?? ''}`.trim() === '')) { this.n.set(null); return; } this.t = setTimeout(() => this.api.post('/segments/preview', b).then((d) => k === this.k && this.n.set(d)).catch(() => k === this.k && this.n.set(null)), 300); }); }); inject(DestroyRef).onDestroy(() => clearTimeout(this.t)); }
   private fresh(k: string): Row { const f = field(k); return { field: k, op: f.ops[0][0], value: f.kind === 'choice' ? f.options![0][0] : f.kind === 'days' ? '30' : f.any || f.kind === 'none' ? '0' : '' }; }
   add() { this.rules.update((l) => [...l, this.fresh('tag')]); }
   turn(i: number, k: string) { this.rules.update((l) => l.map((r, n) => (n === i ? this.fresh(k) : r))); }
   set(i: number, v: Row) { this.rules.update((l) => l.map((r, n) => (n === i ? { ...r, ...v } : r))); }
   drop(i: number) { this.rules.update((l) => l.filter((_, n) => n !== i)); }
+  journeys = signal<Row[]>([]); private asked = false;
+  /** The journeys with the names of their steps, once a rule needs them. */
+  private async steps() { if (this.asked) return; this.asked = true; const r = await this.api.get('/journeys?only=names').catch(() => null); if (r) this.journeys.set(r.rows); }
+  known(r: Row) { const [j, k] = `${r['value']}`.split(':'); return this.journeys().some((x) => x['id'] === +j && (r['op'] === 'done') === (k === '0')); }
+  stepName(v: string) { const [j, k] = v.split(':'), x = this.journeys().find((y) => y['id'] === +j); return x ? x['name'] + (+k ? ': ' + x['steps'][+k - 1] : '') : ''; }
 }
 
 /** Customer groups that stay up to date by themselves. */

@@ -19,6 +19,7 @@ import { ChatFlowReport } from './chatflows';
 import { CaseReport } from './cases';
 import { ReturnReport } from './returns';
 import { PracticeReport } from './practice';
+import { JourneyReport } from './journeys';
 import { FaxReport } from './faxes';
 import { VideoReport } from './video';
 import { WebCallReport } from './webcalls';
@@ -37,7 +38,7 @@ import { OutReport } from './outreport';
 const S = (key: string, label: string, n: number) => ({ key, label, color: `var(--s${n})` });
 
 @Component({
-  selector: 'sy-reports', imports: [...KIT, HoursReport, CommReport, PriceReport, OutReport, WebReport, AppReport, ChatFlowReport, CaseReport, PracticeReport, ReturnReport, FaxReport, VideoReport, WebChatReport, WebCallReport, AiCampReport, QuoteReport, PaperReport, BillReport, ValueReport, CreditReport, EventReport, BlogReport, HelpReport, SearchReport, FeedbackReport, RewardReport, Period, RepFile, ...CHARTS, ...CLIENTKIT], changeDetection: ChangeDetectionStrategy.OnPush,
+  selector: 'sy-reports', imports: [...KIT, HoursReport, CommReport, PriceReport, OutReport, WebReport, AppReport, ChatFlowReport, CaseReport, PracticeReport, JourneyReport, ReturnReport, FaxReport, VideoReport, WebChatReport, WebCallReport, AiCampReport, QuoteReport, PaperReport, BillReport, ValueReport, CreditReport, EventReport, BlogReport, HelpReport, SearchReport, FeedbackReport, RewardReport, Period, RepFile, ...CHARTS, ...CLIENTKIT], changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="page">
       <div class="head"><div><h1>{{ about[kind()][0] }}</h1><p>{{ about[kind()][1] }}</p></div><div class="row wrap">@if (kind() === 'sales' && pipes().length > 1) { <select class="in" style="width:auto" aria-label="Pipeline" (change)="pipe.set(+$any($event.target).value)"><option value="0">All pipelines</option>@for (p of pipes(); track p['id']) { <option [value]="p['id']">{{ p['name'] }}</option> }</select> }<sy-period [(span)]="time" /><sy-rep-file [what]="what()" [name]="about[kind()][0]" />@if (mail) { <a class="btn" routerLink="/reports-by-email" [queryParams]="{ kind: kind() }"><sy-icon name="mail" [size]="16" />By email</a> }</div></div>
@@ -111,6 +112,7 @@ const S = (key: string, label: string, n: number) => ({ key, label, color: `var(
               <section class="panel w2"><header><h2>When people call</h2></header><div class="pad"><sy-chart [rows]="hourly(d['hours'])" x="hour" [series]="s33" label="AI calls by hour of the day" [height]="200" /></div></section><section class="panel"><header><h2>Why a person was needed</h2></header><div class="pad">@if (d['reasons'].length) { <ul class="plain why">@for (x of d['reasons']; track x.name) { <li><span>{{ x.name }}</span><b class="num">{{ x.n }}</b></li> }</ul> } @else { <p class="faint">Nothing in this period.</p> }</div></section>
               @if (d['sales'].length) { <section class="panel w2 wide"><header><h2>Orders and bookings from calls</h2></header><div class="grid-table"><table><thead><tr><th>Service</th><th class="r">Number</th><th class="r">Value</th></tr></thead><tbody>@for (r of d['sales']; track r.name) { <tr><td><b>{{ r.name }}</b></td><td class="r num">{{ r.n }}</td><td class="r num">{{ r.amount ? (r.amount | money) + ' ' + r.currency : '' }}</td></tr> }</tbody></table></div></section> }</div> }
           @case ('delivery-problems') { <sy-case-report [d]="d" /> }
+          @case ('journeys') { <sy-journey-report [d]="d" /> }
           @case ('practice') { <sy-practice-report [d]="d" /> }
           @case ('customer-returns') { <sy-return-report [d]="d" /> }
           @case ('parcels') { @let t = d['totals']; <div class="tiles">@for (x of [['Parcels', t.n | money, ''], ['Delivered', pct(t.delivered, t.n) + '%', (t.delivered | money) + ' parcels'], ['Came back', pct(t.returned, t.n) + '%', (t.returned | money) + (+t.returned === 1 ? ' parcel' : ' parcels')], ['Not delivered at first', pct(t.failed, t.n) + '%', (t.failed | money) + (+t.failed === 1 ? ' parcel' : ' parcels')], ['Days until delivered', t.days ? amt(t.days, 1) : '0', 'on average'], ['Slow', t.slow | money, 'longer than 7 days']]; track x[0]) { <div class="panel"><span>{{ x[0] }}</span><b class="num">{{ x[1] }}</b><small>{{ x[2] }}</small></div> }</div>
@@ -182,7 +184,7 @@ export class Reports {
     'customer-value': ['Customer value report', 'Who comes back, who is late, and which rules find the people who buy.'],
     website: ['Website report', 'Who came to your websites, where they came from, and what they bought.'],
     video: ['Video report', 'How many video meetings took place, with whom, and how guests liked them.'],
-    practice: ['Practice report', 'How often your team practises with the AI customer, who gets better, and what is hard for everybody.'], 'delivery-problems': ['Delivery problem report', 'Why parcels were not handed over, what customers answered, and how many arrived after all.'], 'customer-returns': ['Customer return report', 'What customers send back and why, and how much of the money stays with you.'],
+    journeys: ['Journey report', 'How many people reached the end of each customer journey, compared with the time before.'], practice: ['Practice report', 'How often your team practises with the AI customer, who gets better, and what is hard for everybody.'], 'delivery-problems': ['Delivery problem report', 'Why parcels were not handed over, what customers answered, and how many arrived after all.'], 'customer-returns': ['Customer return report', 'What customers send back and why, and how much of the money stays with you.'],
     faxes: ['Fax report', 'How many faxes came in and went out, how many got through, and why others failed.'],
     'chat-flows': ['Chat flow report', 'How many chats a flow talked with, where people stop, and how many bookings and orders came out.'], email: ['Email report', 'How many people opened your emails, what they clicked, and what they bought afterwards.'], sms: ['SMS report', 'How many texts arrived, who answered, and what they cost.'], push: ['Notification report', 'Who allowed notifications, how many were shown, and what people clicked and bought.'], telegram: ['Telegram campaign report', 'How many people your bot can reach, what they clicked, and who answered or bought.'], 'chat-apps': ['Chat app report', 'Chats from Telegram and your own channels: how many, how fast you answered, and what came of them.'], robo: ['Robo call report', 'How many people listened, which keys they pressed, and who wanted to talk.'],
     leads: ['Lead report', 'Where new contacts come from, who gets them, and how fast somebody gets in touch.'], meetings: ['Meeting report', 'How many meetings took place, and how many guests did not come.'],
