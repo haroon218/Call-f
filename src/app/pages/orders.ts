@@ -7,7 +7,7 @@ import { CHARTS } from '../kit/charts';
 import { SAYS } from '../kit/record';
 import { RiskBar, Why, lackWords, pastWords } from './orderkit';
 
-const HELD: Row = { balance: 'Waiting: the balance is used up. The call goes out when it is filled up.', price: 'Waiting: there is no price for this destination yet.', barred: 'Not called: your provider does not allow calls to this destination.', quiet: 'Waiting for the hours in which you call.' };
+const HELD: Row = { balance: 'Waiting: the balance is used up. The call goes out when it is filled up.', price: 'Waiting: there is no price for this destination yet.', barred: 'Not called: your provider does not allow calls to this destination.', callers: 'Waiting: every caller number rests. The call goes out when one may call again.', quiet: 'Waiting for the hours in which you call.' };
 const BY: Row = { call: 'in the call', agent: 'by your team', rule: 'by an order path', page: 'on the order page', payment: 'by a payment', whatsapp: 'on WhatsApp', ai: 'by the AI', shop: 'in the shop', api: 'by another system' };
 
 /** One order: what was bought, how risky it is, what the customer said, and where the parcel is. */
