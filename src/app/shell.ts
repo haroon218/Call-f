@@ -31,7 +31,7 @@ const PLATFORM: MenuItem[] = [
 const PORTAL: MenuItem[] = m('Order confirmation', [['c-orders', 'Orders', 'bag', '/portal'], ['c-connect', 'Connect', 'plug', '/portal/connect'], ['c-balance', 'Balance', 'card', '/portal/balance']]);
 /** The icon and the short word of each module in the first column. */
 const MODULE: Record<string, [string, string]> = {
-  Work: ['home', 'Work'], 'Call centre': ['headset', 'Calls'], 'Phone system': ['phone', 'Phones'], 'Auto dialer': ['broadcast', 'Dialer'], Orders: ['bag', 'Orders'], 'Order confirmation': ['bag', 'Orders'], Sales: ['columns', 'Sales'], Support: ['ticket', 'Support'], Messages: ['chat', 'Messages'], Marketing: ['send', 'Marketing'], Team: ['users', 'Team'], Reports: ['chart', 'Reports'], Settings: ['gear', 'Settings'], Records: ['box', 'Records'], Email: ['mail', 'Email'],
+  Work: ['home', 'Work'], 'Call centre': ['headset', 'Calls'], 'Phone system': ['phone', 'Phones'], 'Auto dialer': ['broadcast', 'Dialer'], Fax: ['printer', 'Fax'], Video: ['video', 'Video'], Orders: ['bag', 'Orders'], 'Order confirmation': ['bag', 'Orders'], Sales: ['columns', 'Sales'], Support: ['ticket', 'Support'], Messages: ['chat', 'Messages'], Marketing: ['send', 'Marketing'], Team: ['users', 'Team'], Reports: ['chart', 'Reports'], Settings: ['gear', 'Settings'], Records: ['box', 'Records'], Email: ['mail', 'Email'],
   Partner: ['store', 'Partner'], Help: ['help', 'Help'], Companies: ['building', 'Companies'], SMS: ['chat', 'SMS'], Billing: ['file', 'Billing'], 'Call costs': ['card', 'Costs'], 'Phone network': ['phone', 'Network'], AI: ['star', 'AI'], Security: ['shield', 'Security'],
 };
 

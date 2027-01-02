@@ -1,3 +1,4 @@
+import { VideoStart } from './videokit';
 import { WebWho } from './webwho';
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -63,19 +64,19 @@ export function ownFacts(api: Api, res: string, c: Row): string[][] {
   return [...l, ...Object.entries(v).map(([k, x]) => [words(k), say(x)])];
 }
 
-const ICON: Row = { call: 'phone', note: 'edit', ticket: 'ticket', deal: 'columns', task: 'check', order: 'bag', message: 'chat', email: 'mail', sms: 'chat', meeting: 'calendar', survey: 'star', event: 'calendar', reward: 'coins', quote: 'file', document: 'clipboard', invoice: 'file', callback: 'callback', chat_order: 'bag', payment: 'card', parcel: 'truck', form: 'form', lead: 'target', purchase: 'bag', campaign: 'send', coupon: 'tag', review: 'star', consent: 'shield' };
-const KINDS: Row = { sms: 'Texts', chat_order: 'Chat orders', lead: 'From ads', campaign: 'Marketing', consent: 'Consent', reward: 'Rewards', purchase: 'Website purchases' };
+const ICON: Row = { call: 'phone', note: 'edit', ticket: 'ticket', deal: 'columns', task: 'check', order: 'bag', message: 'chat', email: 'mail', sms: 'chat', meeting: 'calendar', survey: 'star', event: 'calendar', reward: 'coins', quote: 'file', document: 'clipboard', invoice: 'file', callback: 'callback', chat_order: 'bag', payment: 'card', parcel: 'truck', form: 'form', lead: 'target', purchase: 'bag', campaign: 'send', coupon: 'tag', review: 'star', consent: 'shield', video: 'video', fax: 'printer' };
+const KINDS: Row = { fax: 'Faxes', video: 'Video', sms: 'Texts', chat_order: 'Chat orders', lead: 'From ads', campaign: 'Marketing', consent: 'Consent', reward: 'Rewards', purchase: 'Website purchases' };
 
 /** Everything about one contact. Used on the contact page and beside a live call. */
 @Component({
-  selector: 'sy-person', imports: [Drawer, Icon, Meeting, RouterLink, FormsModule, Record_, CallDetail, Slots, SmsWrite, Write, NewTicket, CouponBox, Consent, QuoteBox, PaperBox, BillBox, PointsBox, RewardBox, Web, ...PIPES], changeDetection: ChangeDetectionStrategy.OnPush,
+  selector: 'sy-person', imports: [VideoStart, Drawer, Icon, Meeting, RouterLink, FormsModule, Record_, CallDetail, Slots, SmsWrite, Write, NewTicket, CouponBox, Consent, QuoteBox, PaperBox, BillBox, PointsBox, RewardBox, Web, ...PIPES], changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (d(); as d) { @let c = d['contact'];
       <div class="panel top" [class.slim]="compact()">
         <span class="face big">{{ c.name | initials }}</span>
         <div class="grow"><h1>@if (compact()) { <a [routerLink]="['/contacts', c.id]">{{ c.name }}</a> } @else { {{ c.name }} }</h1><p class="muted">@if (c.org_id && api.has('organizations')) { {{ c.job_title }}{{ c.job_title ? ', ' : '' }}<a [routerLink]="['/companies', c.org_id]">{{ c.organization }}</a>{{ c.city ? ', ' + c.city : '' }} } @else { {{ sub(c) || 'No company or city yet' }} }</p>
           <div class="row wrap chips"><select class="in st" aria-label="Stage" [ngModel]="c.status" (ngModelChange)="patch({ status: $event })" [disabled]="!edit">@for (s of stages; track s) { <option [value]="s">{{ s | words }}</option> }</select><span class="tag accent">{{ c.score }} {{ c.score === 1 ? "point" : "points" }}</span>@for (t of c.tags; track t) { <span class="tag">{{ t }}</span> }@for (o of others(); track o['url']) { @if (o['url']) { <a class="tag" [href]="o['url']" target="_blank" rel="noopener noreferrer">Open in {{ o['name'] }}</a> } @else { <span class="tag">In {{ o['name'] }}</span> } }</div></div>
-        <div class="acts">@if (desk.usesPhone() && c.phone) { <button class="btn main" (click)="desk.dial(c.phone)"><sy-icon name="phone" [size]="16" />Call</button> }@if (writes && c.email) { <button class="btn" (click)="write.set(true)"><sy-icon name="mail" [size]="16" />Email</button> }@if (texts && c.phone) { <button class="btn" (click)="sms.set(true)"><sy-icon name="chat" [size]="16" />Text</button> }@if (faxes && c.fax) { <a class="btn" routerLink="/new-fax" [queryParams]="{ contact: c.id }"><sy-icon name="printer" [size]="16" />Fax</a> }@if (edit) { <button class="btn" (click)="form.set({ res: 'contacts', id: c.id })"><sy-icon name="edit" [size]="16" />Edit</button> }<ng-content /></div>
+        <div class="acts">@if (desk.usesPhone() && c.phone) { <button class="btn main" (click)="desk.dial(c.phone)"><sy-icon name="phone" [size]="16" />Call</button> }@if (writes && c.email) { <button class="btn" (click)="write.set(true)"><sy-icon name="mail" [size]="16" />Email</button> }@if (texts && c.phone) { <button class="btn" (click)="sms.set(true)"><sy-icon name="chat" [size]="16" />Text</button> }<sy-video-start [contact]="c.id" [name]="c.name" [phone]="c.phone || ''" [email]="c.email || ''" (done)="load()" />@if (faxes && c.fax) { <a class="btn" routerLink="/new-fax" [queryParams]="{ contact: c.id }"><sy-icon name="printer" [size]="16" />Fax</a> }@if (edit) { <button class="btn" (click)="form.set({ res: 'contacts', id: c.id })"><sy-icon name="edit" [size]="16" />Edit</button> }<ng-content /></div>
       </div>
       <div class="cols">
         <section class="panel">

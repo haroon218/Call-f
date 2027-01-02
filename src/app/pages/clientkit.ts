@@ -30,7 +30,7 @@ export class Money {
   template: `<div class="grid-table long"><table><thead><tr><th>When</th><th>What</th><th class="r">Amount</th><th class="r">Balance</th><th>Reference</th><th>By</th></tr></thead><tbody>@for (l of rows(); track l['id']) { <tr><td>{{ l['created_at'] | when }}</td><td>{{ kind(l['kind']) }}</td><td class="r num" [class.in]="l['amount'] > 0">{{ l['amount'] > 0 ? '+' : '' }}{{ l['amount'] | money }}</td><td class="r num">{{ l['balance'] | money }}</td><td><div class="cut">{{ l['reference'] }}{{ l['reference'] && l['note'] ? ', ' : '' }}{{ l['note'] }}</div></td><td>{{ l['user_name'] }}</td></tr> } @empty { <tr><td colspan="6" class="faint">Nothing booked yet.</td></tr> }</tbody></table></div>`,
   styles: '.long{max-height:430px;overflow-y:auto}th{position:sticky;top:0;background:var(--surface);z-index:1}.in{color:var(--free);font-weight:600;border:0;height:auto;background:none}',
 })
-export class Ledger { rows = input.required<Row[]>(); kind = (k: string) => ({ topup: 'Top-up', call: 'Call', refund: 'Refund', correction: 'Correction', number: 'Phone number', customer: 'Customer', ai: 'AI', sms: 'SMS' } as Row)[k] ?? words(k); }
+export class Ledger { rows = input.required<Row[]>(); kind = (k: string) => ({ topup: 'Top-up', call: 'Call', refund: 'Refund', correction: 'Correction', number: 'Phone number', customer: 'Customer', ai: 'AI', sms: 'SMS', video: 'Video meeting' } as Row)[k] ?? words(k); }
 
 @Component({
   selector: 'sy-order-report', imports: [...KIT, ...CHARTS], changeDetection: ChangeDetectionStrategy.OnPush,

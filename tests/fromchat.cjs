@@ -18,7 +18,7 @@ T.call = async () => {
 };
 T.rights = async () => {
   const other = +sql("SELECT id FROM calls WHERE company_id=1 AND agent_id IS NOT NULL AND agent_id<>(SELECT id FROM users WHERE email='zara@northwind.test') LIMIT 1"), z = await L.open('zara'), no = (e) => String(e.message);
-  ok('nobody links the call of a colleague without the right', (await api(z, 'POST', '/tickets/new', { subject: 'x', call_id: other }).catch(no)).includes('403')); ok('or a call that does not exist', (await api(z, 'POST', '/tickets/new', { subject: 'x', call_id: 999999999 }).catch(no)).includes('400')); ok('nothing was opened', sql("SELECT count(*) FROM tickets WHERE company_id=1 AND subject='x'") === '0'); await z.close();
+  ok('nobody links the call of a colleague without the right', (await api(z, 'POST', '/tickets/new', { subject: 'Not mine ' + X, call_id: other }).catch(no)).includes('403')); ok('or a call that does not exist', (await api(z, 'POST', '/tickets/new', { subject: 'Not mine ' + X, call_id: 999999999 }).catch(no)).includes('400')); ok('nothing was opened', sql(`SELECT count(*) FROM tickets WHERE subject='Not mine ${X}'`) === '0'); await z.close();
 };
 (async () => {
   for (const n of process.argv.length > 2 ? process.argv.slice(2) : Object.keys(T)) try { await T[n](); } catch (e) { ok(n + ' ran to the end', false); console.log(e.stack.slice(0, 900)); }

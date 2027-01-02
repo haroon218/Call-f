@@ -8,7 +8,7 @@ import { CHARTS } from '../kit/charts';
 import { MOD } from './billing';
 import { CLIENTKIT, RANGES } from './clientkit';
 
-const BILL = ['billing_on', 'billing_currency', 'credit_limit', 'low_balance', 'price_deck_id', 'order_deck_id', 'dialer_deck_id', 'own_trunk_deck_id'];
+const BILL = ['billing_on', 'billing_currency', 'credit_limit', 'low_balance', 'price_deck_id', 'order_deck_id', 'dialer_deck_id', 'own_trunk_deck_id', 'video_price'];
 
 @Component({
   selector: 'sy-p-balances', imports: [...KIT, ...CLIENTKIT], changeDetection: ChangeDetectionStrategy.OnPush,

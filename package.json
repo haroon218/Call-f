@@ -6,7 +6,7 @@
     "start": "ng serve",
     "build": "ng build",
     "watch": "ng build --watch --configuration development",
-    "sdk": "esbuild sdk/dialer.ts --bundle --minify --format=iife --global-name=Switchyard --target=es2022 --outfile=public/sdk/dialer.js --legal-comments=eof && esbuild sdk/call.ts --bundle --minify --format=iife --target=es2022 --outfile=public/sdk/call.js --legal-comments=eof",
+    "sdk": "esbuild sdk/dialer.ts --bundle --minify --format=iife --global-name=Switchyard --target=es2022 --outfile=public/sdk/dialer.js --legal-comments=eof && esbuild sdk/call.ts --bundle --minify --format=iife --target=es2022 --outfile=public/sdk/call.js --legal-comments=eof && esbuild sdk/meet.ts --bundle --minify --format=iife --target=es2022 --outfile=public/sdk/meet.js --legal-comments=eof",
     "prebuild": "npm run sdk"
   },
   "private": true,

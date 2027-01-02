@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { Api } from '../core/api';
 import { Icon } from '../core/icons';
 import { Ui } from '../core/ui';
@@ -8,7 +8,7 @@ import { Drawer, Pick } from './basic';
 import { Record_ } from './record';
 import { Tel } from './tel';
 
-export const MEET: Record<string, [string, string]> = { phone: ['phone', 'Phone call'], video: ['play', 'Video call'], visit: ['building', 'In person'], whatsapp: ['whatsapp', 'WhatsApp'], busy: ['lock', 'Not free'] };
+export const MEET: Record<string, [string, string]> = { phone: ['phone', 'Phone call'], video: ['video', 'Video call'], visit: ['building', 'In person'], whatsapp: ['whatsapp', 'WhatsApp'], busy: ['lock', 'Not free'] };
 export const period = (a: string, b: string) => { const x = parts(a), y = parts(b); return new Date(a).toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long', timeZone: zone() }) + ', ' + hhmm(x.min) + ' to ' + (x.key === y.key ? '' : day(b) + ', ') + hhmm(y.min); };
 
 /** One meeting: when, where, with whom, and what became of it. */
@@ -22,16 +22,17 @@ export const period = (a: string, b: string) => { const x = parts(a), y = parts(
         @if (m['notes']) { <p class="note tx">{{ m['notes'] }}</p> }
         @if (edit && m['kind'] !== 'busy') { @if (over()) { <div class="row wrap ask"><span class="grow">{{ m['status'] === 'planned' ? 'Did it take place?' : 'What became of it' }}</span><button class="btn small" [class.main]="m['status'] === 'held'" (click)="set('held')">It took place</button><button class="btn small" [class.main]="m['status'] === 'missed'" (click)="set('missed')">Guest did not come</button></div> } }
       </div> } @else { <div class="skeleton" style="height:180px"></div> }
-      <ng-container foot>@if (m()?.['status'] === 'planned' && edit && !over()) { <button class="btn quiet danger" style="margin-right:auto" (click)="cancel()">Cancel meeting</button> }@if (link() && m()?.['status'] === 'planned') { <a class="btn main" [href]="m()!['place']" target="_blank" rel="noopener noreferrer">Join</a> }@if (edit) { <button class="btn" (click)="form.set(true)"><sy-icon name="edit" [size]="16" />Edit</button> }</ng-container></sy-drawer> }
+      <ng-container foot>@if (m()?.['status'] === 'planned' && edit && !over()) { <button class="btn quiet danger" style="margin-right:auto" (click)="cancel()">Cancel meeting</button> }@if (link() && m()?.['status'] === 'planned' && ours()) { <button class="btn main" (click)="enter()">Go into the meeting</button> } @else if (link() && m()?.['status'] === 'planned') { <a class="btn main" [href]="m()!['place']" target="_blank" rel="noopener noreferrer">Join</a> }@if (edit) { <button class="btn" (click)="form.set(true)"><sy-icon name="edit" [size]="16" />Edit</button> }</ng-container></sy-drawer> }
     @else { <sy-record res="meetings" [id]="id()" (close)="form.set(false)" (saved)="after($event)" /> }`,
   styles: 'small{display:block;color:var(--ink-3)}dl{display:grid;grid-template-columns:auto 1fr;gap:8px 18px;padding:14px 16px;background:var(--surface);border:1px solid var(--line);border-radius:10px}dt{color:var(--ink-3)}.q{max-width:16ch}dd{overflow-wrap:anywhere;font-weight:560}dd sy-tel{margin:-6px 0}.tx{white-space:pre-wrap}.ask{padding-top:4px}',
 })
 export class Meeting {
-  private api = inject(Api); private ui = inject(Ui); id = input.required<number>(); close = output<void>(); changed = output<void>(); m = signal<Row | null>(null); form = signal(false); edit = this.api.can('contacts.edit');
+  private api = inject(Api); private ui = inject(Ui); private router = inject(Router); id = input.required<number>(); close = output<void>(); changed = output<void>(); m = signal<Row | null>(null); form = signal(false); edit = this.api.can('contacts.edit');
   how = computed(() => MEET[this.m()?.['kind']] ?? MEET['phone']); link = computed(() => /^https?:\/\//.test(this.m()?.['place'] ?? '')); span = computed(() => period(this.m()!['starts_at'], this.m()!['ends_at'])); over = computed(() => !!this.m() && this.m()!['status'] !== 'cancelled' && Date.parse(this.m()!['starts_at']) < Date.now());
   constructor() { effect(() => { this.id(); untracked(() => this.load()); }); }
   async load() { try { this.m.set(await this.api.get('/r/meetings/' + this.id())); } catch (e) { this.ui.err(e); this.close.emit(); } }
   after(r: Row) { this.changed.emit(); if (r['deleted']) this.close.emit(); else this.load(); }
+  ours = computed(() => !!this.m()?.['video'] && this.api.can('video.host')); async enter() { const r = await this.ui.run(this.api.get('/video-of-meeting/' + this.id())); if (r) { this.close.emit(); void this.router.navigateByUrl(`/video-rooms/${r['id']}/meet`); } }
   async set(status: string) { if (await this.ui.run(this.api.patch('/r/meetings/' + this.id(), { status }).then(() => true), 'Saved.')) { this.changed.emit(); this.load(); } }
   async cancel() { if (await this.ui.confirm('Cancel this meeting?', this.m()!['invite'] || this.m()!['page_id'] ? 'The guest gets an email about it.' : 'It stays in the history of the contact.', 'Cancel meeting')) { await this.set('cancelled'); this.close.emit(); } }
 }

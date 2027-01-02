@@ -1,5 +1,6 @@
 // Customers of a company with their own sign-in, prices and balances of the platform, and call forwarding from the dialer.
 const L = require('./lib.cjs'); const tag = 'M' + Date.now().toString(36), mail = tag.toLowerCase() + '@shop.test';
+L.sql('DELETE FROM mail_accounts WHERE company_id IS NULL'); // new people get their password on the screen, not by email
 (async () => {
   const [a, s, b] = await Promise.all([L.open('admin'), L.open('super@switchyard.test'), L.open('bilal')]); const btn = (p, n) => p.getByRole('button', { name: n, exact: true });
   // a customer

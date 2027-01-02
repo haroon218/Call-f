@@ -1,5 +1,6 @@
 // The platform owner makes a company; its administrator makes a role and a person; the person sees only what they may.
 const L = require('./lib.cjs'); const slug = 'e2e' + Date.now().toString(36), M = (x) => `${x}@${slug}.test`;
+L.sql('DELETE FROM mail_accounts WHERE company_id IS NULL'); // new people get their password on the screen, not by email
 (async () => {
   const s = await L.open('super@switchyard.test'); await s.goto(L.URL + '/platform/companies'); await s.getByRole('button', { name: 'New company' }).click();
   await s.fill('input[name=a]', slug); await s.fill('input[name=h]', 'First Admin'); await s.fill('input[name=i]', M('admin')); await s.locator('.plans button').nth(1).click(); await s.shot('platform-new'); await s.click('button[form=nc]');

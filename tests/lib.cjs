@@ -1,12 +1,12 @@
 // Browser tests against the running development server (call-b/scripts/dev-up.sh --seed) and the "world" Asterisk (call-b/tests/world/up.sh).
 const { chromium } = require('playwright'); const fs = require('fs'), path = require('path'); const { execFileSync } = require('child_process');
-const B = path.resolve(__dirname, '../../call-b'), URL_ = process.env.APP || 'http://localhost' + (fs.readFileSync(B + '/run/dev.env', 'utf8').match(/^ADDR="?(:\d+)/m)?.[1] ?? ':8080');
+const B = (exports.B = path.resolve(__dirname, '../../call-b')), URL_ = process.env.APP || 'http://localhost' + (fs.readFileSync(B + '/run/dev.env', 'utf8').match(/^ADDR="?(:\d+)/m)?.[1] ?? ':8080');
 const pw = fs.readFileSync(B + '/run/dev.env', 'utf8').match(/^SEED_PASSWORD=(.*)$/m)[1].replace(/^['"]|['"]$/g, '');
 const shots = process.env.SHOTS || path.join(__dirname, '../shots'); fs.mkdirSync(shots, { recursive: true });
 exports.pages = []; let browser; const errors = [];
 exports.pw = pw; exports.errors = errors; exports.URL = URL_;
 exports.open = async (who, o = {}) => {
-  browser ??= await chromium.launch({ channel: exports.channel, args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', '--autoplay-policy=no-user-gesture-required'] });
+  browser ??= await chromium.launch({ channel: exports.channel, args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', '--use-file-for-fake-video-capture=' + path.join(__dirname, 'camera.mjpeg'), '--autoplay-policy=no-user-gesture-required'] });
   const c = await browser.newContext({ viewport: { width: o.w ?? 1440, height: o.h ?? 900 }, deviceScaleFactor: o.scale ?? (+process.env.SCALE || 1), colorScheme: o.theme ?? 'light', permissions: ['microphone'] });
   const p = await c.newPage(); p.setDefaultTimeout(9000); exports.pages.push(p);
   p.on('console', (m) => m.type() === 'error' && !/401|ERR_TUNNEL_CONNECTION_FAILED|image 'http:\/\/127\.0\.0\.1:9100/.test(m.text()) /* made-up picture addresses */ && errors.push(who + ': ' + m.text().slice(0, 300)));

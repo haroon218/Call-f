@@ -1,6 +1,7 @@
 // The whole way of a company that only does messages and marketing: platform owner, administrator, agent, and the customer who writes on WhatsApp.
 // Needs call-b/tests/metamock.py and aimock.py. KEEP=1 leaves the company. SHOTS=dir EVERY=1 takes a picture of every page.
 const L = require('./lib.cjs'), crypto = require('crypto'); const { ok, sql } = L, run = Date.now().toString(36).slice(-5), slug = 'social' + run, M = (x) => `${x}@${slug}.test`, PHONE = '9237' + String(Date.now()).slice(-8);
+L.sql('DELETE FROM mail_accounts WHERE company_id IS NULL'); // new people get their password on the screen, not by email
 const menu = (p) => p.evaluate(async () => { // every page of the sidebar, with the folded parts opened
   const out = [], sleep = (n) => new Promise((r) => setTimeout(r, n)), groups = [...document.querySelectorAll('nav .mods button:not(.fold)')].filter((b) => b.offsetParent);
   const take = async () => { for (let b; (b = document.querySelector('nav .part[aria-expanded=false]')); ) { b.click(); await sleep(40); } document.querySelectorAll('nav .menu a').forEach((a) => out.push([a.querySelector('span').textContent.trim(), a.getAttribute('href')])); };

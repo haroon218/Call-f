@@ -6,7 +6,7 @@ const C: Any = JSON.parse(document.body.dataset['config']!), D = document, api =
 const I: Record<string, string> = {
   phone: 'M6.500 3.500h3l1.500 4-2 1.500a11 11 0 0 0 6 6l1.500-2 4 1.500v3a2 2 0 0 1-2 2A15.500 15.500 0 0 1 4.500 5.500a2 2 0 0 1 2-2z', end: 'M3 14.500c0-6 18-6 18 0v1.500l-4.500 1-1-3.500h-7l-1 3.500L3 16z', down: 'M6 9l6 6 6-6', x: 'M6 6l12 12M18 6L6 18',
   mic: 'M12 4a2.500 2.500 0 0 0-2.500 2.500v5a2.500 2.500 0 0 0 5 0v-5A2.500 2.500 0 0 0 12 4zM6 11.500a6 6 0 0 0 12 0M12 17.500V21', off: 'M4 4l16 16M9.500 9.500v2a2.500 2.500 0 0 0 3.800 2.100M14.500 11V6.500a2.500 2.500 0 0 0-4.700-1.200M6 11.500a6 6 0 0 0 9 5.200M18 11.500a6 6 0 0 1-.6 2.600M12 17.500V21',
-  keys: 'M6 6h.01M12 6h.01M18 6h.01M6 12h.01M12 12h.01M18 12h.01M6 18h.01M12 18h.01M18 18h.01', star: 'M12 3.500l2.600 5.500 6 .8-4.400 4.200 1.100 6-5.300-3-5.300 3 1.100-6-4.400-4.200 6-.8z', ok: 'M5 12.500l4.500 4.500L19 7.500',
+  camera: 'M4 7h3l2-2.500h6L17 7h3v12H4zM12 16.500a3.500 3.500 0 1 0 0-7 3.500 3.500 0 0 0 0 7z', keys: 'M6 6h.01M12 6h.01M18 6h.01M6 12h.01M12 12h.01M18 12h.01M6 18h.01M12 18h.01M18 18h.01', star: 'M12 3.500l2.600 5.500 6 .8-4.400 4.200 1.100 6-5.300-3-5.300 3 1.100-6-4.400-4.200 6-.8z', ok: 'M5 12.500l4.500 4.500L19 7.500',
 };
 const icon = (n: string, size = 22) => `<svg viewBox="0 0 24 24" width="${size}" height="${size}" aria-hidden="true"${n === 'keys' ? ' style="stroke-width:3"' : ''}><path d="${I[n]}"/></svg>`;
 const esc = (v: unknown) => String(v ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -14,7 +14,7 @@ const FIELDS: Record<string, [string, string, string]> = { name: ['Your name', '
 
 let view: 'form' | 'calling' | 'over' | 'back' | 'sent' = C['open'] ? 'form' : 'back';
 let page: Any = {}, who: Any | null = null, known: Any = C['who'] ?? {}, typed: Any = { ...known }, bad: Any = {}, problem = '', busy = false;
-let run: Any | null = null, state = 'calling', place = 0, by = '', since = 0, muted = false, pad = false, weak = false, stars = 0, rated = false, talked = false, told = '', ending = false;
+let run: Any | null = null, state = 'calling', place = 0, by = '', since = 0, muted = false, pad = false, weak = false, stars = 0, rated = false, talked = false, told = '', ending = false, camera = '';
 let ua: UserAgent | undefined, call: Inviter | undefined, timers: any[] = []; const audio = Object.assign(new Audio(), { autoplay: true });
 
 const paint = () => { const h = D.documentElement; h.dataset['look'] = C['look']; h.style.setProperty('--al', C['light']); h.style.setProperty('--ad', C['dark']); };
@@ -53,7 +53,7 @@ function draw() {
   if (view === 'sent') b = `<section class="call"><div class="face">${icon('ok', 36)}</div><h1>We call you back</h1><p class="soft">${C['open'] ? 'As soon as somebody is free.' : 'When we are open again.'}</p></section>`;
   if (view === 'calling') {
     const t = state === 'talking' || state === 'held';
-    b = `<section class="call ${t ? '' : 'wait'}"><div class="face">${icon('phone', 34)}</div><h1 aria-live="polite">${esc(ending ? 'The call ends' : state === 'talking' ? by || 'You are connected' : state === 'held' ? 'One moment, please' : state === 'waiting' ? place > 1 ? `You are number ${place} in line` : 'You are next' : 'Calling')}</h1><p class="${t ? 'time' : 'soft'}" id="t">${t ? clock() : esc(state === 'waiting' ? 'Somebody will be with you soon.' : 'Connecting you')}</p>${state === 'held' ? '<p class="soft">You are on hold.</p>' : ''}
+    b = `<section class="call ${t ? '' : 'wait'}"><div class="face">${icon('phone', 34)}</div><h1 aria-live="polite">${esc(ending ? 'The call ends' : state === 'talking' ? by || 'You are connected' : state === 'held' ? 'One moment, please' : state === 'waiting' ? place > 1 ? `You are number ${place} in line` : 'You are next' : 'Calling')}</h1><p class="${t ? 'time' : 'soft'}" id="t">${t ? clock() : esc(state === 'waiting' ? 'Somebody will be with you soon.' : 'Connecting you')}</p>${state === 'held' ? '<p class="soft">You are on hold.</p>' : ''}${camera && t ? `<div class="show"><p>${esc(by || 'We')} would like to see what you see.</p><a id="camera" href="${esc(camera)}" target="_blank" rel="noopener">${icon('camera')}Show your camera</a></div>` : ''}
       <div class="tools"><button type="button" id="mute" data-a="mute" aria-pressed="${muted}">${icon(muted ? 'off' : 'mic')}${muted ? 'Unmute' : 'Mute'}</button><button type="button" id="pad" data-a="pad" aria-pressed="${pad}">${icon('keys')}Keypad</button><button type="button" id="end" class="end" data-a="end">${icon('end')}End</button></div>
       ${pad ? `<div class="keys">${'123456789*0#'.split('').map((k) => `<button type="button" id="k${k}" data-a="key" data-v="${k}">${k}</button>`).join('')}</div>` : ''}${weak ? '<p class="warn">Your connection is weak. Stay close to the router, or close other programs.</p>' : ''}</section>`;
   }
@@ -98,7 +98,7 @@ async function listen(): Promise<MediaStream> {
 }
 
 async function dial(p: Any) {
-  run = p; view = 'calling'; state = 'calling'; place = 0; by = ''; since = 0; muted = pad = weak = rated = talked = ending = false; stars = 0; told = ''; draw(); say({ state: 'calling' });
+  run = p; view = 'calling'; state = 'calling'; place = 0; by = camera = ''; since = 0; muted = pad = weak = rated = talked = ending = false; stars = 0; told = ''; draw(); say({ state: 'calling' });
   ua = new UserAgent({ uri: UserAgent.makeURI(`sip:${p['user']}@switchyard`)!, authorizationUsername: p['user'], authorizationPassword: p['password'], transportOptions: { server: location.origin.replace(/^http/, 'ws') + '/sip-ws', keepAliveInterval: 20 }, sessionDescriptionHandlerFactoryOptions: { iceGatheringTimeout: 800, peerConnectionConfiguration: { iceServers: p['ice'] ?? [] } }, logLevel: 'error', userAgentString: 'Switchyard web call', delegate: { onDisconnect: (e) => { if (e) over('The connection was lost.'); } } });
   try {
     await ua.start(); const c = (call = new Inviter(ua, UserAgent.makeURI('sip:call@switchyard')!, { sessionDescriptionHandlerOptions: { constraints: { audio: true, video: false } } }));
@@ -112,8 +112,8 @@ async function dial(p: Any) {
 }
 async function ask() {
   const mine = run; if (!mine || view !== 'calling') return; const s = await post('state', { id: mine['id'], key: mine['key'] }).catch(() => null); if (!s || mine !== run || view !== 'calling' || s['status'] === 'ended') return;
-  const was = [state, place, by].join(); state = s['status']; place = s['place'] ?? 0; by = s['with'] ?? by;
-  if (state === 'talking' && !since) { since = Date.now(); talked = true; } if (was !== [state, place, by].join()) { draw(); say({ state, since }); }
+  const was = [state, place, by, camera].join(); state = s['status']; place = s['place'] ?? 0; by = s['with'] ?? by; camera = s['camera'] ?? '';
+  if (state === 'talking' && !since) { since = Date.now(); talked = true; } if (was !== [state, place, by, camera].join()) { draw(); say({ state, since }); }
 }
 let lost = 0, got = 0;
 async function look() { // says so when the connection is bad

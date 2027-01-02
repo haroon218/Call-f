@@ -1,3 +1,4 @@
+import { VideoStart } from './videokit';
 import { WebWho } from './webwho';
 import { ChangeDetectionStrategy, Component, DestroyRef, HostListener, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -46,7 +47,7 @@ export class Transfer {
 
 /** The call in progress with everything an agent can do to it. Used in the dock and on the agent desk. */
 @Component({
-  selector: 'sy-call', imports: [Icon, RouterLink, Words, FormsModule, Transfer, WebWho, ...PIPES], changeDetection: ChangeDetectionStrategy.OnPush,
+  selector: 'sy-call', imports: [VideoStart, Icon, RouterLink, Words, FormsModule, Transfer, WebWho, ...PIPES], changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (desk.monitor(); as m) {
       <div class="card mon"><p class="who"><span class="face"><sy-icon name="ear" /></span><span><b>{{ m.hushed ? 'The customer gives card details' : m.mode === 'listen' ? 'You are listening' : m.mode === 'whisper' ? 'Only the agent hears you' : 'Everyone hears you' }}</b><small>{{ m.hushed ? 'You hear nothing until the recording goes on.' : 'Call ' + m.call_id }}</small></span></p>
@@ -89,6 +90,7 @@ export class Transfer {
           @if (c['recording'] && talking() && !c['room_id'] && (rules()['pause'] || api.can('floor.control'))) {
             @if (c['paused']) { <div class="hush" role="status"><sy-icon name="lock" [size]="18" /><div class="grow"><b>The recording is paused</b><small>Nothing is stored and nobody listens. It goes on by itself in <span class="num">{{ left(c['pause_ends']) | clock }}</span>.</small><div class="row"><button class="btn small main" (click)="desk.act('rec_resume')">Go on recording</button><button class="btn small" (click)="desk.act('rec_pause')">More time</button></div></div></div> }
             @else { <button class="btn hide" (click)="desk.act('rec_pause')" title="The recording is silent while the customer gives card details"><sy-icon name="lock" [size]="16" />Pause for card details</button> } }
+          @if (talking() && !c['room_id']) { <sy-video-start look="call" [call]="c['id']" [web]="!!c['web']" [contact]="c['contact_id']" [phone]="c['phone'] ? '+' + c['phone'] : ''" [conv]="c['conversation_id'] || 0" /> }
           @if (pad()) { <div class="keys">@for (k of keys; track k) { <button (click)="phone.key(k)">{{ k }}</button> }</div> }
           <button class="btn solid-bad end" (click)="end()" title="Hang up (Shift+X)"><sy-icon name="hangup" />Hang up</button>
           @if (phone.quality() === 'weak' || phone.quality() === 'poor') { <p class="note warn">Your connection is {{ phone.quality() }}. Move closer to the router or use a cable.</p> }
