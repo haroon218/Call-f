@@ -138,6 +138,7 @@ export interface Col { key: string; label: string; kind?: 'text' | 'num' | 'enum
           @if (c.if && !c.if(r)) { @if (!c.below) { <span></span> } }
           @else if (c.kind === 'enum') { <select class="in" [attr.aria-label]="c.label" [ngModel]="r[c.key]" (ngModelChange)="set(n, c.key, $event)">@for (o of c.options; track o[0]) { <option [ngValue]="o[0]">{{ o[1] }}</option> }</select> }
           @else if (c.kind === 'ref') { <sy-pick [ref]="c.ref!" [label]="c.label" [placeholder]="c.label" [value]="r[c.key]" (valueChange)="set(n, c.key, $event)" /> }
+          @else if (c.below && c.kind === 'long') { <textarea class="in bl ta" [rows]="lines(r[c.key])" [attr.aria-label]="c.label" [placeholder]="c.hint ?? c.label" [ngModel]="r[c.key]" (ngModelChange)="set(n, c.key, $event)"></textarea> }
           @else if (c.below) { <input class="in bl" [attr.aria-label]="c.label" [placeholder]="c.hint ?? c.label" [ngModel]="r[c.key]" (ngModelChange)="set(n, c.key, $event)"> }
           @else { <input class="in" [attr.aria-label]="c.label" [placeholder]="c.hint ?? c.label" [type]="c.kind === 'num' ? 'number' : 'text'" step="any" [ngModel]="r[c.key]" (ngModelChange)="set(n, c.key, c.kind === 'num' ? ($event === null || $event === '' ? null : +$event) : $event)"> }
         }
@@ -145,9 +146,10 @@ export interface Col { key: string; label: string; kind?: 'text' | 'num' | 'enum
       </div>
     }
     <button type="button" class="btn small" (click)="add()"><sy-icon name="plus" [size]="15" />{{ addLabel() }}</button>`,
-  styles: ':host{display:grid;gap:7px;justify-items:start}.r{display:grid;gap:6px;width:100%;align-items:center}.h{color:var(--ink-3);font-size:12.5px;margin-bottom:-3px}.bl{grid-column:1/-2;grid-row:2;font-size:13px;height:32px}.two{padding-bottom:9px;margin-bottom:2px;border-bottom:1px solid var(--line)}',
+  styles: ':host{display:grid;gap:7px;justify-items:start}.r{display:grid;gap:6px;width:100%;align-items:center}.h{color:var(--ink-3);font-size:12.5px;margin-bottom:-3px}.bl{grid-column:1/-2;grid-row:2;font-size:13px;height:32px}.ta{height:auto;padding:7px 9px;line-height:1.45}.two{padding-bottom:9px;margin-bottom:2px;border-bottom:1px solid var(--line)}',
 })
 export class Rows {
+  lines = (v: any) => Math.min(12, Math.max(3, String(v ?? '').split('\n').length + 1));
   value = model<any>([]);
   cols = input.required<Col[]>();
   blank = input<Row>({});

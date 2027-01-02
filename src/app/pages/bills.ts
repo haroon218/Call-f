@@ -40,7 +40,7 @@ export class Bills {
 }
 
 const KEYS = ['title', 'contact_id', 'deal_id', 'owner_id', 'items', 'discount', 'tax', 'tax_in', 'currency', 'lang', 'intro', 'terms', 'date', 'due', 'ref', 'remind', 'notes'];
-const SAID: Row = { from_ticket: 'Made from the time of a ticket', sent_email: 'Sent by email', sent_sms: 'Sent by SMS', sent_chat: 'Sent into the chat', sent_link: 'Link given out', sent_api: 'Sent', opened: 'Opened for the first time', paid: 'Money came in', returned: 'Money went back', credited: 'Credit note written', reminded: 'Reminder sent', late: 'The day it was due is over', due: 'New day it is due', void: 'Cancelled', from_quote: 'Made from an accepted quote', from_plan: 'Written by a repeating invoice' };
+const SAID: Row = { from_ticket: 'Made from the time of a ticket', from_project: 'Made from a project', sent_email: 'Sent by email', sent_sms: 'Sent by SMS', sent_chat: 'Sent into the chat', sent_link: 'Link given out', sent_api: 'Sent', opened: 'Opened for the first time', paid: 'Money came in', returned: 'Money went back', credited: 'Credit note written', reminded: 'Reminder sent', late: 'The day it was due is over', due: 'New day it is due', void: 'Cancelled', from_quote: 'Made from an accepted quote', from_plan: 'Written by a repeating invoice' };
 
 /** One invoice: a draft is written on the left and seen on the right. After it is sent, the page shows the money and what happened. */
 @Component({

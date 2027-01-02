@@ -8,6 +8,7 @@ import { KIT, Table } from '../kit';
 import { QuoteBox } from '../kit/quotebox';
 import { PaperBox } from '../kit/paperbox';
 import { BillBox } from '../kit/billbox';
+import { ProjectBox } from '../kit/projectkit';
 import { Buttons, Related } from '../kit/more';
 
 /** The way of one deal through the stages, and how long it stayed in each. */
@@ -20,7 +21,7 @@ import { FileBox } from '../kit/files';
 export class DealPath { private api = inject(Api); id = input.required<number>(); l = signal<Row[]>([]); constructor() { effect(() => { this.api.get(`/deals/${this.id()}/moves`).then((l) => this.l.set(l), () => 0); }); } }
 
 @Component({
-  selector: 'sy-deals', imports: [Ask, ...KIT, Buttons, DealPath, QuoteBox, PaperBox, BillBox, Related, FileBox], changeDetection: ChangeDetectionStrategy.OnPush,
+  selector: 'sy-deals', imports: [Ask, ...KIT, Buttons, DealPath, QuoteBox, PaperBox, BillBox, ProjectBox, Related, FileBox], changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="page wide">
       <div class="head"><div><h1>Deals<sy-sees k="deals" /></h1><p>{{ sh(openSum()) }} open in {{ openN() }} {{ openN() === 1 ? 'deal' : 'deals' }}, {{ sh(likely()) }} likely to be won.</p></div>
@@ -43,7 +44,7 @@ export class DealPath { private api = inject(Api); id = input.required<number>()
     </div>
     @if (form(); as f) { <sy-record res="deals" [id]="f.id" [preset]="f.pre ?? {}" (close)="form.set(null)" (saved)="load(); table()?.load()">
       @if (cur(); as d) { <div class="row wrap">@if (d['contact_id']) { <a class="btn small" [routerLink]="['/contacts', d['contact_id']]">Open {{ d['contact_id_label'] }}</a><sy-tel [n]="d['contact_phone']" [who]="d['contact_id_label']" /> }@if (d['org_id']) { <a class="btn small" [routerLink]="['/companies', d['org_id']]">Open {{ d['org_id_label'] }}</a> }</div> }
-      @if (f.id) { <div class="row wrap"><sy-buttons res="deals" [ids]="[f.id]" [small]="true" (done)="load()" /><sy-video-start look="small" [deal]="f.id" /></div><sy-deal-path [id]="f.id" /><sy-quote-box [deal]="f.id" /><sy-paper-box [deal]="f.id" /><sy-bill-box [deal]="f.id" /><sy-comm-share res="deals" [id]="f.id" /><sy-files res="deals" [id]="f.id" /><sy-shares res="deals" [id]="f.id" /><sy-ask res="deals" [id]="f.id" [box]="true" /><sy-related res="deals" [id]="f.id" /> }</sy-record> }
+      @if (f.id) { <div class="row wrap"><sy-buttons res="deals" [ids]="[f.id]" [small]="true" (done)="load()" /><sy-video-start look="small" [deal]="f.id" /></div><sy-deal-path [id]="f.id" /><sy-quote-box [deal]="f.id" /><sy-paper-box [deal]="f.id" /><sy-bill-box [deal]="f.id" /><sy-project-box [deal]="f.id" /><sy-comm-share res="deals" [id]="f.id" /><sy-files res="deals" [id]="f.id" /><sy-shares res="deals" [id]="f.id" /><sy-ask res="deals" [id]="f.id" [box]="true" /><sy-related res="deals" [id]="f.id" /> }</sy-record> }
     @if (losing(); as l) { <sy-drawer title="Why was it lost?" [mid]="true" [width]="440" (close)="losing.set(null); load()"><form id="lost" class="stack" (ngSubmit)="lose()"><p class="muted">{{ l.d['title'] }}, {{ l.d['amount'] | money: l.d['currency'] }}</p>
       <div class="why" role="radiogroup" aria-label="Reason">@for (r of reasons(); track r['id']) { <label><input type="radio" name="r" [value]="r['id']" [ngModel]="why()" (ngModelChange)="why.set($event)"><span>{{ r['name'] }}</span></label> }</div>
       <div><label class="label" for="lnote">More about it</label><textarea class="in" id="lnote" name="n" rows="3" [(ngModel)]="note"></textarea></div></form><ng-container foot><button class="btn" (click)="losing.set(null); load()">Cancel</button><button class="btn main" form="lost" [disabled]="!why()">Mark as lost</button></ng-container></sy-drawer> }`,
